@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rennlli Story</title>
+<style>
+@font-face{font-family:'Rennlli Baloo';src:url('../Baloo_Bhaijaan_2Arabic/Baloo_Bhaijaan_2/BalooBhaijaan2-VariableFont_wght.ttf') format('truetype');font-weight:400 800;font-display:block}
+:root{--ink:#2F2629;--paper:#F7F2EB;--card:#E4D3C1;--spark:#EE7828;--night:#1E1A1B}
+html,body{margin:0;height:100%;background:var(--night);font-family:'Rennlli Baloo',Segoe UI,Tahoma,sans-serif;overflow:hidden}
+#wrap{position:fixed;inset:0 0 64px 0;display:grid;place-items:center}
+#stage{width:min(100vw,calc((100vh - 64px)*16/9));aspect-ratio:16/9;display:block;background:var(--paper)}
+#stage text{font-family:'Rennlli Baloo',Segoe UI,Tahoma,sans-serif}
+#bar{position:fixed;left:0;right:0;bottom:0;height:64px;display:flex;gap:12px;align-items:center;padding:0 16px;color:var(--paper);direction:ltr;box-sizing:border-box}
+#bar button{font:inherit;font-weight:600;background:var(--card);color:var(--ink);border:0;border-radius:9px;padding:7px 14px;cursor:pointer;min-width:84px}
+#bar button:active{transform:scale(.97)}
+#bar input{flex:1;accent-color:var(--spark)}
+#time{font-variant-numeric:tabular-nums;min-width:96px;text-align:right}
+body.render #bar{display:none}
+body.render #wrap{inset:0}
+body.render #stage{width:1920px;height:1080px}
+</style>
+</head>
+<body>
+<div id="wrap">
+<svg id="stage" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="lift" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="18" stdDeviation="14" flood-color="#2F2629" flood-opacity=".32"/></filter>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#F6C7A3" stop-opacity=".55"/><stop offset="1" stop-color="#F7F2EB" stop-opacity="0"/></radialGradient>
+    <clipPath id="clipL"><rect x="70" y="210" width="860" height="690" rx="40"/></clipPath>
+    <clipPath id="clipR"><rect x="990" y="210" width="860" height="690" rx="40"/></clipPath>
+  </defs>
+  <rect width="1920" height="1080" fill="#F7F2EB"/>
+  <g id="sIntro"></g>
+  <g id="sWide"></g>
+  <g id="sClose"></g>
+  <g id="sSplit"></g>
+  <g id="sFeat"></g>
+  <g id="sEnd"></g>
+  <g id="caps"></g>
+  <g id="wipe"></g>
+</svg>
+</div>
+<div id="bar"><button id="play">Pause</button><button id="restart">Restart</button><input id="scrub" type="range" min="0" max="48" step="0.01" value="0"><span id="time">0.0 / 48s</span></div>
+<script>
+const MARK={card:`<path transform="translate(-271.00 -323.25)" fill="#CAB39E" d="M770.63 818.86C757.19 813.28 735.38 809.96 717.38 810.76C715.73 810.83 714.31 810.83 714.22 810.76C713.77 810.38 654.20 696.59 653.74 695.23C651.75 689.41 654.17 682.22 659.18 679.06C661.87 677.36 856.49 575.38 857.88 574.94C863.68 573.12 870.67 575.68 874.10 580.88C875.58 583.11 943.83 713.82 944.45 715.62C946.52 721.54 944.14 728.74 939.07 731.94C937.91 732.68 773.17 819.12 772.47 819.36C772.28 819.43 771.45 819.20 770.63 818.86Z"/><rect x="422.94" y="333.16" width="146.01" height="26.72" rx="6.00" transform="rotate(-27.29 495.95 346.52)" fill="#8F7661"/><rect x="454.19" y="389.68" width="167.48" height="11.39" rx="5.70" transform="rotate(-26.38 537.94 395.37)" fill="#8F7661"/><rect x="441.76" y="368.16" width="166.70" height="11.37" rx="5.68" transform="rotate(-26.71 525.11 373.85)" fill="#8F7661"/>`,loop:`<path transform="translate(-271.00 -323.25)" fill="#2F2629" fill-rule="evenodd" d="M766.75 936.73C737.54 935.36 704.23 925.06 674.00 908.06C647.91 893.38 620.06 870.10 601.61 847.55C597.55 842.58 598.50 842.85 592.31 844.95C575.77 850.55 565.68 854.01 558.25 856.61C553.64 858.22 547.62 860.31 544.88 861.25C542.12 862.19 536.16 864.27 531.62 865.87C499.72 877.13 473.97 884.99 457.88 888.37C455.54 888.86 453.12 889.37 452.50 889.50C428.83 894.58 403.59 892.98 385.19 885.24C358.40 873.97 343.78 848.13 347.26 818.18C347.61 815.22 347.59 815.19 345.16 814.49C332.43 810.82 326.94 808.53 317.79 803.08C293.58 788.68 276.75 762.44 272.03 731.75C266.93 698.62 281.38 659.97 312.50 623.50C344.81 585.63 387.37 559.91 426.25 554.75C448.15 551.85 467.73 554.75 488.62 563.99C495.15 566.87 504.26 572.35 510.59 577.21C524.52 587.88 539.09 605.20 547.51 621.10C549.80 625.42 549.54 625.32 553.76 623.53C555.34 622.86 559.00 621.38 561.88 620.26C564.77 619.13 568.87 617.50 571.00 616.63C573.13 615.76 581.23 612.52 589.00 609.44C596.77 606.35 605.60 602.84 608.62 601.64C611.65 600.43 617.13 598.28 620.80 596.86C673.30 576.53 702.92 562.97 744.12 540.42C802.14 508.67 834.57 478.23 843.87 446.79C851.70 420.34 841.10 398.37 813.85 384.56C775.95 365.36 718.95 363.37 635.87 378.37C627.35 379.91 605.58 384.71 598.38 386.64C596.59 387.12 592.03 388.29 588.25 389.24C573.38 392.99 559.19 397.05 542.12 402.42C538.83 403.46 534.00 404.97 531.40 405.77C516.77 410.29 488.06 420.77 468.50 428.73C461.75 431.48 460.21 432.13 453.25 435.13C448.16 437.33 445.38 438.55 437.69 441.98C432.61 444.24 418.59 450.83 414.50 452.88C413.19 453.54 408.19 456.01 403.38 458.36C395.32 462.31 387.13 466.55 385.00 467.88C384.52 468.18 381.43 469.86 378.12 471.62C374.82 473.37 371.17 475.35 370.00 476.01C364.33 479.21 359.83 481.51 359.38 481.45C358.64 481.34 354.12 473.69 350.32 466.12C349.70 464.89 347.55 461.01 345.55 457.50C340.71 449.01 338.50 444.82 338.50 444.11C338.50 443.43 339.39 442.77 343.00 440.76C344.31 440.04 346.56 438.74 348.00 437.88C350.98 436.10 363.37 429.29 371.75 424.82C383.07 418.79 408.83 405.93 416.63 402.43C418.00 401.81 421.38 400.27 424.12 399.01C433.81 394.57 454.15 385.96 464.75 381.83C480.13 375.83 490.99 371.87 509.62 365.49C556.35 349.48 619.79 333.84 659.12 328.62C660.77 328.41 664.09 327.96 666.50 327.62C706.76 322.07 748.04 321.85 779.12 327.02C835.93 336.45 872.45 360.02 886.42 396.25C902.28 437.35 886.04 488.23 844.85 526.52C832.11 538.37 815.85 551.06 802.38 559.68C771.48 579.43 733.52 598.87 690.88 616.75C687.99 617.96 683.71 619.76 681.38 620.74C670.17 625.44 640.06 637.36 620.50 644.83C617.82 645.85 613.88 647.37 611.75 648.21C609.62 649.05 606.02 650.45 603.75 651.33C592.75 655.59 587.58 657.66 581.98 660.01C578.62 661.42 574.70 663.02 573.27 663.56C567.38 665.79 567.38 665.78 568.21 668.65C568.49 669.60 569.17 672.15 569.74 674.32C570.30 676.49 571.28 679.92 571.91 681.95C572.54 683.97 574.05 689.06 575.26 693.25C583.40 721.50 590.35 740.05 600.46 760.50C603.85 767.36 605.34 770.13 610.93 780.00C613.54 784.62 617.01 789.77 617.69 790.02C618.35 790.28 621.70 789.45 628.88 787.25C649.95 780.80 673.39 775.14 689.00 772.74C692.36 772.22 700.18 771.17 703.75 770.75C715.16 769.41 734.94 769.86 749.12 771.77C773.61 775.06 800.13 784.41 816.00 795.33C828.66 804.04 836.36 811.00 842.90 819.62C863.56 846.88 866.38 878.92 850.31 903.62C837.73 922.96 810.31 935.63 778.88 936.62C776.54 936.70 773.73 936.79 772.62 936.84C771.52 936.88 768.88 936.83 766.75 936.73ZM778.88 893.13C800.40 890.26 813.37 877.98 811.26 862.45C808.92 845.19 789.06 826.90 764.18 819.10C739.55 811.38 712.86 811.23 679.62 818.62C668.44 821.11 647.31 826.78 646.82 827.42C646.39 827.99 646.68 828.44 649.59 831.62C657.10 839.88 666.99 848.70 678.50 857.42C711.97 882.76 751.41 896.80 778.88 893.13ZM434.94 849.38C452.83 846.75 475.51 840.31 512.25 827.41C525.80 822.66 538.14 818.28 544.29 816.04C548.09 814.66 552.87 812.95 554.91 812.24C560.05 810.46 570.28 806.75 570.81 806.46C571.76 805.96 571.18 804.46 568.16 799.62C564.33 793.51 562.95 791.20 560.68 787.12C557.43 781.28 550.77 767.87 548.76 763.11C547.90 761.05 546.24 757.17 545.09 754.47C541.56 746.24 535.95 729.73 532.23 716.62C531.25 713.19 529.79 708.17 528.98 705.47C528.17 702.78 526.72 697.69 525.76 694.16C523.64 686.39 523.49 686.00 522.64 686.00C521.82 686.00 517.46 688.07 512.25 690.93C509.98 692.17 506.94 693.78 505.50 694.50C497.14 698.68 480.88 708.73 471.11 715.76C458.58 724.77 454.20 728.34 443.38 738.39C437.80 743.56 436.10 745.32 429.27 753.00C417.58 766.14 406.64 782.69 401.18 795.51C392.83 815.11 392.74 830.98 400.92 841.25C404.46 845.69 411.77 849.08 420.00 850.10C422.37 850.39 430.79 849.98 434.94 849.38ZM360.38 772.19C360.60 771.88 362.14 769.09 363.79 766.00C368.94 756.37 371.35 752.46 377.40 743.98C404.03 706.64 444.37 674.24 494.62 649.81C500.40 647.00 505.27 644.59 505.44 644.45C506.18 643.83 505.59 642.44 502.75 638.14C491.25 620.70 477.04 608.76 461.75 603.67C441.01 596.77 419.53 600.15 395.00 614.18C367.19 630.08 341.66 657.70 329.02 685.56C319.87 705.75 318.62 723.61 325.14 741.18C331.09 757.22 340.81 766.70 356.75 772.00C359.37 772.88 359.87 772.90 360.38 772.19Z"/>`,sp:[`<rect x="648.03" y="249.36" width="114.65" height="25.03" rx="12.51" transform="rotate(-46.88 705.35 261.88)" fill="#2F2629"/>`,`<rect x="689.68" y="317.67" width="84.48" height="24.58" rx="12.29" transform="rotate(-10.70 731.92 329.96)" fill="#2F2629"/>`,`<rect x="603.52" y="217.49" width="83.33" height="24.60" rx="12.30" transform="rotate(-82.04 645.18 229.79)" fill="#2F2629"/>`]};
+const WORD=`<g transform="translate(0.00 680.99)"><path fill="#2F2629" transform="translate(-13.49 182.62) scale(0.19003)" d="M222 -322H287Q337 -322 367.5 -344.5Q398 -367 398 -411Q398 -454 369.0 -476.5Q340 -499 280 -499Q263 -499 249.0 -498.0Q235 -497 222 -494ZM301 -204H71V-553Q71 -572 82.0 -583.0Q93 -594 111 -600Q144 -612 188.5 -617.0Q233 -622 281 -622Q416 -622 484.0 -565.5Q552 -509 552 -412Q552 -352 519.5 -304.5Q487 -257 430.5 -230.5Q374 -204 301 -204ZM273 -240 409 -272Q432 -240 456.5 -209.0Q481 -178 503.5 -149.0Q526 -120 544.0 -95.5Q562 -71 573 -54Q564 -24 541.0 -7.5Q518 9 489 9Q452 9 432.5 -7.5Q413 -24 396 -51ZM71 -261H223V-1Q214 2 194.0 4.5Q174 7 153 7Q108 7 89.5 -9.0Q71 -25 71 -65ZM731 -170 725 -270 973 -309Q971 -337 949.0 -361.0Q927 -385 884 -385Q839 -385 809.0 -354.5Q779 -324 777 -268L782 -199Q791 -144 829.0 -120.5Q867 -97 919 -97Q961 -97 998.0 -109.0Q1035 -121 1058 -134Q1073 -125 1082.5 -109.0Q1092 -93 1092 -75Q1092 -45 1068.5 -25.0Q1045 -5 1003.5 5.0Q962 15 909 15Q832 15 770.5 -14.0Q709 -43 674.0 -101.0Q639 -159 639 -246Q639 -310 659.5 -357.0Q680 -404 714.5 -434.5Q749 -465 792.5 -480.0Q836 -495 883 -495Q952 -495 1003.5 -467.5Q1055 -440 1084.0 -393.0Q1113 -346 1113 -284Q1113 -253 1096.0 -237.0Q1079 -221 1049 -217ZM1663 -311V-217H1514V-306Q1514 -343 1492.5 -360.5Q1471 -378 1436 -378Q1411 -378 1390.0 -371.5Q1369 -365 1352 -356V-217H1204V-373Q1204 -398 1214.5 -414.5Q1225 -431 1245 -444Q1277 -466 1327.0 -480.5Q1377 -495 1437 -495Q1545 -495 1604.0 -447.5Q1663 -400 1663 -311ZM1204 -263H1352V-1Q1342 2 1324.0 4.5Q1306 7 1285 7Q1243 7 1223.5 -8.0Q1204 -23 1204 -62ZM1514 -263H1663V-1Q1653 2 1635.0 4.5Q1617 7 1596 7Q1554 7 1534.0 -8.0Q1514 -23 1514 -62ZM2238 -311V-217H2089V-306Q2089 -343 2067.5 -360.5Q2046 -378 2011 -378Q1986 -378 1965.0 -371.5Q1944 -365 1927 -356V-217H1779V-373Q1779 -398 1789.5 -414.5Q1800 -431 1820 -444Q1852 -466 1902.0 -480.5Q1952 -495 2012 -495Q2120 -495 2179.0 -447.5Q2238 -400 2238 -311ZM1779 -263H1927V-1Q1917 2 1899.0 4.5Q1881 7 1860 7Q1818 7 1798.5 -8.0Q1779 -23 1779 -62ZM2089 -263H2238V-1Q2228 2 2210.0 4.5Q2192 7 2171 7Q2129 7 2109.0 -8.0Q2089 -23 2089 -62ZM2359 -264 2508 -261V-1Q2498 2 2480.0 4.5Q2462 7 2441 7Q2399 7 2379.0 -8.0Q2359 -23 2359 -62ZM2508 -184 2359 -187V-651Q2369 -654 2387.0 -657.0Q2405 -660 2426 -660Q2469 -660 2488.5 -645.0Q2508 -630 2508 -590ZM2635 -264 2784 -261V-1Q2774 2 2756.0 4.5Q2738 7 2717 7Q2675 7 2655.0 -8.0Q2635 -23 2635 -62ZM2784 -184 2635 -187V-651Q2645 -654 2663.0 -657.0Q2681 -660 2702 -660Q2745 -660 2764.5 -645.0Q2784 -630 2784 -590ZM2900 -618Q2900 -652 2923.5 -675.0Q2947 -698 2983 -698Q3020 -698 3043.0 -675.0Q3066 -652 3066 -618Q3066 -585 3043.0 -561.0Q3020 -537 2983 -537Q2947 -537 2923.5 -561.0Q2900 -585 2900 -618ZM2909 -264H3057V-1Q3048 2 3030.0 4.5Q3012 7 2991 7Q2948 7 2928.5 -8.0Q2909 -23 2909 -62ZM3057 -187H2909V-474Q2918 -477 2936.5 -480.0Q2955 -483 2976 -483Q3019 -483 3038.0 -468.5Q3057 -454 3057 -413Z"/><rect x="619.65" y="47.89" width="14.16" height="156.37" rx="7.08" fill="#2F2629"/><path fill="#2F2629" transform="translate(676.92 182.62) scale(0.19003)" d="M684 -756Q642 -756 619.0 -783.5Q596 -811 596 -857Q596 -897 610.0 -916.5Q624 -936 650 -936Q660 -936 666.0 -934.0Q672 -932 678 -928Q675 -913 673.0 -900.0Q671 -887 671 -870Q671 -846 678.0 -835.5Q685 -825 696 -825Q706 -825 711.5 -832.0Q717 -839 717 -852L715 -908Q723 -911 733.0 -913.5Q743 -916 755 -916Q770 -916 780 -913L786 -863Q788 -852 793.0 -845.5Q798 -839 807 -839Q821 -839 825.5 -849.0Q830 -859 830 -877Q830 -896 825.0 -917.0Q820 -938 815 -951Q820 -955 829.5 -958.0Q839 -961 850 -961Q878 -961 891.5 -936.5Q905 -912 905 -867Q905 -819 881.0 -794.0Q857 -769 820 -770Q791 -771 773.5 -784.5Q756 -798 751 -822L758 -816Q757 -793 739.0 -774.5Q721 -756 684 -756ZM687 -669Q697 -671 716.0 -674.0Q735 -677 755 -677Q791 -677 810.5 -661.0Q830 -645 829 -614L826 -225Q826 -195 834.5 -178.5Q843 -162 859.0 -155.5Q875 -149 895 -149H914V0H901Q855 0 824.5 -15.5Q794 -31 777.0 -57.0Q760 -83 751.5 -114.0Q743 -145 742 -178L771 -180Q771 -118 718.0 -90.5Q665 -63 583 -68L534 -118Q569 -117 602.0 -111.0Q635 -105 662.5 -89.0Q690 -73 706.5 -44.0Q723 -15 723 31Q723 80 697.5 121.5Q672 163 625.0 193.5Q578 224 514.5 241.0Q451 258 374 258Q271 258 195.5 225.5Q120 193 79.5 128.5Q39 64 39 -34Q39 -131 66.5 -173.0Q94 -215 138 -215Q158 -215 175.5 -208.5Q193 -202 205 -192Q194 -155 187.5 -126.5Q181 -98 181 -57Q181 29 233.5 69.5Q286 110 376 110Q435 110 482.5 97.5Q530 85 557.5 62.5Q585 40 585 11Q585 -9 570.0 -16.0Q555 -23 531 -28Q517 -31 505.0 -33.5Q493 -36 479 -39Q452 -44 435.0 -56.5Q418 -69 418 -102Q418 -125 426.5 -144.5Q435 -164 442 -172H539Q597 -172 630.0 -187.5Q663 -203 677.0 -228.5Q691 -254 690 -284ZM914 0V-149Q922 -136 926.5 -117.5Q931 -99 931 -75Q931 -51 926.5 -32.0Q922 -13 914 0ZM291 459Q260 459 240.5 440.5Q221 422 221 390Q221 358 240.5 339.0Q260 320 291 320Q323 320 341.5 339.0Q360 358 360 390Q360 422 341.5 440.5Q323 459 291 459ZM457 459Q425 459 406.0 440.5Q387 422 387 390Q387 358 406.0 339.0Q425 320 457 320Q489 320 507.5 339.0Q526 358 526 390Q526 422 507.5 440.5Q489 459 457 459ZM898 0V-149H920Q943 -149 967.0 -153.0Q991 -157 1011.0 -163.5Q1031 -170 1040 -177Q1042 -205 1037.0 -246.5Q1032 -288 1023.0 -332.5Q1014 -377 1006 -411Q1017 -419 1036.5 -426.5Q1056 -434 1077 -434Q1112 -434 1132.5 -416.5Q1153 -399 1163 -351Q1168 -332 1171.0 -306.0Q1174 -280 1175.5 -255.0Q1177 -230 1177 -211Q1177 -150 1162.5 -111.0Q1148 -72 1106 -45Q1075 -26 1024.5 -13.0Q974 0 923 0ZM1064 -504Q1031 -504 1010.5 -524.5Q990 -545 990 -578Q990 -611 1010.5 -631.5Q1031 -652 1064 -652Q1098 -652 1117.5 -631.5Q1137 -611 1137 -578Q1137 -545 1117.5 -524.5Q1098 -504 1064 -504ZM1552 -51Q1544 44 1506.5 110.5Q1469 177 1409.5 212.0Q1350 247 1279 247Q1213 247 1172.0 222.0Q1131 197 1131 138Q1131 117 1139.5 97.5Q1148 78 1160 66Q1183 81 1207.5 89.5Q1232 98 1256 98Q1332 98 1371.0 53.5Q1410 9 1415 -77Q1412 -112 1400.5 -160.0Q1389 -208 1374.0 -258.5Q1359 -309 1345 -354Q1356 -366 1378.0 -378.0Q1400 -390 1426 -390Q1461 -390 1483.5 -369.5Q1506 -349 1520 -298Q1530 -263 1537.0 -221.5Q1544 -180 1548.0 -136.5Q1552 -93 1552 -51Z"/></g>`;
+const DUR=48;
+const C={ink:'#2F2629',inkSoft:'#5A4F52',paper:'#F7F2EB',card:'#E4D3C1',sand:'#CAB39E',clay:'#8A7361',clayText:'#735E4E',umber:'#5E4E43',spark:'#EE7828',peach:'#F6C7A3',white:'#FFFFFF',front:'#FBF9F6',sunk:'#FBF8F4',chip:'#F0E9DF',hover:'#EFE7DC',active:'#E9DDCC',line:'#E6DCCF',lineS:'#DCD0C1',night:'#1E1A1B',nightR:'#3A3033',success:'#4F7A5B',successBg:'#E3EEE5',fu:'#B45A1B',fuBg:'#FBE3CF',skin:'#F0D9C2'};
+const SK=`stroke="${C.ink}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"`;
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const pr=(t,a,b)=>cl((t-a)/(b-a));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const eo=x=>1-Math.pow(1-x,4);
+const ei=x=>x*x*x;
+const eio=x=>x<.5?8*x*x*x*x:1-Math.pow(-2*x+2,4)/2;
+const back=x=>{const c1=1.6,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const q=(a,c,b,k)=>(1-k)*(1-k)*a+2*(1-k)*k*c+k*k*b;
+function el(tag,attrs={},parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+const isAr=s=>/[؀-ۿ]/.test(s);
+function txt(parent,x,y,s,o={}){const{size=40,weight=700,fill=C.ink,anchor='middle'}=o;const t=el('text',{x,y,'font-size':size,'font-weight':weight,fill,'text-anchor':anchor,'dominant-baseline':'central'},parent);t.setAttribute('direction',isAr(s)?'rtl':'ltr');t.textContent=s;return t}
+function tf(e,s){e.setAttribute('transform',s)}
+function op(e,o){e.setAttribute('opacity',cl(o).toFixed(3))}
+function popAt(e,cx,cy,k,extra=''){tf(e,`translate(${cx} ${cy}) scale(${Math.max(k,0.0001)}) translate(${-cx} ${-cy}) ${extra}`)}
+// pill: centred at its own origin; returns {g,W,H}
+function pill(parent,s,o={}){const{size=28,weight=600,bg=C.chip,fg=C.ink,stroke=null,sw=4,padX=24,h=size*1.9,r=h/2}=o;const g=el('g',{},parent);const rect=el('rect',{fill:bg},g);if(stroke){rect.setAttribute('stroke',stroke);rect.setAttribute('stroke-width',sw)}const t=txt(g,0,1,s,{size,weight,fill:fg});const w=t.getComputedTextLength();const W=w+padX*2;rect.setAttribute('x',-W/2);rect.setAttribute('y',-h/2);rect.setAttribute('width',W);rect.setAttribute('height',h);rect.setAttribute('rx',r);return{g,W,H:h}}
+// speech bubble whose origin is the tail tip; side: 1 = bubble to the right of the tip, -1 = to the left
+function bubble(parent,x,y,s,o={}){const{side=1,size=40,bg=C.white,fg=C.ink,lift=26}=o;const outer=el('g',{},parent);const inner=el('g',{},outer);const tail=el('path',{fill:bg,stroke:C.ink,'stroke-width':6,'stroke-linejoin':'round'},inner);const p=pill(inner,s,{size,weight:700,bg,fg,stroke:C.ink,sw:6,padX:34,h:size*2,r:size*.9});const cx=side*(p.W/2-46),cy=-lift-p.H/2;tf(p.g,`translate(${cx} ${cy})`);const by=-lift;tail.setAttribute('d',`M0 0 L${side*14} ${by+4} L${side*46} ${by+4} Z`);const cover=el('path',{fill:bg,d:`M${side*6} ${by-2} L${side*16} ${by+1} L${side*42} ${by+1} L${side*44} ${by-6} L${side*8} ${by-6}Z`},inner);inner.appendChild(cover);outer.dataset.x=x;outer.dataset.y=y;return outer}
+function showBubble(b,t,a,z){const k=t<a?0:t<z?back(pr(t,a,a+.45)):1-pr(t,z,z+.25);const x=+b.dataset.x,y=+b.dataset.y;tf(b,`translate(${x} ${y}) scale(${Math.max(k,0.0001)})`);op(b,t<a?0:t<z?1:1-pr(t,z,z+.25))}
+
+/* ---------- reusable art ---------- */
+function markInner(p){return `<g id="${p}-card">${MARK.card}</g><g id="${p}-loop">${MARK.loop}</g>${MARK.sp.map((s,i)=>`<g id="${p}-sp${i}">${s}</g>`).join('')}`}
+const SPC=[[705.35,261.88],[731.92,329.96],[645.18,229.79]];
+function markAnim(p,t0,t){const kl=pr(t,t0,t0+.9),eL=eo(kl);tf($(p+'-loop'),`translate(387 307) rotate(${-14*(1-eL)}) scale(${.6+.4*eL}) translate(-387 -307)`);op($(p+'-loop'),kl*3);
+ const kc=pr(t,t0+.35,t0+1.15),ec=back(kc);tf($(p+'-card'),`translate(${(1-ec)*260} ${(1-ec)*-110}) translate(528 373) rotate(${(1-ec)*35}) translate(-528 -373)`);op($(p+'-card'),kc*4);
+ [2,0,1].forEach((i,n)=>{const k=pr(t,t0+1.05+n*.09,t0+1.4+n*.09);popAt($(p+'-sp'+i),SPC[i][0],SPC[i][1],back(k));op($(p+'-sp'+i),k>0?1:0)})}
+function qrSymbol(){const N=25;let r='';let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};const finder=(x,y)=>`<rect x="${x+2}" y="${y+2}" width="7" height="7" fill="none" stroke="${C.ink}" stroke-width="1"/><rect x="${x+4}" y="${y+4}" width="3" height="3" fill="${C.ink}"/>`;const inF=(i,j)=>(i<8&&j<8)||(i>=N-8&&j<8)||(i<8&&j>=N-8);for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(inF(i,j))continue;if(rnd()<.48)r+=`<rect x="${i+2}" y="${j+2}" width="1.02" height="1.02" fill="${C.ink}"/>`}return `<symbol id="qr" viewBox="0 0 29 29"><rect width="29" height="29" rx="2" fill="${C.white}"/>${r}${finder(0,0)}${finder(N-7,0)}${finder(0,N-7)}</symbol>`}
+function cardSymbols(){return `<symbol id="mark" viewBox="0 0 773.5 613.5">${MARK.card}${MARK.loop}${MARK.sp.join('')}</symbol>
+<symbol id="cardA" viewBox="0 0 240 137"><rect x="3" y="3" width="234" height="131" rx="12" fill="${C.front}" stroke="${C.ink}" stroke-width="5"/><use href="#mark" x="152" y="20" width="70" height="56"/><rect x="22" y="28" width="108" height="14" rx="7" fill="${C.ink}"/><rect x="22" y="51" width="70" height="9" rx="4.5" fill="${C.clayText}"/><line x1="22" y1="88" x2="218" y2="88" stroke="${C.lineS}" stroke-width="3"/><line x1="22" y1="88" x2="46" y2="88" stroke="${C.spark}" stroke-width="4" stroke-linecap="round"/><rect x="22" y="100" width="92" height="7" rx="3.5" fill="${C.sand}"/><rect x="22" y="114" width="64" height="7" rx="3.5" fill="${C.sand}"/><rect x="150" y="100" width="68" height="7" rx="3.5" fill="${C.sand}"/></symbol>
+<symbol id="cardB" viewBox="0 0 240 137"><rect x="3" y="3" width="234" height="131" rx="12" fill="${C.front}" stroke="${C.ink}" stroke-width="5"/><circle cx="188" cy="42" r="15" fill="${C.ink}"/><path d="M164 84 Q166 62 188 62 Q210 62 212 84Z" fill="${C.ink}"/><rect x="22" y="28" width="100" height="14" rx="7" fill="${C.sand}"/><rect x="22" y="51" width="76" height="9" rx="4.5" fill="${C.clayText}"/><line x1="22" y1="96" x2="218" y2="96" stroke="${C.lineS}" stroke-width="3"/><line x1="22" y1="96" x2="46" y2="96" stroke="${C.spark}" stroke-width="4" stroke-linecap="round"/><rect x="22" y="108" width="84" height="7" rx="3.5" fill="${C.sand}"/><rect x="150" y="108" width="68" height="7" rx="3.5" fill="${C.sand}"/></symbol>${qrSymbol()}`}
+
+/* ---------- characters ---------- */
+function person(p,kind){const A=kind==='A';const pants=A?C.umber:C.nightR,sleeve=A?C.nightR:C.sand,skin=C.skin;
+ const leg=id=>`<g id="${p}-${id}"><rect x="-19" y="-10" width="38" height="232" rx="18" fill="${pants}" ${SK}/><path d="M-24 212 h30 q38 0 38 26 v6 h-68 z" fill="${C.ink}" ${SK}/></g>`;
+ const ring=`<g id="${p}-ring" opacity="0" fill="none" stroke="${C.spark}" stroke-width="7" stroke-linecap="round"><path d="M42 -44 q20 30 0 62"/><path d="M62 -62 q32 48 0 98"/><path d="M-42 -44 q-20 30 0 62"/><path d="M-62 -62 q-32 48 0 98"/></g>`;
+ const phone=`<g id="${p}-ph" opacity="0" transform="translate(0 196)"><g id="${p}-phr">${ring}<rect x="-28" y="-62" width="56" height="100" rx="12" fill="${C.ink}" ${SK}/><rect x="-20" y="-53" width="40" height="78" rx="6" fill="${C.white}"/><rect x="-14" y="-44" width="28" height="17" rx="3" fill="${C.card}"/><rect x="-14" y="-20" width="20" height="5" rx="2.5" fill="${C.sand}"/><rect x="-14" y="-10" width="14" height="5" rx="2.5" fill="${C.sand}"/></g></g>`;
+ const arm=(id,front)=>`<g id="${p}-${id}"><rect x="-19" y="-14" width="38" height="196" rx="19" fill="${sleeve}" ${SK}/>${front?phone:''}<circle cx="0" cy="192" r="21" fill="${skin}" ${SK}/></g>`;
+ const neck=`<rect x="-17" y="-514" width="34" height="52" fill="${skin}" ${SK}/>`;
+ const torso=A?`<path d="M-74 -472 Q-84 -472 -84 -446 L-88 -238 Q-88 -220 -70 -220 L70 -220 Q88 -220 88 -238 L84 -446 Q84 -472 74 -472 Z" fill="${C.ink}" ${SK}/><path d="M-26 -474 L0 -414 L26 -474Z" fill="${C.paper}" ${SK}/><rect x="36" y="-424" width="34" height="22" rx="4" fill="${C.sand}" stroke="${C.paper}" stroke-width="3" transform="rotate(-12 53 -413)"/><line x1="30" y1="-404" x2="72" y2="-404" stroke="${C.paper}" stroke-width="3" stroke-linecap="round"/>`
+ :`<path d="M-72 -472 Q-84 -472 -86 -446 L-104 -150 Q-106 -132 -88 -132 L88 -132 Q106 -132 104 -150 L86 -446 Q84 -472 72 -472Z" fill="${C.sand}" ${SK}/><path d="M-60 -300 L60 -300" stroke="${C.clay}" stroke-width="5" stroke-linecap="round"/>`;
+ const head=A?`<g id="${p}-head" transform="translate(0 -560)"><circle cx="-56" cy="8" r="14" fill="${skin}" ${SK}/><circle r="62" fill="${skin}" ${SK}/><path d="M-56 14 Q-52 66 4 70 Q58 66 60 12 Q50 34 34 34 Q20 28 4 32 Q-14 28 -28 34 Q-46 34 -56 14Z" fill="${C.ink}"/><path d="M-64 2 Q-72 -74 4 -70 Q70 -66 64 -6 Q50 -34 18 -34 Q-12 -46 -40 -28 Q-50 -20 -52 8 Z" fill="${C.ink}" ${SK}/><g id="${p}-eyes"><circle cx="14" cy="2" r="6.5" fill="${C.ink}"/><circle cx="42" cy="2" r="6.5" fill="${C.ink}"/></g><path d="M4 -16 q10 -6 20 -2 M34 -17 q10 -5 18 1" fill="none" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/><path d="M14 46 Q25 56 36 46" fill="none" stroke="${C.paper}" stroke-width="5" stroke-linecap="round"/></g>`
+ :`<g id="${p}-head" transform="translate(0 -560)"><path d="M-80 8 Q-86 -84 0 -84 Q86 -84 80 8 Q78 78 46 104 L-46 104 Q-78 78 -80 8Z" fill="${C.clay}" ${SK}/><ellipse cx="8" cy="10" rx="50" ry="56" fill="${skin}" ${SK}/><path d="M-44 -8 Q-42 -58 8 -60 Q58 -58 60 -8 Q52 -42 8 -44 Q-36 -42 -44 -8Z" fill="${C.clay}" ${SK}/><circle cx="-12" cy="30" r="9" fill="${C.peach}"/><circle cx="50" cy="30" r="9" fill="${C.peach}"/><g id="${p}-eyes"><circle cx="6" cy="8" r="6.5" fill="${C.ink}"/><circle cx="34" cy="8" r="6.5" fill="${C.ink}"/></g><path d="M8 38 Q20 49 32 38" fill="none" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/></g>`;
+ return `<g id="${p}"><g id="${p}-bob">${leg('legB')}${leg('legF')}${arm('armB',false)}${neck}${torso}${head}${arm('armF',true)}</g></g>`}
+const P={};
+function cachePerson(p,eyeY){P[p]={root:$(p),bob:$(p+'-bob'),legF:$(p+'-legF'),legB:$(p+'-legB'),armF:$(p+'-armF'),armB:$(p+'-armB'),head:$(p+'-head'),eyes:$(p+'-eyes'),ph:$(p+'-ph'),phr:$(p+'-phr'),ring:$(p+'-ring'),eyeY}}
+function pose(p,o){const g=P[p];const{x=0,y=0,s=1,flip=1,ph=0,amp=0,armF=null,armB=null,head=0,phone=0,ring=0,t=0,blink=0}=o;const sw=Math.sin(ph)*amp;const bob=-Math.abs(Math.sin(ph))*9*amp+Math.sin(t*2.1+x)*1.5;
+ tf(g.root,`translate(${x} ${y}) scale(${s*flip} ${s})`);tf(g.bob,`translate(0 ${bob})`);
+ tf(g.legF,`translate(24 -250) rotate(${26*sw})`);tf(g.legB,`translate(-24 -250) rotate(${-26*sw})`);
+ const aF=armF??(-6-20*sw),aB=armB??(6+20*sw);
+ tf(g.armF,`translate(64 -452) rotate(${aF})`);tf(g.armB,`translate(-64 -452) rotate(${aB})`);
+ const jig=ring>0?Math.sin(t*60)*4*ring:0;tf(g.phr,`rotate(${-aF+jig})`);op(g.ph,phone);op(g.ring,ring);
+ tf(g.head,`translate(0 -560) rotate(${head+Math.sin(t*1.7+x*.01)*1.5})`);
+ const bl=((t+blink)%3.6)<.12?.12:1;tf(g.eyes,`translate(0 ${g.eyeY}) scale(1 ${bl}) translate(0 ${-g.eyeY})`)}
+const wave=(t,a,b)=>{const k=pr(t,a,a+.3)*(1-pr(t,b-.3,b));return k>0?-150*k+Math.sin((t-a)*13)*16*k+(-6)*(1-k):null};
+
+/* ---------- big phone + hands (close-up) ---------- */
+function bigPhone(id){return `<rect x="-150" y="-300" width="300" height="600" rx="46" fill="${C.ink}" ${SK}/><clipPath id="${id}-clip"><rect x="-136" y="-286" width="272" height="572" rx="34"/></clipPath><g clip-path="url(#${id}-clip)"><rect x="-136" y="-286" width="272" height="572" fill="${C.white}"/><g id="${id}-scr"></g></g><rect x="-38" y="-279" width="76" height="20" rx="10" fill="${C.ink}"/>`}
+function handBack(sleeve,cuff){return `<path d="M-340 600 L-218 248 Q-204 212 -162 224 L-66 256 Q-28 270 -42 310 L-150 600Z" fill="${sleeve}" ${SK}/>${cuff?`<rect x="-208" y="212" width="152" height="40" rx="14" transform="rotate(20 -132 232)" fill="${C.paper}" ${SK}/>`:''}<ellipse cx="-104" cy="192" rx="92" ry="74" transform="rotate(-24 -104 192)" fill="${C.skin}" ${SK}/>${[24,76,128].map(y=>`<rect x="108" y="${y}" width="72" height="46" rx="23" fill="${C.skin}" ${SK}/>`).join('')}`}
+function handFront(){return `<rect x="-196" y="94" width="124" height="50" rx="25" transform="rotate(-62 -134 119)" fill="${C.skin}" ${SK}/>`}
+
+/* ---------- scene builders ---------- */
+const CAPS=[];
+function caption(a,b,s,o={}){const{y=1000,size=46,weight=700,fill=C.ink}=o;const g=el('g',{opacity:0},$('caps'));txt(g,960,y,s,{size,weight,fill});CAPS.push({g,a,b})}
+function buildIntro(){const s=$('sIntro');s.innerHTML=`<circle cx="960" cy="470" r="420" fill="url(#glow)"/><g id="iMark" transform="translate(766.75 316.75) scale(.5)">${markInner('im')}</g>`;
+ const t=txt(s,960,770,'كل علاقة حلوة… بتبلّش بلقاء.',{size:56,weight:700});t.id='iText'}
+function buildWide(){const s=$('sWide');const sil=(x,h,c)=>`<g fill="${c}"><circle cx="${x}" cy="${860-h-38}" r="40"/><rect x="${x-58}" y="${860-h+8}" width="116" height="${h+30}" rx="52"/></g>`;
+ s.innerHTML=`<g id="world">
+ <rect x="0" y="0" width="1920" height="1080" fill="${C.paper}"/>
+ <g stroke="${C.lineS}" stroke-width="5" stroke-linecap="round"><line x1="560" y1="0" x2="560" y2="140"/><line x1="960" y1="0" x2="960" y2="60"/><line x1="1360" y1="0" x2="1360" y2="140"/></g>
+ <g fill="${C.sand}"><path d="M520 140 Q560 96 600 140Z"/><path d="M1320 140 Q1360 96 1400 140Z"/></g>
+ <rect x="740" y="60" width="440" height="150" rx="18" fill="${C.card}"/><use href="#mark" x="1060" y="86" width="98" height="78"/><rect x="784" y="100" width="210" height="22" rx="11" fill="${C.clay}"/><rect x="784" y="140" width="150" height="14" rx="7" fill="${C.sand}"/>
+ <rect x="70" y="300" width="440" height="560" rx="24" fill="${C.chip}"/><rect x="70" y="300" width="440" height="84" rx="24" fill="${C.card}"/><rect x="110" y="330" width="180" height="22" rx="11" fill="${C.clay}"/><rect x="120" y="640" width="340" height="220" rx="16" fill="${C.active}"/>
+ <rect x="1410" y="300" width="440" height="560" rx="24" fill="${C.chip}"/><rect x="1410" y="300" width="440" height="84" rx="24" fill="${C.card}"/><rect x="1630" y="330" width="180" height="22" rx="11" fill="${C.clay}"/><rect x="1460" y="640" width="340" height="220" rx="16" fill="${C.active}"/>
+ ${sil(250,230,C.line)}${sil(420,200,C.line)}${sil(1530,220,C.line)}${sil(1700,240,C.line)}
+ <rect x="0" y="860" width="1920" height="220" fill="${C.hover}"/><line x1="0" y1="860" x2="1920" y2="860" stroke="${C.ink}" stroke-width="6"/>
+ <g id="wChars">${person('wA','A')}${person('wB','B')}</g>
+ <g id="wBubbles"></g></g>`;
+ cachePerson('wA',2);cachePerson('wB',8);
+ const bb=$('wBubbles');
+ W.b1=bubble(bb,760,300,'أهلاً! تشرّفنا.',{side:-1});
+ W.b2=bubble(bb,1170,300,'الشرف إلي!',{side:1});
+ W.b3=bubble(bb,760,300,'بنحكي!',{side:-1});
+ W.b4=bubble(bb,1170,300,'أكيد!',{side:1})}
+const W={};
+function buildClose(){const s=$('sClose');
+ s.innerHTML=`<rect width="1920" height="1080" fill="${C.paper}"/><circle cx="600" cy="560" r="330" fill="${C.chip}"/><circle cx="1320" cy="560" r="330" fill="${C.chip}"/>
+ <g id="cA"><g>${handBack(C.ink,true)}</g>${bigPhone('pa')}<g>${handFront()}</g></g>
+ <g id="cB"><g transform="scale(-1 1)">${handBack(C.sand,false)}</g>${bigPhone('pb')}<g transform="scale(-1 1)">${handFront()}</g></g>
+ <g fill="none" stroke="${C.ink}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path id="arr1" d="M780 300 Q960 170 1140 300"/><path id="arr1h" d="M1104 300 L1142 302 L1132 266"/><path id="arr2" d="M1140 840 Q960 960 780 840"/><path id="arr2h" d="M816 840 L778 838 L790 874"/></g>
+ <g id="burstB">${[[-14,-64,-82],[-46,-50,-48],[-62,-14,-10]].map(([x,y,r])=>`<rect x="${x-18}" y="${y-6}" width="36" height="12" rx="6" fill="${C.ink}" transform="rotate(${r} ${x} ${y})"/>`).join('')}</g>
+ <g id="burstA">${[[-14,-64,-82],[-46,-50,-48],[-62,-14,-10]].map(([x,y,r])=>`<rect x="${x-18}" y="${y-6}" width="36" height="12" rx="6" fill="${C.ink}" transform="rotate(${r} ${x} ${y})"/>`).join('')}</g>
+ <g id="flyA" filter="url(#lift)"><use href="#cardA" x="-120" y="-68.5" width="240" height="137"/></g>
+ <g id="flyB" filter="url(#lift)"><use href="#cardB" x="-120" y="-68.5" width="240" height="137"/></g>`;
+ for(const id of['arr1','arr2']){const p=$(id);p.dataset.len=p.getTotalLength()}
+ // phone A screen
+ const a=$('pa-scr');a.innerHTML=`<use href="#cardA" x="-120" y="-196" width="240" height="137"/><rect x="-92" y="-36" width="184" height="184" rx="16" fill="${C.sunk}" stroke="${C.line}" stroke-width="3"/><use href="#qr" x="-80" y="-24" width="160" height="160"/>`;
+ txt(a,0,-232,'بطاقتي',{size:30,weight:700});txt(a,0,192,'امسح الكود',{size:24,weight:500,fill:C.clayText});
+ const sh=el('g',{id:'aSheet'},a);sh.innerHTML=`<rect x="-136" y="10" width="272" height="290" rx="26" fill="${C.sunk}" stroke="${C.line}" stroke-width="3"/><rect x="-24" y="22" width="48" height="6" rx="3" fill="${C.lineS}"/><use href="#cardB" x="-100" y="92" width="200" height="114"/>`;
+ txt(sh,0,62,'وصلتك بطاقة جديدة',{size:24,weight:700});
+ const ca=pill(sh,'انحفظت ✓',{size:20,weight:600,bg:C.successBg,fg:C.success,h:38});ca.g.id='aOk';
+ // phone B screen
+ const b=$('pb-scr');const cam=el('g',{id:'bCam'},b);cam.innerHTML=`<rect x="-136" y="-286" width="272" height="572" fill="${C.night}"/><use href="#qr" x="-74" y="-74" width="148" height="148" opacity=".9" transform="rotate(4)"/><g id="bCorners" fill="none" stroke="${C.paper}" stroke-width="7" stroke-linecap="round"><path d="M-100 -60 V-100 H-60"/><path d="M60 -100 H100 V-60"/><path d="M100 60 V100 H60"/><path d="M-60 100 H-100 V60"/></g><rect id="bScan" x="-94" y="-2" width="188" height="5" rx="2.5" fill="${C.spark}"/>`;
+ txt(cam,0,-226,'وجّه الكاميرا على الكود',{size:22,weight:500,fill:C.paper});
+ const pg=el('g',{id:'bPage'},b);pg.innerHTML=`<rect x="-136" y="-286" width="272" height="572" fill="${C.white}"/><use href="#cardA" x="-120" y="-230" width="240" height="137"/>`;
+ const ok=pill(pg,'انحفظ بجهات الاتصال ✓',{size:19,weight:600,bg:C.successBg,fg:C.success,h:38});ok.g.id='bOk';
+ const b1=el('g',{id:'bBtn1'},pg);const r1=el('rect',{x:-112,y:-31,width:224,height:62,rx:31,fill:C.ink},b1);txt(b1,0,1,'احفظ جهة الاتصال',{size:22,weight:600,fill:C.paper});
+ const b2=el('g',{id:'bBtn2'},pg);el('rect',{x:-112,y:-31,width:224,height:62,rx:31,fill:C.white,stroke:C.lineS,'stroke-width':3},b2);txt(b2,0,1,'ابعتله بطاقتك',{size:22,weight:600})}
+function buildSplit(){const s=$('sSplit');
+ s.innerHTML=`<rect width="1920" height="1080" fill="${C.paper}"/>
+ <g clip-path="url(#clipL)"><rect x="70" y="210" width="860" height="690" fill="${C.active}"/><rect x="130" y="270" width="230" height="270" rx="16" fill="${C.paper}" ${SK}/><path d="M245 270 V540 M130 405 H360" stroke="${C.ink}" stroke-width="6"/><rect x="70" y="820" width="860" height="80" fill="${C.lineS}"/><path d="M760 820 L776 720 H864 L880 820Z" fill="${C.clay}" ${SK}/><path d="M820 720 Q780 640 800 600 M820 720 Q840 630 880 610 M820 720 Q810 660 830 590" stroke="${C.success}" stroke-width="10" fill="none" stroke-linecap="round"/>${person('sA','A')}</g>
+ <rect x="70" y="210" width="860" height="690" rx="40" fill="none" ${SK}/>
+ <g clip-path="url(#clipR)"><rect x="990" y="210" width="860" height="690" fill="${C.card}"/><line x1="1720" y1="210" x2="1720" y2="330" stroke="${C.ink}" stroke-width="5"/><path d="M1666 380 Q1720 300 1774 380Z" fill="${C.sand}" ${SK}/><rect x="1060" y="300" width="170" height="130" rx="12" fill="${C.front}" ${SK}/><use href="#mark" x="1100" y="322" width="96" height="76"/><rect x="990" y="820" width="860" height="80" fill="${C.sand}"/>${person('sB','B')}</g>
+ <rect x="990" y="210" width="860" height="690" rx="40" fill="none" ${SK}/>
+ <g id="sBub"></g>`;
+ cachePerson('sA',2);cachePerson('sB',8);
+ const g=$('sBub');
+ W.m1=bubble(g,520,340,'ترا صرت عندك!',{side:1,bg:C.ink,fg:C.paper,size:36});
+ W.m2=bubble(g,1400,340,'ترا صرت عندك!',{side:-1,size:36});
+ W.m3=bubble(g,1400,460,'وأنت صرت عندي… رنلّي!',{side:-1,bg:C.ink,fg:C.paper,size:34});
+ W.m4=bubble(g,520,460,'وأنت صرت عندي… رنلّي!',{side:1,size:34});
+ const h1=el('g',{id:'sHead1'},s);txt(h1,960,118,'وبعد ما يخلص اللقاء، كل واحد بيحكي للثاني:',{size:50,weight:700});
+ const h2=el('g',{id:'sHead2'},s);txt(h2,960,112,'ترا صرت عندك… رنلّي!',{size:84,weight:800});
+ const u=el('rect',{id:'sUnder',x:0,y:160,width:0,height:8,rx:4,fill:C.spark},h2);u.dataset.w=h2.getBBox().width*.5}
+function buildFeat(){const s=$('sFeat');s.innerHTML=`<rect width="1920" height="1080" fill="${C.paper}"/><circle cx="560" cy="560" r="420" fill="${C.chip}"/><g id="fPhone">${bigPhone('pf')}</g><g id="fText"></g>`;
+ const sc=$('pf-scr');el('rect',{x:-136,y:-286,width:272,height:572,fill:C.sunk},sc);
+ const h=txt(sc,0,-236,'جهات اتصالك',{size:26,weight:700});const hw=h.getComputedTextLength();h.setAttribute('x',118-hw/2);
+ let cx=118;[['الكل',C.ink,C.paper],['تابِع',C.white,C.inkSoft],['انحفظ',C.white,C.inkSoft]].forEach(([l,bg,fg])=>{const p=pill(sc,l,{size:17,weight:600,bg,fg,h:34,padX:14,stroke:bg===C.white?C.lineS:null,sw:2});tf(p.g,`translate(${cx-p.W/2} -192)`);cx-=p.W+8});
+ const rows=[[true,C.sand],[false,C.card],[true,C.active],[false,C.sand]];W.rows=[];
+ rows.forEach(([ok,av],i)=>{const y=-118+i*86;const g=el('g',{},sc);g.dataset.y=y;
+  g.innerHTML=`<rect x="-124" y="-36" width="248" height="72" rx="14" fill="${C.white}" stroke="${C.line}" stroke-width="2"/><circle cx="92" cy="0" r="22" fill="${av}" stroke="${C.ink}" stroke-width="3"/><circle cx="92" cy="-5" r="7" fill="${C.ink}"/><path d="M80 13 Q82 3 92 3 Q102 3 104 13Z" fill="${C.ink}"/><rect x="-6" y="-14" width="70" height="11" rx="5.5" fill="${C.ink}"/><rect x="16" y="5" width="48" height="8" rx="4" fill="${C.sand}"/>${ok?'':`<circle id="fDot${i}" cx="110" cy="-18" r="7" fill="${C.spark}" stroke="${C.white}" stroke-width="2"/>`}`;
+  const st=pill(g,ok?'انحفظ':'تابِع',{size:16,weight:600,bg:ok?C.successBg:C.fuBg,fg:ok?C.success:C.fu,h:30,padX:12,r:7});tf(st.g,'translate(-76 0)');W.rows.push(g)});
+ const btn=el('g',{id:'fBtn'},sc);el('rect',{x:-112,y:-28,width:224,height:56,rx:28,fill:C.ink},btn);txt(btn,0,1,'ذكّرني أتابع',{size:21,weight:600,fill:C.paper});
+ const ft=$('fText');const R=1790;
+ const put=(s,y,o)=>{const g=el('g',{},ft);const t=txt(g,0,y,s,o);const w=t.getComputedTextLength();t.setAttribute('x',R-w/2);return g};
+ W.fh=put('ورنلّي ما بيوقف عند اللقاء.',360,{size:66,weight:800});
+ W.fb=put('بيورجيك مين حفظ بطاقتك، ومين لازم تتابع معه.',446,{size:36,weight:400,fill:C.inkSoft});
+ W.fc=['بطاقتك بـ Apple Wallet و Google Wallet','اللي قدامك ما بيحتاج أي تطبيق','عربي و English'].map((l,i)=>{const p=pill(ft,l,{size:30,weight:600,bg:C.card,fg:C.ink,h:64,padX:28,r:16});const g=p.g;g.dataset.x=R-p.W/2;g.dataset.y=556+i*86;return g})}
+function buildEnd(){const s=$('sEnd');s.innerHTML=`<rect width="1920" height="1080" fill="${C.paper}"/><circle cx="960" cy="400" r="460" fill="url(#glow)"/><g transform="translate(741.4 150) scale(.45)"><g transform="translate(99.17 0)">${markInner('em')}</g><g id="eWord">${WORD}</g></g>`;
+ const a=el('g',{id:'eTag1'},s);txt(a,960,660,'بطاقات أعمال. تجمع الناس.',{size:50,weight:700});
+ const b=el('g',{id:'eTag2'},s);txt(b,960,724,'Business cards. Connect people.',{size:32,weight:500,fill:C.clayText})}
+function buildWipe(){$('wipe').innerHTML=`<g id="wipeG"><rect x="-1300" y="-820" width="2600" height="1640" rx="80" fill="${C.card}"/><g fill="${C.clay}"><rect x="-700" y="-160" width="900" height="70" rx="35"/><rect x="-700" y="-30" width="1100" height="30" rx="15"/><rect x="-700" y="40" width="1060" height="30" rx="15"/></g></g>`}
+
+/* ---------- timeline ---------- */
+const WIPES=[4.0,10.4,22.4,28.2,35.8,41.6];
+const SCENES=[['sIntro',0,4.45],['sWide',4.45,10.85],['sClose',10.85,22.85],['sWide',22.85,28.65],['sSplit',28.65,36.25],['sFeat',36.25,42.05],['sEnd',42.05,99]];
+function renderAt(t){
+ for(const id of['sIntro','sWide','sClose','sSplit','sFeat','sEnd'])$(id).style.display=SCENES.some(([s,a,b])=>s===id&&t>=a&&t<b)?'':'none';
+ // wipe
+ let wk=-1;for(const w of WIPES){if(t>=w&&t<w+.9)wk=pr(t,w,w+.9)}const wg=$('wipeG');if(wk<0)op(wg,0);else{op(wg,1);tf(wg,`translate(${lerp(1920+1450,-1450,eio(wk))} 540) rotate(-8)`)}
+ // captions
+ for(const c of CAPS){const k=pr(t,c.a,c.a+.45)*(1-pr(t,c.b-.3,c.b));op(c.g,k);tf(c.g,`translate(0 ${(1-eo(pr(t,c.a,c.a+.45)))*18})`)}
+ if(t<4.45)intro(t);else if(t<10.85)wide(t);else if(t<22.85)close(t);else if(t<28.65)wide(t);else if(t<36.25)split(t);else if(t<42.05)feat(t);else end(t)}
+function intro(t){markAnim('im',.3,t);const k=pr(t,1.7,2.3);op($('iText'),k);tf($('iText'),`translate(0 ${(1-eo(k))*20})`);tf($('iMark'),`translate(766.75 ${316.75-eo(pr(t,1.6,2.4))*20}) scale(.5)`)}
+function wide(t){const world=$('world');
+ if(t<12){ // meeting
+  tf(world,`translate(960 540) scale(${1+.035*pr(t,4.4,10.9)}) translate(-960 -540)`);
+  const k=pr(t,4.5,8.3),e=1-Math.pow(1-k,2.2);const xa=lerp(-280,740,e),xb=lerp(2200,1180,e);const amp=cl((1-k)*3.2);
+  pose('wA',{x:xa,y:880,s:.85,flip:1,ph:(xa+280)/44,amp,t,armF:wave(t,8.3,9.8)});
+  pose('wB',{x:xb,y:880,s:.85,flip:-1,ph:(2200-xb)/44+1,amp,t,blink:1.3,armF:wave(t,9.2,10.4)});
+  showBubble(W.b1,t,8.5,10.4);showBubble(W.b2,t,9.3,10.5);showBubble(W.b3,t,99,99);showBubble(W.b4,t,99,99)}
+ else{ // goodbye
+  tf(world,`translate(960 540) scale(${1.035-.035*pr(t,22.8,28.6)}) translate(-960 -540)`);
+  const k=pr(t,25.0,28.4),e=k*k;const xa=lerp(740,-320,e),xb=lerp(1180,2240,e);const go=t>=24.9;const amp=go?cl(k*6):0;
+  pose('wA',{x:xa,y:880,s:.85,flip:go?-1:1,ph:(740-xa)/44,amp,t,armF:go?null:wave(t,23.2,24.6)});
+  pose('wB',{x:xb,y:880,s:.85,flip:go?1:-1,ph:(xb-1180)/44+1,amp,t,blink:1.3,armF:go?null:wave(t,23.5,24.8)});
+  showBubble(W.b1,t,99,99);showBubble(W.b2,t,99,99);showBubble(W.b3,t,23.3,25.0);showBubble(W.b4,t,23.7,25.0)}}
+function close(t){
+ const ya=(1-eo(pr(t,10.9,11.8)))*720,yb=(1-eo(pr(t,11.05,11.95)))*720;
+ tf($('cA'),`translate(600 ${600+ya+Math.sin(t*1.6)*4})`);tf($('cB'),`translate(1320 ${600+yb+Math.sin(t*1.6+1)*4})`);
+ // B camera scanning
+ const ks=pr(t,12.2,13.9);$('bScan').setAttribute('y',-90+180*(.5-.5*Math.cos(ks*Math.PI*3)));op($('bScan'),t<13.9?1:0);
+ const kf=pr(t,13.7,14.1);popAt($('bCorners'),0,0,1+.1*Math.sin(kf*Math.PI));$('bCorners').setAttribute('stroke',kf>0&&kf<1?C.spark:C.paper);
+ // card A flies
+ const k1=pr(t,14.0,15.3),e1=eio(k1);const fa=$('flyA');op(fa,k1>0&&t<15.7?1:0);
+ tf(fa,`translate(${q(600,960,1320,e1)} ${q(473,190,439,e1)}) rotate(${Math.sin(e1*Math.PI)*-10}) scale(${1+Math.sin(e1*Math.PI)*.12})`);
+ const a1=$('arr1');const L1=+a1.dataset.len;a1.setAttribute('stroke-dasharray',L1);a1.setAttribute('stroke-dashoffset',L1*(1-eo(pr(t,13.9,14.9))));
+ const ah1=pr(t,14.8,15.0)*(1-pr(t,17.0,17.4));op(a1,1-pr(t,17.0,17.4));op($('arr1h'),ah1);
+ // burst at B
+ const kb=pr(t,15.15,15.5);op($('burstB'),kb>0?1-pr(t,16.2,16.6):0);
+ $('burstB').setAttribute('transform',`translate(1196 360) scale(${Math.max(back(kb),.0001)})`);
+ // B page
+ const kp=pr(t,15.05,15.45);tf($('bPage'),`translate(0 ${(1-eo(kp))*600})`);op($('bCam'),t<15.5?1:0);
+ const p1=t>16.0&&t<16.18?.95:1;tf($('bBtn1'),`translate(0 40) scale(${p1})`);
+ const ko=pr(t,16.2,16.6);tf($('bOk'),`translate(0 -42) scale(${Math.max(back(ko),.0001)})`);op($('bOk'),ko>0?1:0);
+ const kb2=pr(t,17.2,17.6);const p2=t>18.4&&t<18.58?.95:1;tf($('bBtn2'),`translate(0 ${120+(1-eo(kb2))*30}) scale(${p2})`);op($('bBtn2'),kb2);
+ // card B flies back
+ const k2=pr(t,18.6,19.9),e2=eio(k2);const fb=$('flyB');op(fb,k2>0&&t<20.15?1:0);
+ tf(fb,`translate(${q(1320,960,600,e2)} ${q(720,960,749,e2)}) rotate(${Math.sin(e2*Math.PI)*10}) scale(${lerp(.6,.84,e2)+Math.sin(e2*Math.PI)*.15})`);
+ const a2=$('arr2');const L2=+a2.dataset.len;a2.setAttribute('stroke-dasharray',L2);a2.setAttribute('stroke-dashoffset',L2*(1-eo(pr(t,18.5,19.5))));
+ op(a2,1-pr(t,21.6,22.0));op($('arr2h'),pr(t,19.4,19.6)*(1-pr(t,21.6,22.0)));
+ const ksh=pr(t,19.7,20.15);tf($('aSheet'),`translate(0 ${(1-eo(ksh))*300})`);
+ const kao=pr(t,20.4,20.8);tf($('aOk'),`translate(0 252) scale(${Math.max(back(kao),.0001)})`);op($('aOk'),kao>0?1:0);
+ const kba=pr(t,19.85,20.2);$('burstA').setAttribute('transform',`translate(780 700) scale(-1 1) scale(${Math.max(back(kba),.0001)})`);op($('burstA'),kba>0?1-pr(t,21,21.4):0)}
+function split(t){
+ const kin=eo(pr(t,28.6,29.3));
+ pose('sA',{x:lerp(200,330,kin),y:905,s:.74,flip:1,t,armF:-6+(-84+6)*eo(pr(t,29.0,29.5)),phone:pr(t,29.1,29.3),ring:t>33.0?.6+.4*Math.sin(t*9):0,head:-4});
+ pose('sB',{x:lerp(1720,1590,kin),y:905,s:.74,flip:-1,t,blink:1.1,armF:-6+(-84+6)*eo(pr(t,29.2,29.7)),phone:pr(t,29.3,29.5),ring:t>33.2?.6+.4*Math.sin(t*9+1):0,head:-4});
+ showBubble(W.m1,t,29.7,36.4);showBubble(W.m2,t,30.5,36.4);showBubble(W.m3,t,31.3,36.4);showBubble(W.m4,t,32.1,36.4);
+ const h1=pr(t,28.9,29.4)*(1-pr(t,32.4,32.7));op($('sHead1'),h1);
+ const k2=pr(t,32.7,33.2);op($('sHead2'),k2);popAt($('sHead2'),960,112,lerp(.85,1,back(k2)));
+ const u=$('sUnder'),uw=+u.dataset.w*eo(pr(t,33.1,33.7));u.setAttribute('x',960-uw/2);u.setAttribute('width',uw)}
+function feat(t){
+ const kp=pr(t,36.4,37.2);tf($('fPhone'),`translate(560 ${545+(1-eo(kp))*260}) scale(1.36)`);op($('fPhone'),cl(kp*3));
+ W.rows.forEach((g,i)=>{const k=pr(t,37.0+i*.14,37.45+i*.14);tf(g,`translate(${(1-eo(k))*-40} ${+g.dataset.y})`);op(g,k)});
+ const kb=pr(t,38.2,38.6);const press=t>39.6&&t<39.78?.95:1;tf($('fBtn'),`translate(0 236) scale(${Math.max(back(kb),.0001)*press})`);
+ const d=$('fDot1');if(d){const pk=t>38.4?1+.25*Math.max(0,Math.sin((t-38.4)*7)):1;popAt(d,110,-18,pk)}
+ [[W.fh,37.0],[W.fb,37.35]].forEach(([g,a])=>{const k=pr(t,a,a+.5);op(g,k);tf(g,`translate(0 ${(1-eo(k))*24})`)});
+ W.fc.forEach((g,i)=>{const k=pr(t,38.0+i*.25,38.45+i*.25);op(g,k);tf(g,`translate(${+g.dataset.x+(1-eo(k))*40} ${+g.dataset.y})`)})}
+function end(t){markAnim('em',42.4,t);const kw=pr(t,43.5,44.2);op($('eWord'),kw);tf($('eWord'),`translate(0 ${(1-eo(kw))*40})`);
+ const a=pr(t,44.2,44.7),b=pr(t,44.55,45.05);op($('eTag1'),a);tf($('eTag1'),`translate(0 ${(1-eo(a))*18})`);op($('eTag2'),b);tf($('eTag2'),`translate(0 ${(1-eo(b))*18})`)}
+
+/* ---------- boot ---------- */
+async function boot(){
+ const qs=new URLSearchParams(location.search);if(qs.has('render'))document.body.classList.add('render');
+ await Promise.all([400,500,600,700,800].map(w=>document.fonts.load(`${w} 40px 'Rennlli Baloo'`,'رنلّي Rennlli')));
+ const defs=document.querySelector('defs');defs.insertAdjacentHTML('beforeend',cardSymbols());
+ buildIntro();buildWide();buildClose();buildSplit();buildFeat();buildEnd();buildWipe();
+ caption(4.9,10.4,'التقيتوا بمعرض، باجتماع… أو صدفة.');
+ caption(11.6,15.6,'بطاقتك على جوالك. بيمسح الكود بالكاميرا، بدون أي تطبيق.',{y:150});
+ caption(15.8,18.8,'كبسة وحدة… وبتصير عنده بجهات الاتصال.',{y:150});
+ caption(19.0,22.4,'وهو كمان بيبعتلك بطاقته، بنفس اللحظة.',{y:150});
+ caption(23.4,28.2,'خلص اللقاء… وكل واحد راح بطريقه.');
+ caption(33.4,36.0,'كل لقاء حلو… بستاهل مكالمة ثانية.',{y:990,size:42,weight:600,fill:C.inkSoft});
+ window.renderAt=renderAt;window.DUR=DUR;
+ let t0=+(qs.get('t')||0);renderAt(t0);window.__ready=true;
+ if(qs.has('render'))return;
+ let playing=!qs.has('paused'),start=performance.now()-t0*1000;const sc=$('scrub'),tm=$('time'),pb=$('play');pb.textContent=playing?'Pause':'Play';
+ const tick=now=>{if(playing){let t=(now-start)/1000;if(t>DUR){start=now;t=0}renderAt(t);sc.value=t;tm.textContent=`${t.toFixed(1)} / ${DUR}s`}requestAnimationFrame(tick)};requestAnimationFrame(tick);
+ pb.onclick=()=>{playing=!playing;pb.textContent=playing?'Pause':'Play';start=performance.now()-sc.value*1000};
+ $('restart').onclick=()=>{start=performance.now();playing=true;pb.textContent='Pause'};
+ sc.oninput=()=>{start=performance.now()-sc.value*1000;renderAt(+sc.value);tm.textContent=`${(+sc.value).toFixed(1)} / ${DUR}s`}}
+boot();
+</script>
+</body>
+</html>

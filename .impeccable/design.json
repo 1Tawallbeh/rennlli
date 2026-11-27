@@ -1,0 +1,647 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-14T23:26:29.349148+00:00",
+  "title": "Design System: Rennlli",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#2F2629",
+        "tonalRamp": [
+          "#292425",
+          "#473D41",
+          "#67565B",
+          "#876E76",
+          "#A38F96",
+          "#BDB2B6",
+          "#D9D3D5",
+          "#F3F2F2"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "#5A4F52",
+        "tonalRamp": [
+          "#282526",
+          "#453F41",
+          "#64595C",
+          "#827377",
+          "#9F9396",
+          "#BBB4B6",
+          "#D8D5D5",
+          "#F3F2F2"
+        ]
+      },
+      "paper": {
+        "role": "primary",
+        "displayName": "Paper",
+        "canonical": "#F7F2EB",
+        "tonalRamp": [
+          "#30281C",
+          "#57462D",
+          "#81643C",
+          "#AE8347",
+          "#C09F72",
+          "#CFBBA0",
+          "#E1D8CB",
+          "#F5F3EF"
+        ]
+      },
+      "card": {
+        "role": "secondary",
+        "displayName": "Card",
+        "canonical": "#E4D3C1",
+        "tonalRamp": [
+          "#30271D",
+          "#55432F",
+          "#7E5F3F",
+          "#A97C4B",
+          "#BD9A75",
+          "#CDB8A2",
+          "#E0D6CC",
+          "#F5F2F0"
+        ]
+      },
+      "sand": {
+        "role": "secondary",
+        "displayName": "Sand",
+        "canonical": "#CAB39E",
+        "tonalRamp": [
+          "#2D261F",
+          "#514234",
+          "#765D47",
+          "#9E7957",
+          "#B4987E",
+          "#C7B7A8",
+          "#DED6CF",
+          "#F4F2F0"
+        ]
+      },
+      "clay": {
+        "role": "secondary",
+        "displayName": "Clay",
+        "canonical": "#8A7361",
+        "tonalRamp": [
+          "#2A2622",
+          "#4B413A",
+          "#6C5D50",
+          "#8F7866",
+          "#A99789",
+          "#C1B6AE",
+          "#DBD6D2",
+          "#F3F2F1"
+        ]
+      },
+      "clay-text": {
+        "role": "secondary",
+        "displayName": "Clay Text",
+        "canonical": "#735E4E",
+        "tonalRamp": [
+          "#2B2622",
+          "#4C4139",
+          "#6E5C4F",
+          "#917763",
+          "#AA9788",
+          "#C2B6AD",
+          "#DBD6D1",
+          "#F3F2F1"
+        ]
+      },
+      "umber": {
+        "role": "secondary",
+        "displayName": "Umber",
+        "canonical": "#5E4E43",
+        "tonalRamp": [
+          "#2A2622",
+          "#4A413A",
+          "#6C5C51",
+          "#8E7766",
+          "#A8968A",
+          "#C1B6AF",
+          "#DAD5D2",
+          "#F3F2F1"
+        ]
+      },
+      "spark": {
+        "role": "tertiary",
+        "displayName": "Spark",
+        "canonical": "#EE7828",
+        "tonalRamp": [
+          "#3A2212",
+          "#6C3A19",
+          "#A35119",
+          "#E16714",
+          "#E68A4C",
+          "#E6AF89",
+          "#ECD2C0",
+          "#F8F1ED"
+        ]
+      },
+      "peach": {
+        "role": "tertiary",
+        "displayName": "Peach",
+        "canonical": "#F6C7A3",
+        "tonalRamp": [
+          "#3A2413",
+          "#6A3D1A",
+          "#A1561C",
+          "#DD6D18",
+          "#E48F4E",
+          "#E4B28B",
+          "#EBD3C1",
+          "#F8F2ED"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5E5E5E",
+          "#7A7A7A",
+          "#999999",
+          "#B8B8B8",
+          "#D6D6D6",
+          "#F2F2F2"
+        ]
+      },
+      "card-front": {
+        "role": "neutral",
+        "displayName": "Card Front",
+        "canonical": "#FBF9F6",
+        "tonalRamp": [
+          "#2F281D",
+          "#554630",
+          "#7D653F",
+          "#A8844C",
+          "#BCA076",
+          "#CCBCA3",
+          "#E0D8CC",
+          "#F5F3F0"
+        ]
+      },
+      "surface-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Surface",
+        "canonical": "#FBF8F4",
+        "tonalRamp": [
+          "#31281B",
+          "#59462C",
+          "#846439",
+          "#B28243",
+          "#C39F6F",
+          "#D1BB9E",
+          "#E2D8CA",
+          "#F5F3EF"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover",
+        "canonical": "#EFE7DC",
+        "tonalRamp": [
+          "#2F281D",
+          "#544530",
+          "#7C6340",
+          "#A7814E",
+          "#BB9E77",
+          "#CCBBA3",
+          "#E0D8CD",
+          "#F5F3F0"
+        ]
+      },
+      "active": {
+        "role": "neutral",
+        "displayName": "Active",
+        "canonical": "#E9DDCC",
+        "tonalRamp": [
+          "#30281D",
+          "#56462F",
+          "#7E643E",
+          "#AA834B",
+          "#BD9F75",
+          "#CDBBA2",
+          "#E0D8CC",
+          "#F5F3F0"
+        ]
+      },
+      "chip": {
+        "role": "neutral",
+        "displayName": "Chip",
+        "canonical": "#F0E9DF",
+        "tonalRamp": [
+          "#2F281E",
+          "#544531",
+          "#7C6441",
+          "#A6824F",
+          "#BA9F78",
+          "#CBBBA4",
+          "#DFD8CD",
+          "#F5F3F0"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#E6DCCF",
+        "tonalRamp": [
+          "#2E271F",
+          "#524433",
+          "#786245",
+          "#A07F55",
+          "#B69D7C",
+          "#C9BAA7",
+          "#DED7CE",
+          "#F4F3F0"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Line",
+        "canonical": "#DCD0C1",
+        "tonalRamp": [
+          "#2D2720",
+          "#504435",
+          "#756148",
+          "#9C7E59",
+          "#B29C80",
+          "#C7B9A9",
+          "#DDD7CF",
+          "#F4F2F0"
+        ]
+      },
+      "night": {
+        "role": "neutral",
+        "displayName": "Night",
+        "canonical": "#1E1A1B",
+        "tonalRamp": [
+          "#282525",
+          "#463F41",
+          "#64595B",
+          "#837276",
+          "#9F9396",
+          "#BBB4B6",
+          "#D8D4D5",
+          "#F3F2F2"
+        ]
+      },
+      "night-raised": {
+        "role": "neutral",
+        "displayName": "Night Raised",
+        "canonical": "#3A3033",
+        "tonalRamp": [
+          "#282425",
+          "#473E40",
+          "#66575B",
+          "#866F76",
+          "#A29096",
+          "#BDB2B6",
+          "#D9D4D5",
+          "#F3F2F2"
+        ]
+      },
+      "night-line": {
+        "role": "neutral",
+        "displayName": "Night Line",
+        "canonical": "#4A4245",
+        "tonalRamp": [
+          "#282526",
+          "#454042",
+          "#635A5D",
+          "#817479",
+          "#9E9498",
+          "#BBB5B7",
+          "#D8D5D6",
+          "#F3F2F2"
+        ]
+      },
+      "night-mute": {
+        "role": "neutral",
+        "displayName": "Night Mute",
+        "canonical": "#A8998C",
+        "tonalRamp": [
+          "#2A2623",
+          "#49423C",
+          "#6A5E53",
+          "#8B796A",
+          "#A6988C",
+          "#BFB7B0",
+          "#DAD6D3",
+          "#F3F2F1"
+        ]
+      },
+      "success": {
+        "role": "status",
+        "displayName": "Success",
+        "canonical": "#4F7A5B",
+        "tonalRamp": [
+          "#212B24",
+          "#384D3E",
+          "#4D7057",
+          "#61946F",
+          "#86AC90",
+          "#ACC3B2",
+          "#D1DCD4",
+          "#F1F4F2"
+        ]
+      },
+      "success-bg": {
+        "role": "status",
+        "displayName": "Success Tint",
+        "canonical": "#E3EEE5",
+        "tonalRamp": [
+          "#202C23",
+          "#364E3B",
+          "#4B7252",
+          "#5D9868",
+          "#83AF8B",
+          "#AAC5AF",
+          "#D0DCD2",
+          "#F1F4F1"
+        ]
+      },
+      "follow-up": {
+        "role": "status",
+        "displayName": "Follow-up",
+        "canonical": "#B45A1B",
+        "tonalRamp": [
+          "#382315",
+          "#663C1E",
+          "#9A5423",
+          "#D36B22",
+          "#DC8D56",
+          "#E0B190",
+          "#E9D3C3",
+          "#F7F1ED"
+        ]
+      },
+      "follow-up-bg": {
+        "role": "status",
+        "displayName": "Follow-up Tint",
+        "canonical": "#FBE3CF",
+        "tonalRamp": [
+          "#3A2412",
+          "#6C3F19",
+          "#A3581A",
+          "#E07115",
+          "#E6924C",
+          "#E5B38A",
+          "#ECD4C1",
+          "#F8F2ED"
+        ]
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Danger",
+        "canonical": "#B4483C",
+        "tonalRamp": [
+          "#321D1A",
+          "#5B2F2A",
+          "#873E36",
+          "#B64B3F",
+          "#C6756C",
+          "#D3A29D",
+          "#E3CCC9",
+          "#F5F0EF"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The site's hero headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The app's greeting."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Page titles in the app."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "Section headings inside a page."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "App text, form values, table cells."
+      },
+      "body-read": {
+        "displayName": "Body Read",
+        "purpose": "Marketing paragraphs, up to 56ch."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, group labels, filter chips."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Help text, timestamps, metadata; nothing below 11px ships."
+      },
+      "card-name": {
+        "displayName": "Card Name",
+        "purpose": "The name on the business card, scaled to the card."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-lift",
+        "value": "0 1px 0 rgba(47,38,41,.08), 0 22px 30px -22px rgba(47,38,41,.6)",
+        "purpose": "Every business card; the only lifted object on a page."
+      },
+      {
+        "name": "overlay",
+        "value": "0 30px 80px rgba(0,0,0,.35)",
+        "purpose": "Dialogs."
+      },
+      {
+        "name": "toast",
+        "value": "0 8px 24px rgba(0,0,0,.2)",
+        "purpose": "Toasts."
+      },
+      {
+        "name": "hairline",
+        "value": "0 1px 2px rgba(47,38,41,.07)",
+        "purpose": "Inputs and field cards in light mode only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "Arrivals: dialogs, page swaps, the card morph, the cover moment."
+      },
+      {
+        "name": "ease-in",
+        "value": "cubic-bezier(.4,0,1,1)",
+        "purpose": "Exits, always faster than the entrance."
+      },
+      {
+        "name": "press",
+        "value": "100ms",
+        "purpose": "Press feedback (scale .97)."
+      },
+      {
+        "name": "state",
+        "value": "150ms",
+        "purpose": "Colour and border changes."
+      },
+      {
+        "name": "overlay",
+        "value": "220-340ms",
+        "purpose": "Dialogs, toasts, page swaps."
+      },
+      {
+        "name": "card-morph",
+        "value": "500ms",
+        "purpose": "Classic to modern morph and the card carrying between pages."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "560px",
+        "purpose": "Two-column forms and tables stack."
+      },
+      {
+        "name": "drawer",
+        "value": "860px",
+        "purpose": "Sidebar becomes a slide-in drawer."
+      },
+      {
+        "name": "editor-stack",
+        "value": "1180px",
+        "purpose": "Editor preview moves above the content."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one solid action per view.",
+      "html": "<button class=\"ds-btn-primary\">احفظ التغييرات</button>",
+      "css": ".ds-btn-primary{font-family:'Rennlli Baloo','Baloo Bhaijaan 2','Segoe UI',Tahoma,sans-serif;background:#2F2629;color:#F7F2EB;border:1px solid #2F2629;border-radius:9px;padding:7px 14px;font-size:14px;font-weight:500;cursor:pointer;transition:opacity .15s,transform .1s}.ds-btn-primary:hover{opacity:.9}.ds-btn-primary:active{transform:scale(.97)}.ds-btn-primary:focus-visible{outline:2px solid #EE7828;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action: outlined, quiet.",
+      "html": "<button class=\"ds-btn-secondary\">عدّل</button>",
+      "css": ".ds-btn-secondary{font-family:'Rennlli Baloo','Baloo Bhaijaan 2','Segoe UI',Tahoma,sans-serif;background:#FFFFFF;color:#2F2629;border:1px solid #DCD0C1;border-radius:9px;padding:7px 14px;font-size:14px;font-weight:500;cursor:pointer;transition:background-color .15s,transform .1s}.ds-btn-secondary:hover{background:#EFE7DC}.ds-btn-secondary:active{transform:scale(.97)}.ds-btn-secondary:focus-visible{outline:2px solid #EE7828;outline-offset:2px}"
+    },
+    {
+      "name": "Pill Button",
+      "kind": "button",
+      "refersTo": "button-pill",
+      "description": "A single focal action on a centred page.",
+      "html": "<button class=\"ds-btn-pill\">اعرض رمز التثبيت</button>",
+      "css": ".ds-btn-pill{font-family:'Rennlli Baloo','Baloo Bhaijaan 2','Segoe UI',Tahoma,sans-serif;background:#2F2629;color:#F7F2EB;border:0;border-radius:999px;padding:11px 24px;font-size:16px;font-weight:500;cursor:pointer;transition:opacity .15s,transform .1s}.ds-btn-pill:hover{opacity:.9}.ds-btn-pill:active{transform:scale(.97)}.ds-btn-pill:focus-visible{outline:2px solid #EE7828;outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled input with Ink focus and Spark caret.",
+      "html": "<label class=\"ds-field\"><span>الاسم بالعربي</span><input value=\"فلان الفلاني\"></label>",
+      "css": ".ds-field{font-family:'Rennlli Baloo','Baloo Bhaijaan 2','Segoe UI',Tahoma,sans-serif;display:grid;gap:5px;direction:rtl;width:280px}.ds-field span{font-size:13px;font-weight:500;color:#5A4F52}.ds-field input{font:inherit;font-size:14px;color:#2F2629;background:#FFFFFF;border:1px solid #DCD0C1;border-radius:9px;height:38px;padding:0 11px;caret-color:#EE7828;box-shadow:0 1px 2px rgba(47,38,41,.07)}.ds-field input:focus{outline:none;border-color:#2F2629}"
+    },
+    {
+      "name": "Filter Chips",
+      "kind": "chip",
+      "refersTo": "filter-chip-selected",
+      "description": "Outlined pills; the selected one fills with Ink.",
+      "html": "<div class=\"ds-chips\" dir=\"rtl\"><button class=\"ds-chip on\">الكل</button><button class=\"ds-chip\">شاركوا بطاقتهم</button><button class=\"ds-chip\">بطاقات ورقية</button></div>",
+      "css": ".ds-chips{display:flex;gap:6px;font-family:'Rennlli Baloo','Baloo Bhaijaan 2','Segoe UI',Tahoma,sans-serif}.ds-chip{font:inherit;font-size:13.5px;border:1px solid #DCD0C1;background:#FFFFFF;color:#5A4F52;border-radius:999px;padding:3px 12px;cursor:pointer;transition:background-color .15s,color .15s}.ds-chip:hover{border-color:#2F2629;color:#2F2629}.ds-chip.on{background:#2F2629;color:#F7F2EB;border-color:#2F2629}.ds-chip:focus-visible{outline:2px solid #EE7828;outline-offset:2px}"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Paper sidebar items; the current page takes the Active tint.",
+      "html": "<nav class=\"ds-nav\" dir=\"rtl\"><a class=\"ds-nav-item\">الرئيسية <b>2</b></a><a class=\"ds-nav-item on\">محرّر البطاقة</a><a class=\"ds-nav-item\">معارفي</a></nav>",
+      "css": ".ds-nav{font-family:'Rennlli Baloo','Baloo Bhaijaan 2','Segoe UI',Tahoma,sans-serif;background:#F7F2EB;padding:12px;border-radius:12px;display:grid;gap:1px;width:220px}.ds-nav-item{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;color:#5A4F52;font-size:14.5px;text-decoration:none;cursor:pointer;transition:background-color .15s,color .15s}.ds-nav-item:hover{background:#EFE7DC;color:#2F2629}.ds-nav-item.on{background:#E9DDCC;color:#2F2629;font-weight:500}.ds-nav-item b{margin-inline-start:auto;background:#EE7828;color:#2F2629;border-radius:6px;font-size:11px;line-height:18px;padding:0 6px;font-weight:600}"
+    },
+    {
+      "name": "Status Pills",
+      "kind": "chip",
+      "refersTo": "status-follow-up",
+      "description": "Tinted state labels; meaning is always in the words too.",
+      "html": "<div class=\"ds-st\" dir=\"rtl\"><span class=\"wait\">بانتظار متابعة</span><span class=\"done\">تمت المتابعة</span></div>",
+      "css": ".ds-st{display:flex;gap:8px;font-family:'Rennlli Baloo','Baloo Bhaijaan 2','Segoe UI',Tahoma,sans-serif}.ds-st span{font-size:13px;border-radius:7px;padding:1px 9px}.ds-st .wait{background:#FBE3CF;color:#B45A1B}.ds-st .done{background:#E3EEE5;color:#4F7A5B}"
+    },
+    {
+      "name": "Classic Business Card",
+      "kind": "custom",
+      "refersTo": "business-card-classic",
+      "description": "The signature object: the only thing in the system that lifts.",
+      "html": "<div class=\"ds-card\" dir=\"rtl\"><span class=\"mk\"></span><div class=\"who\"><b>فلان الفلاني</b><small>مستشار تسويق</small></div><i class=\"rule\"></i><div class=\"ct\"><span>+9627123456789</span><span>fulan@rennlli.com</span></div><div class=\"ad\"><b>رنلّي</b><span>عمّان، الأردن</span></div></div>",
+      "css": ".ds-card{font-family:'Rennlli Baloo','Baloo Bhaijaan 2','Segoe UI',Tahoma,sans-serif;position:relative;width:340px;aspect-ratio:1.75;background:#FBF9F6;color:#2F2629;border-radius:10px;box-shadow:0 1px 0 rgba(47,38,41,.08),0 22px 30px -22px rgba(47,38,41,.6);transition:transform .5s cubic-bezier(.16,1,.3,1)}.ds-card:hover{transform:rotate(-1.5deg)}.ds-card .mk{position:absolute;top:9%;inset-inline-start:7%;width:40px;height:30px;border-radius:5px;background:#E4D3C1}.ds-card .who{position:absolute;inset-inline-end:7%;top:30%;text-align:end;display:grid}.ds-card .who b{font-size:24px;font-weight:700;line-height:1.1}.ds-card .who small{font-size:12.5px;color:#5E4E43}.ds-card .rule{position:absolute;left:7%;right:7%;top:62%;height:1px;background:#E8DED2}.ds-card .rule::after{content:'';position:absolute;inset-inline-end:0;top:-1px;width:11%;height:3px;border-radius:2px;background:#EE7828}.ds-card .ct{position:absolute;inset-inline-end:7%;bottom:10%;display:grid;font-size:11.5px;direction:ltr;text-align:left}.ds-card .ad{position:absolute;inset-inline-start:7%;bottom:10%;display:grid;font-size:11.5px;color:#5E4E43}.ds-card .ad b{color:#2F2629;font-size:12.5px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Hand-Off",
+    "overview": "Everything in Rennlli is built around one gesture: one person handing their card to another. The interface is the quiet table that gesture happens on. Surfaces are calm, warm and flat, in paper and ink, so that the business card itself is the one object that feels real: it is the only thing that lifts off the page, carries a true shadow, and moves with intent. The brand mark (a hand-drawn loop catching a sand-coloured card, with three small lines of energy) is the system's signature, and its parts set the palette and the motion.\n\nThe system is bilingual at its root. Arabic and English are equal: layouts mirror cleanly between right-to-left and left-to-right, and numbers, emails and links always stay left-to-right inside Arabic text. One typeface, Baloo Bhaijaan 2, carries everything from the hero headline to the smallest label, which keeps the voice warm and human rather than corporate.\n\nDensity follows the surface. The marketing site is spacious and dark, framing light product screens like objects on display. The app is a working tool: a warm-grey sidebar, a white canvas, one narrow content column, familiar controls, and the brand present in precise details rather than decoration.",
+    "keyCharacteristics": [
+      "Paper-and-ink palette with one orange spark, used sparingly.",
+      "One typeface (Baloo Bhaijaan 2, 400 to 800) for every role.",
+      "Flat, tonal surfaces; only the business card and floating overlays cast shadows.",
+      "Quiet, warm components: thin borders, soft corners, one primary action per view.",
+      "Motion explains state and continuity; the card's morph is the signature moment.",
+      "Full right-to-left and left-to-right mirroring, in light and dark modes."
+    ],
+    "rules": [
+      {
+        "name": "The One Spark Rule",
+        "body": "Spark appears at most once per view as a surface (a dot, a badge, a caret, one call to action). It never fills a large area and never carries body text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Text Rule",
+        "body": "Text on Spark, Card or Sand is Ink. Grey text never sits on a coloured background.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "Baloo Bhaijaan 2 is the only typeface. No system display face, no second family, no monospace costume (code blocks excepted).",
+        "section": "typography"
+      },
+      {
+        "name": "The Arabic Line Rule",
+        "body": "Arabic lines get about 15% more line height than English at the same size, and headings never get negative letter-spacing beyond -0.01em.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only-The-Card-Lifts Rule",
+        "body": "No panel, list, table or button gets a drop shadow. If something needs to stand out, give it a tonal background or a border, not a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use Baloo Bhaijaan 2 from the brand file for every piece of text, at weights 400 to 800.",
+      "Do keep one solid Ink primary button per view.",
+      "Do use Clay Text (#735E4E), not Clay, for small text on light surfaces.",
+      "Do put Ink text on Spark, Card and Sand backgrounds.",
+      "Do keep numbers, emails and links left-to-right inside Arabic text.",
+      "Do give the business card the Card lift shadow and let it be the only lifted object on the page.",
+      "Do design every screen in light and dark modes and in both directions.",
+      "Do theme the browser's own surfaces: Card-coloured text selection, Spark caret and focus ring, thin warm scrollbars."
+    ],
+    "donts": [
+      "Don't introduce a second typeface or fall back to the platform font for headings.",
+      "Don't add drop shadows to panels, tables, lists or buttons.",
+      "Don't use Spark for large areas or for body text, and don't use white text on Spark.",
+      "Don't underline navigation or sidebar links.",
+      "Don't add a side strip or the company name down the side of the modern card, and don't put the three orange spark lines on the card.",
+      "Don't place a small label (eyebrow) above a heading; let the heading carry its own weight.",
+      "Don't animate every section the same way on scroll; save motion for feedback, state and the one authored moment."
+    ]
+  }
+}
