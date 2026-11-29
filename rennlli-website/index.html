@@ -468,6 +468,26 @@ button.b:not(.p):hover{background:#FBF8F4}
 @media (max-width:620px){.panel.cover{aspect-ratio:auto;min-height:240px}.prev{padding:52px 14px 24px}.bc{padding:14px 16px}.bc .nm{font-size:19px}.bc .rl{font-size:12px}.bc .ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.bc > svg{width:44px;top:12px;inset-inline-end:12px}.bc .ph{width:42px;height:42px;top:12px;inset-inline-end:12px}}
 .bc .ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){.flipper .in2{transition:none}.bc.pop{animation:none}}
+/* coming soon + register interest */
+.soon-pill{display:inline-flex;align-items:center;gap:8px;justify-self:start;width:max-content;max-width:100%;border:1px solid var(--line);background:var(--page-2);color:var(--fg-2);border-radius:20px;padding:3px 12px;font-family:var(--font-brand);font-size:13px}
+.soon-pill i{width:7px;height:7px;border-radius:50%;background:var(--spark);box-shadow:0 0 0 3px rgba(238,120,40,.18);flex:none}
+.join .soon-pill{border-color:var(--appline);background:#FBF8F4;color:var(--clay-text);justify-self:center}
+.join{gap:16px}
+.join-in{width:100%;max-width:560px;display:grid;gap:14px;text-align:center;justify-items:center}
+.join-in h3{font-size:clamp(20px,2.6vw,26px);font-weight:700}
+.join-in > p{color:var(--clay-text);font-size:14px;max-width:48ch}
+.join form{width:100%;display:grid;gap:12px;text-align:start;margin-top:4px}
+.join .seg{display:flex;width:100%}
+.join .seg button{flex:1;padding-block:6px}
+.join .full{padding-block:10px;font-size:14px}
+.hp{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.joined{display:grid;gap:10px;justify-items:center;padding-block:8px}
+.joined .ok{width:52px;height:52px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:24px;animation:bc-pop .5s var(--ease-out)}
+.joined p{color:var(--clay-text);font-size:14px}
+.joined b{color:var(--ink);direction:ltr;unicode-bidi:isolate}
+.err{color:#B4463A;font-size:12.5px}
+.next{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:12.5px;color:var(--clay-text);align-items:center}
+.next a{color:var(--ink);font-weight:600}
 </style>
 </head>
 <body>
@@ -499,7 +519,7 @@ button.b:not(.p):hover{background:#FBF8F4}
       <a href="#teams">للشركات</a>
     </nav>
     <div class="nav-end">
-      <a class="cta" href="#start">أنشئ بطاقتك <span class="arr">↖</span></a>
+      <a class="cta" href="#interest">سجّل اهتمامك <span class="arr">↖</span></a>
     </div>
   </div>
 </header>
@@ -507,11 +527,13 @@ button.b:not(.p):hover{background:#FBF8F4}
 <main id="top">
   <section class="hero gut">
     <span class="appicon"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg></span>
+    <span class="soon-pill"><i></i>التطبيق قريباً · جرّب النسخة التجريبية هلأ</span>
     <h1>بطاقتك بتعيش بمحفظتك</h1>
     <p>رنلّي بطاقة أعمال رقمية بالعربي والإنجليزي. بتعملها بدقيقة، بتضيفها لـ Apple Wallet أو Google Wallet، وأي حد بيصوّر الرمز بيحفظ رقمك بجواله فوراً. وبعد كل تعارف، رنلّي بيذكّرك تتابع مع الشخص قبل ما يضيع.</p>
     <div class="btns">
-      <a class="cta" href="#start">أنشئ بطاقتك مجاناً <span class="arr">↖</span></a>
+      <a class="cta" href="#start">جرّب البطاقة الرقمية <span class="arr">↖</span></a>
       <a class="ghost" href="#classic">جرّب البطاقة الكلاسيكية</a>
+      <a class="ghost" href="#interest">سجّل اهتمامك</a>
     </div>
     <div class="meta"><span>آيفون وأندرويد</span><span>بدون تطبيق</span><span>عربي وإنجليزي</span></div>
   </section>
@@ -629,7 +651,7 @@ button.b:not(.p):hover{background:#FBF8F4}
                 <span class="slug">رابطك رح يكون: <b data-b="link">rennlli.com/fulan</b></span>
                 <div class="acts2">
                   <button type="button" class="b p" data-vcf>حمّل جهة الاتصال (vCard)</button>
-                  <a class="b" href="#classic" style="justify-content:center">اعملها كمان كبطاقة مطبوعة</a>
+                  <a class="b" href="#classic" style="justify-content:center">جرّب كمان البطاقة الكلاسيكية</a>
                 </div>
               </div>
             </fieldset>
@@ -669,6 +691,7 @@ button.b:not(.p):hover{background:#FBF8F4}
             <div class="tgl"><div><b>رمز QR على الظهر</b><small>اللي بيصوّره بيحفظ رقمك، حتى من الورقة.</small></div><button type="button" class="switch" role="switch" aria-checked="true" id="cQr" aria-label="رمز QR على الظهر"></button></div>
             <div class="dl"><button type="button" class="b p" data-png="front">حمّل الوجه</button><button type="button" class="b" data-png="back">حمّل الظهر</button></div>
             <span class="hint">ⓘ ملفات PNG بمقاس 3.5×2 إنش و300 نقطة بالإنش، جاهزة للمطبعة.</span>
+            <span class="next">عجبتك؟ <a href="#interest">سجّل اهتمامك بالتطبيق</a></span>
           </form>
           <div class="prev stage">
             <div class="seg" role="group" aria-label="وجه البطاقة"><button type="button" aria-pressed="true" data-side="front">الوجه</button><button type="button" aria-pressed="false" data-side="back">الظهر</button></div>
@@ -683,6 +706,38 @@ button.b:not(.p):hover{background:#FBF8F4}
     </div>
   </div>
   <div class="cap gut"><b>جرّب: البطاقة الكلاسيكية</b><span>للي لسا بحب الورق: نفس بياناتك على بطاقة مطبوعة، وجه فاتح وظهر بلون من ألوان رنلّي. الرمز على الظهر بيوصل الورقة بالرقمي، وبتنزّل الوجهين جاهزين للمطبعة.</span></div>
+
+  <!-- 2c. register interest -->
+  <div class="panels gut" id="interest">
+    <div class="panel">
+      <div class="create join">
+        <span class="mk"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg></span>
+        <div class="join-in">
+          <span class="soon-pill"><i></i>التطبيق قريباً</span>
+          <h3>جرّبت البطاقتين؟ خلّينا نبلغك أول ما ينزل رنلّي</h3>
+          <p>اللي فوق نسخة تجريبية بتشتغل على جهازك بس. سجّل إيميلك، وأول ما يفتح التطبيق بنبعتلك رسالة عشان تعمل بطاقتك الحقيقية وتضيفها لمحفظتك.</p>
+          <form id="jForm" novalidate>
+            <div class="two">
+              <div class="fld"><label for="j-name">اسمك <span style="color:#A9998C;font-weight:400">(اختياري)</span></label><input class="inp" id="j-name" name="name" maxlength="60" autocomplete="name"></div>
+              <div class="fld"><label for="j-email">إيميلك</label><input class="inp ltr" id="j-email" name="email" type="email" dir="ltr" inputmode="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required></div>
+            </div>
+            <div class="fld"><label id="jcl">شو حابب تستخدم؟</label><div class="seg" role="group" aria-labelledby="jcl"><button type="button" data-jcard="digital" aria-pressed="false">الرقمية</button><button type="button" data-jcard="classic" aria-pressed="false">الكلاسيكية</button><button type="button" data-jcard="both" aria-pressed="true">الاثنتين</button></div></div>
+            <div class="hp" aria-hidden="true"><label for="j-site">اترك هذا الحقل فاضي</label><input id="j-site" name="company_site" tabindex="-1" autocomplete="off"></div>
+            <span class="err" id="jErr" role="alert" hidden></span>
+            <button type="submit" class="b p full" id="jBtn">سجّلني</button>
+            <span class="hint">ⓘ بنستخدم إيميلك بس عشان نبلغك لما ينزل التطبيق.</span>
+          </form>
+          <div class="joined" id="jDone" hidden>
+            <span class="ok" aria-hidden="true">✓</span>
+            <h3>تمام، سجّلناك</h3>
+            <p>أول ما ينزل التطبيق رح نبعتلك على <b id="jEmail"></b></p>
+            <button type="button" class="b" id="jAgain">سجّل إيميل ثاني</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="cap gut"><b>سجّل اهتمامك</b><span>رنلّي لسا ما نزل. التجربة فوق بتوريك كيف رح يشتغل، والتسجيل هون بيحجزلك مكان بأول ناس بتوصلهم الدعوة.</span></div>
 
   <!-- 3. wallet -->
   <div class="panels gut" id="features">
@@ -823,14 +878,14 @@ button.b:not(.p):hover{background:#FBF8F4}
 
   <section class="close gut">
     <p>رنلّي بيبني أسهل طريقة يتعرّف فيها شخصين على بعض. <span>بدون ورق، بدون تطبيق، وبدون ما يضيع رقم بجيبة. بطاقتك الجاية جاهزة بدقيقة.</span></p>
-    <div class="row2"><a class="cta" href="#start">جرّب تعمل بطاقتك <span class="arr">↖</span></a><a class="ghost" href="#teams">رنلّي للشركات</a></div>
+    <div class="row2"><a class="cta" href="#interest">سجّل اهتمامك <span class="arr">↖</span></a><a class="ghost" href="#teams">رنلّي للشركات</a></div>
     <div class="plats"><span><b>آيفون</b> Apple Wallet</span><span><b>أندرويد</b> Google Wallet</span><span><b>أي متصفح</b> بدون تطبيق</span><span><b>لغتين</b> عربي وإنجليزي</span></div>
   </section>
 </main>
 
 <footer class="foot gut">
   <span>© 2026 رنلّي</span>
-  <span>التجربة بتشتغل على جهازك بس. ما بنرفع ولا بنحفظ أي بيانات.</span>
+  <span>التطبيق قريباً. التجربة بتشتغل على جهازك وما بنحفظ بيانات البطاقة، وبنحفظ إيميلك بس إذا سجّلت اهتمامك.</span>
 </footer>
 </div>
 
@@ -970,7 +1025,8 @@ button.b:not(.p):hover{background:#FBF8F4}
   });
 
   // ---------- digital demo steps ----------
-  var step=1, labels={1:'تابع',2:'جهّز بطاقتي',3:'شوف بطاقتك بالمحفظة'};
+  var tried={digital:false,classic:false};
+  var step=1, labels={1:'تابع',2:'جهّز بطاقتي',3:'سجّل اهتمامك بالتطبيق'};
   function bad(id,msg){ var el=$(id); el.classList.add('bad'); el.focus(); toast(msg); return false; }
   function valid(n){
     if(n===1 && !tr(D.name)) return bad('d-name','اكتب اسمك عشان يطلع على البطاقة.');
@@ -987,13 +1043,13 @@ button.b:not(.p):hover{background:#FBF8F4}
     all('#dForm fieldset').forEach(function(f){ f.hidden=+f.dataset.step!==n; });
     all('[data-go]').forEach(function(b){ var k=+b.dataset.go; if(k===n) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current'); b.classList.toggle('done',k<n); });
     $('dBack').hidden=n===1; $('dNext').textContent=labels[n];
-    if(n===3){ drawQRs(); var card=$('dCard'); card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop'); setTimeout(function(){ card.classList.remove('pop'); },600); }
+    if(n===3){ tried.digital=true; drawQRs(); var card=$('dCard'); card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop'); setTimeout(function(){ card.classList.remove('pop'); },600); }
   }
   all('[data-go]').forEach(function(b){ b.addEventListener('click',function(){ go(+b.dataset.go); }); });
   $('dBack').addEventListener('click',function(){ go(step-1); });
   $('dForm').addEventListener('submit',function(e){
     e.preventDefault();
-    if(step<3) go(step+1); else document.getElementById('features').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    if(step<3) go(step+1); else document.getElementById('interest').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   });
 
   // ---------- classic demo ----------
@@ -1059,10 +1115,45 @@ button.b:not(.p):hover{background:#FBF8F4}
     .then(function(r){
       var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var g=cv.getContext('2d');
       if(side==='front') front(g,r[2]); else back(g,{color:r[2],rev:r[3],white:r[4],black:r[5]});
-      showSide(side);
+      showSide(side); tried.classic=true;
       cv.toBlob(function(blob){ downloadBlob(blob,'rennlli-classic-'+side+'-'+slugPart()+'.png'); toast(side==='front'?'نزّلنا الوجه، جاهز للطباعة.':'نزّلنا الظهر، جاهز للطباعة.'); b.disabled=false; },'image/png');
     }).catch(function(){ b.disabled=false; toast('ما زبط التنزيل. جرّب مرة ثانية.'); });
   }); });
+
+  ['cForm'].forEach(function(id){ $(id).addEventListener('input',function(){ tried.classic=true; }); });
+  $('flip').addEventListener('click',function(){ tried.classic=true; });
+
+  // ---------- register interest ----------
+  var jCard='both';
+  all('[data-jcard]').forEach(function(b){ b.addEventListener('click',function(){
+    jCard=b.dataset.jcard; all('[data-jcard]').forEach(function(x){ x.setAttribute('aria-pressed',x===b?'true':'false'); });
+  }); });
+  function jErr(msg){ var e=$('jErr'); e.textContent=msg||''; e.hidden=!msg; }
+  // carry over what the visitor typed in the demos, unless it is still the sample data
+  document.getElementById('interest').addEventListener('focusin',function(){
+    var em=$('j-email'), nm=$('j-name');
+    if(!em.value && tr(D.email) && tr(D.email)!=='fulan@example.com') em.value=tr(D.email);
+    if(!nm.value && tr(D.name) && tr(D.name)!=='فلان الفلاني') nm.value=tr(D.name);
+  });
+  $('jForm').addEventListener('submit',function(e){
+    e.preventDefault(); jErr('');
+    var em=$('j-email'), email=em.value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ em.classList.add('bad'); em.focus(); jErr('اكتب إيميل صحيح، مثال: you@example.com'); return; }
+    em.classList.remove('bad');
+    var btn=$('jBtn'); btn.disabled=true; btn.textContent='لحظة…';
+    var t=[]; if(tried.digital) t.push('digital'); if(tried.classic) t.push('classic');
+    fetch('/api/interest',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:email,name:$('j-name').value.trim(),card:jCard,tried:t,company_site:$('j-site').value,source:'landing'})})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false}; }).then(function(j){ return {status:r.status,j:j}; }); })
+    .then(function(x){
+      if(x.j && x.j.ok){ $('jEmail').textContent=email; $('jForm').hidden=true; $('jDone').hidden=false; toast('سجّلناك! رح يوصلك إيميل أول ما ينزل التطبيق.'); }
+      else if(x.j && x.j.error==='email'){ em.classList.add('bad'); jErr('الإيميل مش مزبوط.'); }
+      else jErr('ما زبط التسجيل هلأ. جرّب كمان شوي.');
+    })
+    .catch(function(){ jErr('في مشكلة بالاتصال. تأكد من الإنترنت وجرّب مرة ثانية.'); })
+    .then(function(){ btn.disabled=false; btn.textContent='سجّلني'; });
+  });
+  $('jAgain').addEventListener('click',function(){ $('jForm').reset(); $('jDone').hidden=true; $('jForm').hidden=false; $('j-email').focus(); });
 
   render(); drawQRs();
 })();
