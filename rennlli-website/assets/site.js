@@ -1,0 +1,319 @@
+/* Rennlli landing: live card demos, register interest, Arabic / English.
+   The demos run entirely in the browser. Only the register-interest form talks to the server. */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  var all=function(q,root){ return Array.prototype.slice.call((root||document).querySelectorAll(q)); };
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  function tr(v){ return (v||'').trim(); }
+  var AR=/[\u0600-\u06FF]/;
+
+  // ---------- language ----------
+  var lang='ar';
+  try{ var q=new URLSearchParams(location.search).get('lang'); lang=(q==='en'||q==='ar')?q:(localStorage.getItem('rn-lang')||(location.pathname.indexOf('/en')===0?'en':'ar')); }catch(e){}
+  if(lang!=='en') lang='ar';
+  function T(ar,en){ return lang==='en'?en:ar; }
+
+  // sample details in both languages; a field still holding the other language's sample switches with the page
+  var DEF={name:['فلان الفلاني','Fulan Al-Fulani'],name2:['Fulan Al-Fulani','فلان الفلاني'],title:['مستشار تسويق','Marketing consultant'],
+           company:['رنلّي','Rennlli'],address:['شارع مكة، عمّان، الأردن','Mecca St, Amman, Jordan']};
+
+  // ---------- photo cards from the template ----------
+  var tpl=$('tpl-pc');
+  all('[data-pc]').forEach(function(el){ el.appendChild(tpl.content.cloneNode(true)); });
+
+  var D={color:'',back:'',qr:true,photo:null};
+  all('[data-k]').forEach(function(i){ D[i.dataset.k]=i.value; });
+
+  // ---------- toast ----------
+  var tt;
+  function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('in'); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove('in'); },3400); }
+  document.addEventListener('click',function(e){ var b=e.target.closest('[data-toast]'); if(b) toast(b.getAttribute('data-toast')); });
+
+  // ---------- derived values ----------
+  function latinName(){ var a=tr(D.name), b=tr(D.name2); return !AR.test(a)&&a?a:(!AR.test(b)?b:''); }
+  function slugPart(){ var s=latinName().toLowerCase().split(/\s+/)[0]||''; s=s.normalize('NFD').replace(/[^a-z0-9]/g,''); return s||'you'; }
+  function liPath(){ return tr(D.linkedin).replace(/^https?:\/\//,'').replace(/^(www\.)?linkedin\.com\/?/,'').replace(/^\/+/,''); }
+  function webUrl(){ var w=tr(D.website); if(!w) return ''; return /^https?:\/\//i.test(w)?w:'https://'+w; }
+  function cardDir(){ return AR.test(tr(D.name)||DEF.name[lang==='en'?1:0])?'rtl':'ltr'; }
+  function C(){
+    var name=tr(D.name)||T('اسمك','Your name'), link='rennlli.com/'+slugPart();
+    return {
+      name:name, name2:tr(D.name2), title:tr(D.title), company:tr(D.company), address:tr(D.address),
+      phone:tr(D.phone)||'—', email:tr(D.email)||'—', website:tr(D.website).replace(/^https?:\/\//,'').replace(/\/$/,''),
+      link:link, linkedinShow:liPath()?'/'+liPath():'—', initial:name.charAt(0), first:name.split(/\s+/)[0],
+      coSep:(tr(D.title)&&tr(D.company))?' · ':'', sheetSub:[tr(D.title),tr(D.company)].filter(Boolean).join(' · ')
+    };
+  }
+
+  // ---------- vCard + real QR codes ----------
+  function ve(v){ return String(v||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1'); }
+  function vcard(){
+    var L=['BEGIN:VCARD','VERSION:3.0','N:'+ve(tr(D.name))+';;;;','FN:'+ve(tr(D.name)||tr(D.name2))];
+    if(tr(D.company)) L.push('ORG:'+ve(D.company));
+    if(tr(D.title)) L.push('TITLE:'+ve(D.title));
+    if(tr(D.phone)) L.push('TEL;TYPE=CELL:'+tr(D.phone).replace(/[^\d+]/g,''));
+    if(tr(D.email)) L.push('EMAIL;TYPE=INTERNET:'+tr(D.email));
+    if(webUrl()) L.push('URL:'+webUrl());
+    if(liPath()) L.push('URL;TYPE=LinkedIn:https://www.linkedin.com/'+liPath());
+    L.push('END:VCARD');
+    return L.join('\r\n');
+  }
+  var hasQR=typeof qrcode==='function';
+  if(hasQR) qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];
+  function qrMatrix(text){ var q=qrcode(0,'L'); q.addData(text,'Byte'); q.make(); return q; }
+  function paintQR(cv,q,margin){
+    var n=q.getModuleCount(), N=n+margin*2; cv.width=N; cv.height=N;
+    var g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,N,N); g.fillStyle='#2F2629';
+    for(var r=0;r<n;r++) for(var c=0;c<n;c++) if(q.isDark(r,c)) g.fillRect(c+margin,r+margin,1,1);
+  }
+  function drawQRs(){ if(!hasQR) return; var q=qrMatrix(vcard()); all('canvas[data-qr]').forEach(function(cv){ paintQR(cv,q,1); }); }
+  var qt; function queueQR(){ clearTimeout(qt); qt=setTimeout(drawQRs,200); }
+
+  function downloadBlob(blob,name){
+    var a=document.createElement('a'), u=URL.createObjectURL(blob); a.href=u; a.download=name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },1500);
+  }
+  document.addEventListener('click',function(e){
+    if(!e.target.closest('[data-vcf]')) return;
+    downloadBlob(new Blob([vcard()],{type:'text/vcard;charset=utf-8'}),'rennlli-'+slugPart()+'.vcf');
+    toast(T('نزّلنا جهة الاتصال. افتح الملف على جوالك وبتنحفظ.','Contact downloaded. Open the file on your phone to save it.'));
+  });
+
+  // ---------- render everything bound to the visitor's details ----------
+  function render(){
+    var c=C(), dir=cardDir();
+    all('[data-b]').forEach(function(el){ var k=el.dataset.b; if(k in c) el.textContent=c[k]; });
+    all('[data-show]').forEach(function(el){ el.hidden=!tr(D[el.dataset.show]); });
+    all('[data-pc]').forEach(function(el){
+      el.classList.remove('sand','ink'); if(D.color) el.classList.add(D.color);
+      el.classList.toggle('has-img',!!D.photo); el.setAttribute('dir',dir);
+      var ph=el.querySelector('.photo'); if(ph) ph.style.backgroundImage=D.photo?'url("'+D.photo+'")':'';
+    });
+    all('.cf').forEach(function(el){ el.setAttribute('dir',dir); });
+    var th=$('phTh'); if(th){ th.style.backgroundImage=D.photo?'url("'+D.photo+'")':''; th.style.backgroundSize='cover'; th.style.backgroundPosition='center'; th.classList.toggle('has-img',!!D.photo); }
+    queueQR();
+  }
+
+  // inputs: both demos share one set of details, like one Rennlli profile
+  all('[data-k]').forEach(function(inp){
+    inp.addEventListener('input',function(){
+      var k=inp.dataset.k; D[k]=inp.value; inp.classList.remove('bad');
+      all('[data-k="'+k+'"]').forEach(function(o){ if(o!==inp) o.value=inp.value; });
+      render();
+    });
+  });
+
+  function pick(attr,key,after){
+    all('['+attr+']').forEach(function(b){ b.addEventListener('click',function(){
+      D[key]=b.getAttribute(attr);
+      all('['+attr+']').forEach(function(x){ x.setAttribute('aria-pressed',x===b?'true':'false'); });
+      after();
+    }); });
+  }
+  pick('data-color','color',function(){ render(); showPSide('front'); });
+  pick('data-back','back',function(){ $('cBack').className='face cb'+(D.back?' '+D.back:'')+(D.qr?' withqr':''); showSide('back'); });
+
+  // photo (stays in the browser as an object URL)
+  $('phIn').addEventListener('change',function(e){
+    var f=e.target.files&&e.target.files[0]; if(!f) return;
+    if(!/^image\//.test(f.type)){ toast(T('اختار صورة PNG أو JPG.','Choose a PNG or JPG image.')); return; }
+    if(D.photo) URL.revokeObjectURL(D.photo);
+    D.photo=URL.createObjectURL(f); $('phDel').hidden=false; render(); showPSide('front');
+  });
+  $('phDel').addEventListener('click',function(){
+    if(D.photo) URL.revokeObjectURL(D.photo); D.photo=null; $('phIn').value=''; $('phDel').hidden=true; render();
+  });
+
+  // ---------- digital card: flip ----------
+  var pflip=$('pflip');
+  function showPSide(side){
+    pflip.classList.toggle('back',side==='back');
+    all('[data-pside]').forEach(function(b){ b.setAttribute('aria-pressed',b.dataset.pside===side?'true':'false'); });
+  }
+  function togglePFlip(){ showPSide(pflip.classList.contains('back')?'front':'back'); }
+  pflip.addEventListener('click',togglePFlip);
+  pflip.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); togglePFlip(); } });
+  all('[data-pside]').forEach(function(b){ b.addEventListener('click',function(){ showPSide(b.dataset.pside); }); });
+
+  // ---------- digital card: steps ----------
+  var tried={digital:false,classic:false};
+  var step=1;
+  function label(n){ return n===1?T('تابع','Continue'):n===2?T('جهّز بطاقتي','Make my card'):T('سجّل اهتمامك بالتطبيق','Register interest in the app'); }
+  function bad(id,msg){ var el=$(id); el.classList.add('bad'); el.focus(); toast(msg); return false; }
+  function valid(n){
+    if(n===1 && !tr(D.name)) return bad('d-name',T('اكتب اسمك عشان يطلع على البطاقة.','Type your name so it shows on the card.'));
+    if(n===2){
+      if(!tr(D.phone) && !tr(D.email)) return bad('d-phone',T('ضيف رقم هاتف أو إيميل على الأقل.','Add at least a phone number or an email.'));
+      if(tr(D.phone) && !/^\+?[\d\s()-]{6,}$/.test(tr(D.phone))) return bad('d-phone',T('رقم الهاتف مش مزبوط. مثال: ‎+962 79 000 0000','That phone number looks wrong. Example: +962 79 000 0000'));
+      if(tr(D.email) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tr(D.email))) return bad('d-email',T('الإيميل مش مزبوط.','That email looks wrong.'));
+    }
+    return true;
+  }
+  function go(n){
+    if(n>step){ for(var i=step;i<n;i++) if(!valid(i)){ n=i; break; } }
+    step=n;
+    all('#dForm fieldset').forEach(function(f){ f.hidden=+f.dataset.step!==n; });
+    all('[data-go]').forEach(function(b){ var k=+b.dataset.go; if(k===n) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current'); b.classList.toggle('done',k<n); });
+    $('dBack').hidden=n===1; $('dNext').textContent=label(n);
+    if(n===3){ tried.digital=true; drawQRs(); showPSide('back'); }
+  }
+  all('[data-go]').forEach(function(b){ b.addEventListener('click',function(){ go(+b.dataset.go); }); });
+  $('dBack').addEventListener('click',function(){ go(step-1); });
+  $('dForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    if(step<3) go(step+1); else $('interest').scrollIntoView({behavior:reduce.matches?'auto':'smooth'});
+  });
+
+  // ---------- classic card ----------
+  var flip=$('flip');
+  function showSide(side){
+    flip.classList.toggle('back',side==='back');
+    all('[data-side]').forEach(function(b){ b.setAttribute('aria-pressed',b.dataset.side===side?'true':'false'); });
+  }
+  flip.addEventListener('click',function(){ tried.classic=true; showSide(flip.classList.contains('back')?'front':'back'); });
+  all('[data-side]').forEach(function(b){ b.addEventListener('click',function(){ showSide(b.dataset.side); }); });
+  $('cQr').addEventListener('click',function(){
+    D.qr=!D.qr; this.setAttribute('aria-checked',D.qr?'true':'false');
+    $('cBack').classList.toggle('withqr',D.qr); showSide('back');
+  });
+  $('cForm').addEventListener('submit',function(e){ e.preventDefault(); });
+  $('cForm').addEventListener('input',function(){ tried.classic=true; });
+
+  // print files: 3.5 x 2 in at 300 dpi, drawn to the same proportions as the card on screen
+  var W=1050,H=600,U=W/100,FONT='"Rennlli Baloo","Baloo Bhaijaan 2",Tahoma,sans-serif';
+  var INK='#2F2629',UMBER='#5E4E43',PAPER='#F7F2EB';
+  function img(src){ return new Promise(function(res,rej){ var i=new Image(); i.onload=function(){ res(i); }; i.onerror=rej; i.src=src; }); }
+  function fit(g,text,max,weight,size,min){ var s=size; g.font=weight+' '+s+'px '+FONT; while(g.measureText(text).width>max && s>min){ s-=2; g.font=weight+' '+s+'px '+FONT; } return s; }
+  function clip(g,text,max){ if(g.measureText(text).width<=max) return text; while(text.length>1 && g.measureText(text+'…').width>max) text=text.slice(0,-1); return text+'…'; }
+  function rr(g,x,y,w,h,r){ g.beginPath(); if(g.roundRect) g.roundRect(x,y,w,h,r); else g.rect(x,y,w,h); g.fill(); }
+  function front(g,mk){
+    var c=C(), rtl=cardDir()==='rtl';
+    // in Arabic the mark sits on the right and the name on the left; English mirrors it
+    var near=7*U, far=W-7*U, nameX=rtl?near:far, nameAlign=rtl?'left':'right', markX=rtl?W-7*U-15*U:7*U;
+    g.fillStyle='#FBF9F6'; g.fillRect(0,0,W,H);
+    var mw=15*U, mh=mw*613.5/773.5; g.drawImage(mk,markX,.09*H,mw,mh);
+    g.direction=rtl?'rtl':'ltr'; g.textBaseline='top'; g.textAlign=nameAlign; g.fillStyle=INK;
+    var ns=fit(g,c.name,.52*W,700,7*U,44); g.fillText(c.name,nameX,.30*H);
+    if(c.title){ g.font='500 '+(3.7*U)+'px '+FONT; g.fillStyle=UMBER; g.fillText(clip(g,c.title,.52*W),nameX,.30*H+ns*1.15+U); }
+    g.fillStyle='#E8DED2'; g.fillRect(7*U,.62*H,W-14*U,2);
+    var aw=.11*(W-14*U); g.fillStyle='#EE7828'; rr(g,rtl?7*U:W-7*U-aw,.62*H-2,aw,6,3);
+    var fs=3.3*U, lh=fs*1.45, bottom=.9*H; g.textBaseline='bottom';
+    g.direction='ltr'; g.textAlign=nameAlign; g.fillStyle=INK; g.font='400 '+fs+'px '+FONT;
+    var lines=[tr(D.phone),tr(D.email)].filter(Boolean);
+    lines.forEach(function(t,i){ g.fillText(clip(g,t,.46*W),nameX,bottom-(lines.length-1-i)*lh); });
+    var ad=[]; if(c.company) ad.push(['700',3.7*U,INK,c.company]); if(c.address) ad.push(['400',fs,UMBER,c.address]); if(c.website) ad.push(['400',fs,INK,c.website]);
+    g.textAlign=rtl?'right':'left';
+    ad.forEach(function(a,i){ g.font=a[0]+' '+a[1]+'px '+FONT; g.fillStyle=a[2]; g.direction=AR.test(a[3])?'rtl':'ltr'; g.fillText(clip(g,a[3],.44*W),rtl?far:near,bottom-(ad.length-1-i)*lh); });
+  }
+  function back(g,imgs){
+    var bg=D.back==='clay'?'#7A5F4C':D.back==='sand'?'#E4D3C1':INK, light=D.back==='sand', fg=light?INK:PAPER;
+    g.fillStyle=bg; g.fillRect(0,0,W,H);
+    var lw=.62*W, lh2=lw*613.5/773.5; g.globalAlpha=.07; g.drawImage(light?imgs.black:imgs.white,-.14*W,1.38*H-lh2,lw,lh2); g.globalAlpha=1;
+    var cx=D.qr?W-.08*W-(W*.84)/4:W/2, mw=(D.qr?14:17)*U, mh=mw*613.5/773.5, ws=(D.qr?9:11)*U, ts=2.5*U, gap=2.6*U;
+    var total=mh+gap+ws*.9+(D.qr?0:gap+ts), y=(H-total)/2;
+    g.drawImage(light?imgs.color:imgs.rev,cx-mw/2,y,mw,mh);
+    g.fillStyle=fg; g.textAlign='center'; g.textBaseline='top'; g.direction='ltr';
+    g.font='700 '+ws+'px '+FONT; g.fillText('Rennlli',cx,y+mh+gap-ws*.08);
+    if(!D.qr){ g.globalAlpha=.75; g.font='400 '+ts+'px '+FONT; if('letterSpacing' in g) g.letterSpacing=(.42*ts)+'px';
+      g.fillText('BUSINESS CARDS. CONNECT PEOPLE.',cx+(('letterSpacing' in g)?.21*ts:0),y+mh+gap+ws*.9+gap); g.globalAlpha=1; if('letterSpacing' in g) g.letterSpacing='0px'; }
+    if(D.qr && hasQR){
+      var q=qrMatrix(vcard()), qc=document.createElement('canvas'); paintQR(qc,q,0);
+      var qs=22*U, pad=2*U, cap=2.4*U, bw=qs+pad*2, bh=qs+pad*2+cap+U*1.6, qx=.08*W+(W*.84)/4-bw/2, qy=(H-bh)/2;
+      g.fillStyle='#fff'; rr(g,qx,qy,bw,bh,2.4*U);
+      g.imageSmoothingEnabled=false; g.drawImage(qc,qx+pad,qy+pad,qs,qs); g.imageSmoothingEnabled=true;
+      g.fillStyle=INK; g.font='500 '+cap+'px '+FONT; g.direction=lang==='en'?'ltr':'rtl'; g.textAlign='center'; g.textBaseline='top';
+      g.fillText(T('صوّر لحفظ رقمي','Scan to save my number'),qx+bw/2,qy+pad+qs+U*.9);
+    }
+  }
+  all('[data-png]').forEach(function(b){ b.addEventListener('click',function(){
+    var side=b.dataset.png; b.disabled=true; tried.classic=true;
+    Promise.all([document.fonts.load('700 40px "Rennlli Baloo"'),document.fonts.load('400 40px "Rennlli Baloo"'),
+      img('assets/rennlli-mark-color.svg'),img('assets/rennlli-mark-reversed.svg'),img('assets/rennlli-mark-white.svg'),img('assets/rennlli-mark-black.svg')])
+    .then(function(r){
+      var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var g=cv.getContext('2d');
+      if(side==='front') front(g,r[2]); else back(g,{color:r[2],rev:r[3],white:r[4],black:r[5]});
+      showSide(side);
+      cv.toBlob(function(blob){
+        downloadBlob(blob,'rennlli-classic-'+side+'-'+slugPart()+'.png');
+        toast(side==='front'?T('نزّلنا الوجه، جاهز للطباعة.','Front downloaded, ready to print.'):T('نزّلنا الظهر، جاهز للطباعة.','Back downloaded, ready to print.'));
+        b.disabled=false;
+      },'image/png');
+    }).catch(function(){ b.disabled=false; toast(T('ما زبط التنزيل. جرّب مرة ثانية.','The download didn’t work. Please try again.')); });
+  }); });
+
+  // ---------- register interest ----------
+  var jCard='both';
+  all('[data-jcard]').forEach(function(b){ b.addEventListener('click',function(){
+    jCard=b.dataset.jcard; all('[data-jcard]').forEach(function(x){ x.setAttribute('aria-pressed',x===b?'true':'false'); });
+  }); });
+  function jErr(msg){ var e=$('jErr'); e.textContent=msg||''; e.hidden=!msg; }
+  function isSample(k){ return DEF[k] && (tr(D[k])===DEF[k][0]||tr(D[k])===DEF[k][1]); }
+  // carry over what the visitor typed in the demos, unless it is still the sample data
+  $('interest').addEventListener('focusin',function(){
+    var em=$('j-email'), nm=$('j-name');
+    if(!em.value && tr(D.email) && tr(D.email)!=='fulan@example.com') em.value=tr(D.email);
+    if(!nm.value && tr(D.name) && !isSample('name')) nm.value=tr(D.name);
+  });
+  $('jForm').addEventListener('submit',function(e){
+    e.preventDefault(); jErr('');
+    var em=$('j-email'), nm=$('j-name'), email=em.value.trim(), name=nm.value.trim();
+    em.classList.remove('bad'); nm.classList.remove('bad');
+    if(name.length<2){ nm.classList.add('bad'); nm.focus(); jErr(T('اكتب اسمك.','Please type your name.')); return; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ em.classList.add('bad'); em.focus(); jErr(T('اكتب إيميل صحيح، مثال: you@example.com','Please enter a valid email, for example you@example.com')); return; }
+    var btn=$('jBtn'); btn.disabled=true; btn.textContent=T('لحظة…','One moment…');
+    var t=[]; if(tried.digital) t.push('digital'); if(tried.classic) t.push('classic');
+    fetch('/api/interest',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:email,name:name,card:jCard,tried:t,lang:lang,company_site:$('j-site').value,source:'landing'})})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
+    .then(function(j){
+      if(j && j.ok){ $('jEmail').textContent=email; $('jForm').hidden=true; $('jDone').hidden=false; toast(T('سجّلناك! رح يوصلك إيميل أول ما ينزل التطبيق.','You’re on the list! We’ll email you when the app launches.')); }
+      else if(j && j.error==='email'){ em.classList.add('bad'); jErr(T('الإيميل مش مزبوط.','That email looks wrong.')); }
+      else if(j && j.error==='name'){ nm.classList.add('bad'); jErr(T('اكتب اسمك.','Please type your name.')); }
+      else jErr(T('ما زبط التسجيل هلأ. جرّب كمان شوي.','We couldn’t sign you up just now. Please try again shortly.'));
+    })
+    .catch(function(){ jErr(T('في مشكلة بالاتصال. تأكد من الإنترنت وجرّب مرة ثانية.','Connection problem. Check your internet and try again.')); })
+    .then(function(){ btn.disabled=false; btn.textContent=T('سجّلني','Sign me up'); });
+  });
+  $('jAgain').addEventListener('click',function(){ $('jForm').reset(); $('jDone').hidden=true; $('jForm').hidden=false; $('j-email').focus(); });
+
+  // ---------- Arabic / English ----------
+  var EN=window.RN_EN||{}, ATTR=['aria-label','placeholder','data-toast','title'];
+  var nodes=[], attrs=[];
+  (function collect(){
+    var page=$('page'), w=document.createTreeWalker(page,NodeFilter.SHOW_TEXT,null), n;
+    while((n=w.nextNode())){
+      if(!AR.test(n.nodeValue)&&n.nodeValue.indexOf('↖')<0) continue;
+      if(n.parentNode.closest('script,style,svg,template,[data-b],[data-noi18n]')) continue;
+      nodes.push({n:n,ar:n.nodeValue,key:n.nodeValue.replace(/\s+/g,' ').trim()});
+    }
+    all('*',page).forEach(function(el){ ATTR.forEach(function(a){ var v=el.getAttribute(a); if(v&&AR.test(v)) attrs.push({el:el,a:a,ar:v}); }); });
+  })();
+  var META={title:[document.title,'Rennlli · Your business card, in your wallet'],
+            desc:[(document.querySelector('meta[name=description]')||{}).content,'Rennlli is a digital business card in Arabic and English. Make it in a minute, add it to Apple Wallet or Google Wallet, and anyone who scans the code saves your number instantly.']};
+  function setLang(l,first){
+    lang=l; var en=l==='en', html=document.documentElement, page=$('page');
+    html.lang=l; html.dir=en?'ltr':'rtl'; page.lang=l; page.dir=en?'ltr':'rtl';
+    nodes.forEach(function(x){
+      if(!en){ x.n.nodeValue=x.ar; return; }
+      var v=EN[x.key]; if(v==null) return;
+      var m=x.ar.match(/^(\s*)[\s\S]*?(\s*)$/); x.n.nodeValue=m[1]+v+m[2];
+    });
+    attrs.forEach(function(x){ x.el.setAttribute(x.a, en&&EN[x.ar]!=null?EN[x.ar]:x.ar); });
+    document.title=META.title[en?1:0];
+    var md=document.querySelector('meta[name=description]'); if(md) md.content=META.desc[en?1:0];
+    $('langBtn').textContent=en?'العربية':'English'; $('langBtn').setAttribute('lang',en?'ar':'en');
+    // swap the sample details if the visitor hasn't changed them
+    Object.keys(DEF).forEach(function(k){
+      var mine=DEF[k][en?1:0], other=DEF[k][en?0:1];
+      all('[data-k="'+k+'"]').forEach(function(i){ if(i.value===other||(first&&i.value===DEF[k][0])) i.value=mine; });
+      if(D[k]===other||(first&&D[k]===DEF[k][0])) D[k]=mine;
+    });
+    $('dNext').textContent=label(step);
+    if(!$('jBtn').disabled) $('jBtn').textContent=T('سجّلني','Sign me up');
+    try{ localStorage.setItem('rn-lang',l); }catch(e){}
+    render();
+  }
+  $('langBtn').addEventListener('click',function(){ setLang(lang==='en'?'ar':'en'); });
+
+  setLang(lang,true); drawQRs();
+})();

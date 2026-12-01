@@ -1,6 +1,8 @@
 // POST /api/interest — registers interest in the Rennlli app (launch waitlist).
 // Each signup is stored as one private JSON file in the "rennlli-interest" Vercel Blob store,
 // keyed by a hash of the email, so signing up twice just updates the same entry.
+// Google Sheet: set SHEET_WEBHOOK_URL to the Apps Script web app URL (see sheet/rennlli-signups.gs);
+// every signup is also added to that sheet.
 // Optional confirmation email: set RESEND_API_KEY and MAIL_FROM (e.g. "Rennlli <hello@rennlli.com>").
 import { put } from '@vercel/blob';
 import { createHash } from 'node:crypto';
@@ -11,6 +13,21 @@ const ALLOWED_HOSTS = /(^|\.)rennlli\.com$|\.vercel\.app$|^localhost(:\d+)?$|^12
 
 function clean(v, max) {
   return String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
+}
+
+async function toSheet(record) {
+  const url = process.env.SHEET_WEBHOOK_URL;
+  if (!url) return false;
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(record),
+    redirect: 'follow',
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) return false;
+  const j = await r.json().catch(() => null);
+  return !!(j && j.ok);
 }
 
 async function confirmationEmail(email, name) {
@@ -51,11 +68,12 @@ export default async function handler(req, res) {
   const email = clean(body.email, 254).toLowerCase();
   if (!EMAIL.test(email)) return res.status(400).json({ ok: false, error: 'email' });
   const name = clean(body.name, 60);
+  if (name.length < 2) return res.status(400).json({ ok: false, error: 'name' });
   const card = CARDS.has(body.card) ? body.card : 'both';
   const tried = Array.isArray(body.tried) ? body.tried.filter((t) => t === 'digital' || t === 'classic').slice(0, 2) : [];
 
   const id = createHash('sha256').update(email).digest('hex').slice(0, 32);
-  const record = { email, name, card, tried, lang: 'ar', source: clean(body.source, 40) || 'landing', createdAt: new Date().toISOString() };
+  const record = { email, name, card, tried, lang: body.lang === 'en' ? 'en' : 'ar', source: clean(body.source, 40) || 'landing', createdAt: new Date().toISOString() };
 
   try {
     await put(`interest/${id}.json`, JSON.stringify(record, null, 2), {
@@ -66,7 +84,11 @@ export default async function handler(req, res) {
     return res.status(500).json({ ok: false, error: 'store' });
   }
 
+  let sheet = false;
+  try { sheet = await toSheet(record); } catch (e) { console.error('interest: sheet failed', e && e.message); }
+  if (process.env.SHEET_WEBHOOK_URL && !sheet) console.error('interest: sheet did not confirm', id);
+
   let emailed = false;
   try { emailed = await confirmationEmail(email, name); } catch (e) { console.error('interest: email failed', e && e.message); }
-  return res.status(200).json({ ok: true, emailed });
+  return res.status(200).json({ ok: true, sheet, emailed });
 }
