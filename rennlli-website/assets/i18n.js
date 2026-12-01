@@ -1,6 +1,8 @@
 /* English for every Arabic string on the page. Keys are the Arabic text exactly as it appears (whitespace collapsed). */
 window.RN_EN = {
   "↖": "↗",
+  "حمّل البطاقة مع صورتك": "Download card with your photo",
+  "حمّل": "Download",
   "جرّب البطاقة": "Try a card",
   "نسخة تجريبية": "Demo",
   "جرّب تعمل بطاقتك": "Try making your card",

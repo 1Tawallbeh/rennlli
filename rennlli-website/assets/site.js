@@ -47,8 +47,10 @@
 
   // ---------- vCard + real QR codes ----------
   function ve(v){ return String(v||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1'); }
-  function vcard(){
+  // photo is only added to the downloaded .vcf file (a QR code can't hold an image)
+  function vcard(photoB64){
     var L=['BEGIN:VCARD','VERSION:3.0','N:'+ve(tr(D.name))+';;;;','FN:'+ve(tr(D.name)||tr(D.name2))];
+    if(photoB64){ var line='PHOTO;ENCODING=b;TYPE=JPEG:'+photoB64, out=line.slice(0,75); for(var i=75;i<line.length;i+=74) out+='\r\n '+line.slice(i,i+74); L.push(out); }
     if(tr(D.company)) L.push('ORG:'+ve(D.company));
     if(tr(D.title)) L.push('TITLE:'+ve(D.title));
     if(tr(D.phone)) L.push('TEL;TYPE=CELL:'+tr(D.phone).replace(/[^\d+]/g,''));
@@ -73,10 +75,28 @@
     var a=document.createElement('a'), u=URL.createObjectURL(blob); a.href=u; a.download=name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },1500);
   }
+  // contact photo for the .vcf: a small square JPEG cut from the middle-top of the card photo
+  function contactPhoto(){
+    return new Promise(function(res){
+      if(!D.photo) return res('');
+      var im=new Image();
+      im.onload=function(){
+        var S=360, cv=document.createElement('canvas'); cv.width=S; cv.height=S;
+        var side=Math.min(im.naturalWidth,im.naturalHeight), sx=(im.naturalWidth-side)/2, sy=Math.max(0,(im.naturalHeight-side)*.25);
+        cv.getContext('2d').drawImage(im,sx,sy,side,side,0,0,S,S);
+        res(cv.toDataURL('image/jpeg',.85).split(',')[1]);
+      };
+      im.onerror=function(){ res(''); };
+      im.src=D.photo;
+    });
+  }
   document.addEventListener('click',function(e){
     if(!e.target.closest('[data-vcf]')) return;
-    downloadBlob(new Blob([vcard()],{type:'text/vcard;charset=utf-8'}),'rennlli-'+slugPart()+'.vcf');
-    toast(T('نزّلنا جهة الاتصال. افتح الملف على جوالك وبتنحفظ.','Contact downloaded. Open the file on your phone to save it.'));
+    contactPhoto().then(function(b64){
+      downloadBlob(new Blob([vcard(b64)],{type:'text/vcard;charset=utf-8'}),'rennlli-'+slugPart()+'.vcf');
+      toast(b64?T('نزّلنا جهة الاتصال مع صورتك. افتح الملف على جوالك وبتنحفظ.','Contact downloaded with your photo. Open the file on your phone to save it.')
+               :T('نزّلنا جهة الاتصال. افتح الملف على جوالك وبتنحفظ.','Contact downloaded. Open the file on your phone to save it.'));
+    });
   });
 
   // ---------- render everything bound to the visitor's details ----------
@@ -255,6 +275,87 @@
       cv.toBlob(function(blob){
         downloadBlob(blob,'rennlli-classic-'+side+'-'+slugPart()+'.png');
         toast(side==='front'?T('نزّلنا الوجه، جاهز للطباعة.','Front downloaded, ready to print.'):T('نزّلنا الظهر، جاهز للطباعة.','Back downloaded, ready to print.'));
+        b.disabled=false;
+      },'image/png');
+    }).catch(function(){ b.disabled=false; toast(T('ما زبط التنزيل. جرّب مرة ثانية.','The download didn’t work. Please try again.')); });
+  }); });
+
+  // ---------- digital (photo) card as an image ----------
+  // Same proportions as .pc on screen (54:86), drawn at 1080 px wide with the visitor's photo.
+  var PCOL={'':{pnl:'#F7F2EB',txt:INK,sub:'#5E4E43'},sand:{pnl:'#E4D3C1',txt:INK,sub:'#5E4E43'},ink:{pnl:INK,txt:PAPER,sub:'#CAB39E'}};
+  var IC_PHONE='M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2';
+  var IC_MAIL='M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l9 6 9-6';
+  function portraitImg(w,h){
+    var sym=$('portrait'); if(!sym) return Promise.reject();
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 330" preserveAspectRatio="xMidYMin slice" width="'+w+'" height="'+h+'">'+sym.innerHTML+'</svg>';
+    return img('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg));
+  }
+  function wrapLines(g,text,max){
+    var words=text.split(/\s+/), lines=[], cur='';
+    words.forEach(function(w){ var t=cur?cur+' '+w:w; if(g.measureText(t).width<=max||!cur) cur=t; else { lines.push(cur); cur=w; } });
+    if(cur) lines.push(cur); return lines;
+  }
+  function photoCard(g,PW,PH,photo,mark){
+    var c=C(), col=PCOL[D.color]||PCOL[''], rtl=cardDir()==='rtl', u=PW/100;
+    var X=function(x,w){ return rtl?x:PW-x-(w||0); }; // layout is drawn for Arabic; English mirrors it
+    g.save(); g.beginPath(); if(g.roundRect) g.roundRect(0,0,PW,PH,PW*20/300); else g.rect(0,0,PW,PH); g.clip();
+    g.fillStyle='#E4D3C1'; g.fillRect(0,0,PW,PH);
+    // photo (cover, centred) or the illustrated portrait
+    var ph=PH*.66;
+    if(photo.nat){ var s=Math.max(PW/photo.naturalWidth,ph/photo.naturalHeight), w=photo.naturalWidth*s, h=photo.naturalHeight*s; g.drawImage(photo,(PW-w)/2,(ph-h)/2,w,h); }
+    else g.drawImage(photo,0,0,PW,ph);
+    // name panel: full-width strip + raised lip with the curved step between them
+    var r=PW*22/300, lipW=PW*.66, lipH=PH*.44, pnlH=PH*.34;
+    g.fillStyle=col.pnl;
+    g.fillRect(0,PH-pnlH,PW,pnlH);
+    g.beginPath();
+    if(rtl){ g.moveTo(PW-lipW,PH); g.lineTo(PW-lipW,PH-lipH+r); g.arcTo(PW-lipW,PH-lipH,PW-lipW+r,PH-lipH,r); g.lineTo(PW,PH-lipH); g.lineTo(PW,PH); }
+    else { g.moveTo(lipW,PH); g.lineTo(lipW,PH-lipH+r); g.arcTo(lipW,PH-lipH,lipW-r,PH-lipH,r); g.lineTo(0,PH-lipH); g.lineTo(0,PH); }
+    g.closePath(); g.fill();
+    var cx=rtl?PW-lipW:lipW, cy=PH-pnlH; // concave corner where the lip meets the strip
+    g.beginPath();
+    if(rtl){ g.moveTo(cx,cy-r); g.arc(cx-r,cy-r,r,0,Math.PI/2,false); g.lineTo(cx,cy); }
+    else { g.moveTo(cx,cy-r); g.arc(cx+r,cy-r,r,Math.PI,Math.PI/2,true); g.lineTo(cx,cy); }
+    g.closePath(); g.fill();
+    // mark chip on the photo
+    var cw=13*u, cxp=X(PW-6*u-cw,cw), cyp=PH*.05;
+    g.fillStyle='rgba(247,242,235,.9)'; rr(g,cxp,cyp,cw,cw,cw*.28);
+    var mw=cw*.74, mh=mw*613.5/773.5; g.drawImage(mark,cxp+(cw-mw)/2,cyp+(cw-mh)/2,mw,mh);
+    // text block
+    var padX=7*u, x0=rtl?PW-padX:padX, top=PH-lipH+7*u, bottom=PH-6*u, align=rtl?'right':'left';
+    g.direction=rtl?'rtl':'ltr'; g.textAlign=align; g.textBaseline='top';
+    var nameMax=(PW-2*padX)*.62, ns=9.2*u, lines;
+    do { g.font='800 '+ns+'px '+FONT; lines=wrapLines(g,c.name,nameMax); ns-=2; } while(lines.length>2 && ns>5*u);
+    ns+=2; g.fillStyle=col.txt; lines.slice(0,2).forEach(function(l,i){ g.fillText(l,x0,top+i*ns*1.02); });
+    var y=top+Math.max(2,lines.length)*ns*1.02+3*u;
+    var rs=4.4*u; g.font='500 '+rs+'px '+FONT; g.fillStyle=col.sub;
+    var role=[c.title,c.company].filter(Boolean).join(' · '); if(role) g.fillText(clip(g,role,PW-2*padX),x0,y);
+    // footer: company · card number, with a rule above
+    var fs=3.4*u, fH=fs*1.5, fy=bottom-fH;
+    g.textBaseline='top'; g.font='700 '+(fs*1.12)+'px '+FONT; g.fillStyle=col.txt; g.textAlign=align; if(c.company) g.fillText(clip(g,c.company,PW*.5),x0,fy);
+    g.font='400 '+fs+'px '+FONT; g.fillStyle=col.sub; g.direction='ltr'; g.textAlign=rtl?'left':'right'; g.fillText('RN-0428',rtl?padX:PW-padX,fy+fs*.1);
+    var ruleY=fy-3.5*u; g.globalAlpha=.35; g.fillStyle=col.sub; g.fillRect(padX,ruleY,PW-2*padX,Math.max(1,u*.15)); g.globalAlpha=1;
+    // contact lines, sitting just above the rule
+    var cs=3.9*u, lh=cs*1.55, rows=[[IC_PHONE,tr(D.phone)],[IC_MAIL,tr(D.email)]].filter(function(r){ return r[1]; });
+    var ys=ruleY-3.5*u-rows.length*lh, isz=cs*1.15;
+    rows.forEach(function(rw,i){
+      var yy=ys+i*lh, ix=rtl?PW-padX-isz:padX;
+      g.save(); g.translate(ix,yy+(lh-isz)/2-cs*.12); g.scale(isz/24,isz/24); g.strokeStyle=col.sub; g.lineWidth=2; g.lineCap='round'; g.lineJoin='round'; g.stroke(new Path2D(rw[0])); g.restore();
+      g.font='400 '+cs+'px '+FONT; g.fillStyle=col.txt; g.direction='ltr'; g.textAlign=rtl?'right':'left'; g.textBaseline='top';
+      g.fillText(clip(g,rw[1],PW-2*padX-isz-6*u/3),rtl?PW-padX-isz-u*1.6:padX+isz+u*1.6,yy+(lh-cs*1.2)/2);
+    });
+    g.restore();
+  }
+  all('[data-pcpng]').forEach(function(b){ b.addEventListener('click',function(){
+    b.disabled=true; tried.digital=true;
+    var PW=1080, PH=Math.round(PW*86/54);
+    var photoP=D.photo?img(D.photo).then(function(i){ i.nat=true; return i; }):portraitImg(PW,Math.round(PH*.66));
+    Promise.all([document.fonts.load('800 40px "Rennlli Baloo"'),document.fonts.load('500 40px "Rennlli Baloo"'),document.fonts.load('400 40px "Rennlli Baloo"'),photoP,img('assets/rennlli-mark-color.svg')])
+    .then(function(r){
+      var cv=document.createElement('canvas'); cv.width=PW; cv.height=PH; photoCard(cv.getContext('2d'),PW,PH,r[3],r[4]);
+      cv.toBlob(function(blob){
+        downloadBlob(blob,'rennlli-card-'+slugPart()+'.png');
+        toast(D.photo?T('نزّلنا بطاقتك مع صورتك.','Your card downloaded with your photo.'):T('نزّلنا بطاقتك. ارفع صورتك عشان تطلع عليها.','Your card downloaded. Upload your photo to put it on the card.'));
         b.disabled=false;
       },'image/png');
     }).catch(function(){ b.disabled=false; toast(T('ما زبط التنزيل. جرّب مرة ثانية.','The download didn’t work. Please try again.')); });
