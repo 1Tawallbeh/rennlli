@@ -1,6 +1,18 @@
 /* English for every Arabic string on the page. Keys are the Arabic text exactly as it appears (whitespace collapsed). */
 window.RN_EN = {
   "↖": "↗",
+  "جرّب البطاقة": "Try a card",
+  "نسخة تجريبية": "Demo",
+  "جرّب تعمل بطاقتك": "Try making your card",
+  "اختار البطاقة اللي بدك تجربها. بتقدر تبدّل بينهم بأي وقت، وبياناتك بتضل نفسها.": "Choose the card you want to try. You can switch any time and your details stay the same.",
+  "البطاقة الرقمية": "Digital card",
+  "بالطول وبصورتك، بالمحفظة ومع رمز QR.": "Portrait with your photo, in your wallet with a QR code.",
+  "بالعرض، مطبوعة بوجه وظهر وجاهزة للمطبعة.": "Landscape, printed front and back, ready for the printer.",
+  "صورتك على البطاقة": "Your photo on the card",
+  "اسحب صورتك لهون أو اضغط \"ارفع صورة\". صورة بالطول، وبتضل على جهازك.": "Drag your photo here or tap “Upload photo”. A portrait photo works best, and it stays on your device.",
+  "ارفع صورة": "Upload photo",
+  "جرّب كمان البطاقة الرقمية": "Also try the digital card",
+  "نوع البطاقة": "Card type",
   "رنلّي": "Rennlli",
   "كيف بتشتغل": "How it works",
   "المزايا": "Features",

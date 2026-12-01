@@ -358,7 +358,7 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
   .feat .th *{transition:none!important;transform:none!important;animation:none!important}
 }
 </style>
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site.css?v=202612011739">
 </head>
 <body>
 
@@ -417,8 +417,7 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
     <nav class="links" aria-label="القائمة الرئيسية">
       <a href="#how">كيف بتشتغل <span class="plus">+</span></a>
       <a href="#features">المزايا <span class="plus">+</span></a>
-      <a href="#start">جرّب بطاقتك</a>
-      <a href="#classic">البطاقة الكلاسيكية</a>
+      <a href="#try">جرّب البطاقة</a>
       <a href="#teams">للشركات</a>
     </nav>
     <div class="nav-end">
@@ -513,7 +512,19 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
   </div>
   <div class="cap gut"><b>لوحة بطاقتك</b><span>كل إشي بمكان واحد: البطاقة نفسها، زر مشاركة واحد، وأرقام قليلة بتقلك إذا التعارف ماشي. على الموبايل بتصير نفس الشاشة بعمود واحد وشريط تنقّل تحت.</span></div>
 
-  <!-- 2. editor: working demo -->
+  <!-- 2. try a card: pick digital or classic -->
+  <section class="pick gut" id="try">
+    <span class="soon-pill"><i></i>نسخة تجريبية</span>
+    <h2>جرّب تعمل بطاقتك</h2>
+    <p>اختار البطاقة اللي بدك تجربها. بتقدر تبدّل بينهم بأي وقت، وبياناتك بتضل نفسها.</p>
+    <div class="pick-opts" role="tablist" aria-label="نوع البطاقة">
+      <button type="button" role="tab" id="tab-digital" aria-controls="start" aria-selected="true" data-try="digital"><span class="pk pk-d" aria-hidden="true"><i></i></span><span class="pk-t"><b>البطاقة الرقمية</b><small>بالطول وبصورتك، بالمحفظة ومع رمز QR.</small></span></button>
+      <button type="button" role="tab" id="tab-classic" aria-controls="classic" aria-selected="false" data-try="classic"><span class="pk pk-c" aria-hidden="true"><i></i></span><span class="pk-t"><b>البطاقة الكلاسيكية</b><small>بالعرض، مطبوعة بوجه وظهر وجاهزة للمطبعة.</small></span></button>
+    </div>
+  </section>
+
+  <div data-trypanel="digital" role="tabpanel" aria-labelledby="tab-digital">
+  <!-- 2a. digital card: working demo -->
   <div class="panels gut" id="start">
     <div class="panel">
       <div class="create" id="demo">
@@ -527,7 +538,12 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
           <form class="form" id="dForm" novalidate autocomplete="off">
             <fieldset data-step="1">
               <h3>أنشئ بطاقتك</h3>
-              <div class="up-row"><i id="phTh"><svg aria-hidden="true"><use href="#portrait"/></svg></i><div><b>صورتك</b>صورة بالطول، وبتضل على جهازك<br><label class="b s" for="phIn" style="margin-top:4px">اختر صورة</label> <button type="button" class="b s" id="phDel" hidden>شيلها</button></div><input type="file" id="phIn" accept="image/*" hidden></div>
+              <div class="drop" id="phDrop">
+                <i id="phTh"><svg aria-hidden="true"><use href="#portrait"/></svg></i>
+                <span class="drop-t"><b>صورتك على البطاقة</b><small>اسحب صورتك لهون أو اضغط "ارفع صورة". صورة بالطول، وبتضل على جهازك.</small></span>
+                <span class="drop-a"><label class="b p s" for="phIn">ارفع صورة</label><button type="button" class="b s" id="phDel" hidden>شيلها</button></span>
+                <input type="file" id="phIn" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/*" hidden>
+              </div>
               <div class="fld"><label for="d-name">الاسم كما سيظهر</label><input class="inp" id="d-name" data-k="name" value="فلان الفلاني" maxlength="30" placeholder="اسمك"></div>
               <div class="two">
                 <div class="fld"><label for="d-title">المسمى الوظيفي</label><input class="inp" id="d-title" data-k="title" value="مستشار تسويق" maxlength="32"></div>
@@ -555,7 +571,7 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
                 <span class="slug">رابطك رح يكون: <b data-b="link">rennlli.com/fulan</b></span>
                 <div class="acts2">
                   <button type="button" class="b p" data-vcf>حمّل جهة الاتصال (vCard)</button>
-                  <a class="b" href="#classic" style="justify-content:center">جرّب كمان البطاقة الكلاسيكية</a>
+                  <a class="b" href="#classic" data-try-link="classic" style="justify-content:center">جرّب كمان البطاقة الكلاسيكية</a>
                 </div>
               </div>
             </fieldset>
@@ -563,7 +579,7 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
           </form>
           <div class="prev stage">
             <span class="live"><i></i>معاينة حيّة</span>
-            <div class="seg" role="group" aria-label="وجه البطاقة"><button type="button" aria-pressed="true" data-pside="front">الوجه</button><button type="button" aria-pressed="false" data-pside="back">الظهر</button></div>
+            <div class="prev-tools"><div class="seg" role="group" aria-label="وجه البطاقة"><button type="button" aria-pressed="true" data-pside="front">الوجه</button><button type="button" aria-pressed="false" data-pside="back">الظهر</button></div><label class="b s cam" for="phIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>صورتك</label></div>
             <div class="pflip" id="pflip" role="button" tabindex="0" aria-label="اقلب البطاقة"><div class="in2">
               <div class="face pc" data-pc id="dCard"></div>
               <div class="face pcb"><svg class="big" viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg><div class="qr"><canvas data-qr width="29" height="29" role="img" aria-label="رمز QR لحفظ جهة الاتصال"></canvas></div><small>صوّر لحفظ جهة الاتصال</small><div class="url" data-b="link">rennlli.com/fulan</div><div class="lock"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg><span class="ltr">Rennlli</span></div></div>
@@ -576,6 +592,9 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
   </div>
   <div class="cap gut"><b>جرّب: أنشئ بطاقتك الرقمية</b><span>هاي نسخة تجريبية شغّالة. اكتب بياناتك وشوف البطاقة بتتغيّر قدامك، وكل الصفحة تحت بتصير باسمك: المحفظة، الصفحة العامة، وشاشة الحفظ. ما في حساب، وما بيطلع إشي من جهازك.</span></div>
 
+  </div>
+
+  <div data-trypanel="classic" role="tabpanel" aria-labelledby="tab-classic" hidden>
   <!-- 2b. classic card: working demo -->
   <div class="panels gut" id="classic">
     <div class="panel">
@@ -600,7 +619,7 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
             <div class="tgl"><div><b>رمز QR على الظهر</b><small>اللي بيصوّره بيحفظ رقمك، حتى من الورقة.</small></div><button type="button" class="switch" role="switch" aria-checked="true" id="cQr" aria-label="رمز QR على الظهر"></button></div>
             <div class="dl"><button type="button" class="b p" data-png="front">حمّل الوجه</button><button type="button" class="b" data-png="back">حمّل الظهر</button></div>
             <span class="hint">ⓘ ملفات PNG بمقاس 3.5×2 إنش و300 نقطة بالإنش، جاهزة للمطبعة.</span>
-            <span class="next">عجبتك؟ <a href="#interest">سجّل اهتمامك بالتطبيق</a></span>
+            <span class="next"><a href="#start" data-try-link="digital">جرّب كمان البطاقة الرقمية</a> · <a href="#interest">سجّل اهتمامك بالتطبيق</a></span>
           </form>
           <div class="prev stage">
             <div class="seg" role="group" aria-label="وجه البطاقة"><button type="button" aria-pressed="true" data-side="front">الوجه</button><button type="button" aria-pressed="false" data-side="back">الظهر</button></div>
@@ -615,6 +634,8 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
     </div>
   </div>
   <div class="cap gut"><b>جرّب: البطاقة الكلاسيكية</b><span>للي لسا بحب الورق: نفس بياناتك على بطاقة مطبوعة، وجه فاتح وظهر بلون من ألوان رنلّي. الرمز على الظهر بيوصل الورقة بالرقمي، وبتنزّل الوجهين جاهزين للمطبعة.</span></div>
+
+  </div>
 
   <!-- 2c. register interest -->
   <div class="panels gut" id="interest">
@@ -819,8 +840,8 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
 })();
 </script>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/qrcode.js"></script>
-<script src="assets/i18n.js"></script>
-<script src="assets/site.js"></script>
+<script src="assets/qrcode.js?v=202612011739"></script>
+<script src="assets/i18n.js?v=202612011739"></script>
+<script src="assets/site.js?v=202612011739"></script>
 </body>
 </html>

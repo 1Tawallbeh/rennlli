@@ -113,15 +113,34 @@
   pick('data-color','color',function(){ render(); showPSide('front'); });
   pick('data-back','back',function(){ $('cBack').className='face cb'+(D.back?' '+D.back:'')+(D.qr?' withqr':''); showSide('back'); });
 
-  // photo (stays in the browser as an object URL)
-  $('phIn').addEventListener('change',function(e){
-    var f=e.target.files&&e.target.files[0]; if(!f) return;
-    if(!/^image\//.test(f.type)){ toast(T('اختار صورة PNG أو JPG.','Choose a PNG or JPG image.')); return; }
-    if(D.photo) URL.revokeObjectURL(D.photo);
-    D.photo=URL.createObjectURL(f); $('phDel').hidden=false; render(); showPSide('front');
-  });
-  $('phDel').addEventListener('click',function(){
-    if(D.photo) URL.revokeObjectURL(D.photo); D.photo=null; $('phIn').value=''; $('phDel').hidden=true; render();
+  // photo: decoded and resized in the browser (nothing is uploaded), so any image the browser can open works
+  var MAXPX=900;
+  function loadPhoto(f){
+    if(!f) return;
+    if(f.type && !/^image\//.test(f.type)){ toast(T('اختار صورة (JPG أو PNG).','Choose an image (JPG or PNG).')); return; }
+    if(f.size>20*1024*1024){ toast(T('الصورة كبيرة كثير. اختار صورة أصغر من 20MB.','That image is too large. Choose one under 20 MB.')); return; }
+    var drop=$('phDrop'); drop.classList.add('busy');
+    var url=URL.createObjectURL(f), im=new Image();
+    im.onload=function(){
+      var s=Math.min(1,MAXPX/Math.max(im.naturalWidth,im.naturalHeight)), w=Math.round(im.naturalWidth*s), h=Math.round(im.naturalHeight*s);
+      var cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(im,0,0,w,h);
+      D.photo=cv.toDataURL('image/jpeg',.88); URL.revokeObjectURL(url); drop.classList.remove('busy');
+      $('phDel').hidden=false; render(); showPSide('front');
+      toast(T('حطّينا صورتك على البطاقة.','Your photo is on the card.'));
+    };
+    im.onerror=function(){
+      URL.revokeObjectURL(url); drop.classList.remove('busy'); $('phIn').value='';
+      toast(T('ما قدرنا نفتح هاي الصورة. جرّب صورة JPG أو PNG.','We couldn’t open that image. Try a JPG or PNG.'));
+    };
+    im.src=url;
+  }
+  $('phIn').addEventListener('change',function(e){ loadPhoto(e.target.files&&e.target.files[0]); });
+  $('phDel').addEventListener('click',function(){ D.photo=null; $('phIn').value=''; $('phDel').hidden=true; render(); });
+  ['phDrop','pflip'].forEach(function(id){
+    var z=$(id);
+    z.addEventListener('dragover',function(e){ if(e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types,'Files')>-1){ e.preventDefault(); z.classList.add('over'); } });
+    z.addEventListener('dragleave',function(){ z.classList.remove('over'); });
+    z.addEventListener('drop',function(e){ e.preventDefault(); z.classList.remove('over'); loadPhoto(e.dataTransfer.files&&e.dataTransfer.files[0]); });
   });
 
   // ---------- digital card: flip ----------
@@ -240,6 +259,25 @@
       },'image/png');
     }).catch(function(){ b.disabled=false; toast(T('ما زبط التنزيل. جرّب مرة ثانية.','The download didn’t work. Please try again.')); });
   }); });
+
+  // ---------- pick which card to try ----------
+  function showTry(kind,scrollTo){
+    all('[data-try]').forEach(function(b){ b.setAttribute('aria-selected',b.dataset.try===kind?'true':'false'); });
+    all('[data-trypanel]').forEach(function(p){ p.hidden=p.dataset.trypanel!==kind; });
+    if(kind==='classic') showSide('front');
+    if(scrollTo) document.querySelector('[data-trypanel="'+kind+'"]').scrollIntoView({behavior:reduce.matches?'auto':'smooth',block:'start'});
+  }
+  all('[data-try]').forEach(function(b){ b.addEventListener('click',function(){ showTry(b.dataset.try,false); }); });
+  // any link to #start / #classic / #try opens the right card first
+  document.addEventListener('click',function(e){
+    var a=e.target.closest('a[href="#start"],a[href="#classic"],a[href="#try"]'); if(!a) return;
+    e.preventDefault();
+    var h=a.getAttribute('href');
+    if(h==='#try'){ showTry(document.querySelector('[data-try][aria-selected="true"]').dataset.try,false); $('try').scrollIntoView({behavior:reduce.matches?'auto':'smooth'}); }
+    else showTry(h==='#classic'?'classic':'digital',true);
+    try{ history.replaceState(null,'',h); }catch(err){}
+  });
+  if(location.hash==='#classic') showTry('classic',false);
 
   // ---------- register interest ----------
   var jCard='both';
