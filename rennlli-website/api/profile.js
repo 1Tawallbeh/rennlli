@@ -106,8 +106,8 @@ export default async function handler(req, res) {
     return res.status(404).end();
   }
   const p = publicView(card);
-  // short shared cache so edits show up quickly; private data never reaches this response
-  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=60');
+  // never cached at the edge: an edit (e.g. making a field private) or a delete must take effect immediately
+  res.setHeader('Cache-Control', 'no-store');
 
   if (format === 'photo') {
     if (!p.photo) return res.status(404).end();

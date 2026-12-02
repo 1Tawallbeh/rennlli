@@ -3,7 +3,7 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/en", "destination": "/index.html" },
+    { "source": "/en", "destination": "/" },
     { "source": "/wallet/v1/(.*)", "destination": "/api/wallet?p=$1" },
     { "source": "/:slug([a-z0-9][a-z0-9-]{1,29}).vcf", "destination": "/api/profile?slug=:slug&format=vcf" },
     { "source": "/:slug([a-z0-9][a-z0-9-]{1,29})", "destination": "/api/profile?slug=:slug" }
