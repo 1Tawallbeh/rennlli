@@ -234,3 +234,24 @@ html[dir="ltr"] .switch[aria-checked="true"]::after{transform:translateX(16px)}
 .prev-tools .cam{cursor:pointer;gap:5px}
 .prev-tools .cam svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .pflip.over{outline:2px dashed var(--ink);outline-offset:6px;border-radius:22px}
+
+/* ================= hero: big vector logo beside the text ================= */
+.hero{max-width:1120px;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);column-gap:clamp(32px,6vw,88px);align-items:center;padding-block:clamp(64px,9vw,112px) clamp(48px,6vw,80px)}
+.hero-text{display:grid;gap:22px;align-content:center;min-width:0}
+.hero-text .soon-pill{justify-self:start}
+.hero-logo{display:grid;place-items:center;min-width:0}
+.hero-logo img{display:block;width:auto;height:auto;max-width:100%}
+.hero-logo .lg-ar{max-height:400px}
+.hero-logo .lg-en{max-height:340px}
+html[lang="en"] .hero-logo{order:-1}            /* left of the text in English; in Arabic it already sits on the left */
+html[lang="en"] .hero-logo .lg-ar,html:not([lang="en"]) .hero-logo .lg-en{display:none}
+@media (max-width:820px){
+  .hero{grid-template-columns:1fr;row-gap:28px}
+  .hero-logo{order:-1;justify-items:start;place-items:start}
+  .hero-logo .lg-ar{max-height:190px}
+  .hero-logo .lg-en{max-height:160px}
+}
+
+/* cover panel: shorter top to bottom */
+.panel.cover{aspect-ratio:16/3.6;min-height:150px;padding-block:clamp(16px,3vw,36px)}
+@media (max-width:620px){.panel.cover{aspect-ratio:auto;min-height:150px}}
