@@ -22,6 +22,8 @@
   all('[data-pc]').forEach(function(el){ el.appendChild(tpl.content.cloneNode(true)); });
 
   var D={color:'',back:'',qr:true,photo:null};
+  // published card (owner side): {id, slug, url}; what is public on the page and the Wallet pass
+  var PUB=null, VIS={photo:true,phone:true,email:true,linkedin:true,website:true};
   all('[data-k]').forEach(function(i){ D[i.dataset.k]=i.value; });
 
   // ---------- toast ----------
@@ -36,12 +38,13 @@
   function webUrl(){ var w=tr(D.website); if(!w) return ''; return /^https?:\/\//i.test(w)?w:'https://'+w; }
   function cardDir(){ return AR.test(tr(D.name)||DEF.name[lang==='en'?1:0])?'rtl':'ltr'; }
   function C(){
-    var name=tr(D.name)||T('اسمك','Your name'), link='rennlli.com/'+slugPart();
+    var name=tr(D.name)||T('اسمك','Your name'), sl=$('p-slug'), want=(sl&&sl.value.trim())||slugPart(), link='rennlli.com/'+(PUB?PUB.slug:want);
     return {
       name:name, name2:tr(D.name2), title:tr(D.title), company:tr(D.company), address:tr(D.address),
       phone:tr(D.phone)||'—', email:tr(D.email)||'—', website:tr(D.website).replace(/^https?:\/\//,'').replace(/\/$/,''),
       link:link, linkedinShow:liPath()?'/'+liPath():'—', initial:name.charAt(0), first:name.split(/\s+/)[0],
-      coSep:(tr(D.title)&&tr(D.company))?' · ':'', sheetSub:[tr(D.title),tr(D.company)].filter(Boolean).join(' · ')
+      coSep:(tr(D.title)&&tr(D.company))?' · ':'', sheetSub:[tr(D.title),tr(D.company)].filter(Boolean).join(' · '),
+      number:PUB?'RN-'+PUB.id.slice(0,4).toUpperCase():'RN-0428'
     };
   }
 
@@ -68,7 +71,11 @@
     var g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,N,N); g.fillStyle='#2F2629';
     for(var r=0;r<n;r++) for(var c=0;c<n;c++) if(q.isDark(r,c)) g.fillRect(c+margin,r+margin,1,1);
   }
-  function drawQRs(){ if(!hasQR) return; var q=qrMatrix(vcard()); all('canvas[data-qr]').forEach(function(cv){ paintQR(cv,q,1); }); }
+  function drawQRs(){
+    if(!hasQR) return; var q=qrMatrix(vcard()); all('canvas[data-qr]').forEach(function(cv){ paintQR(cv,q,1); });
+    // the Wallet pass QR opens the public page once the card is published (until then: the contact itself)
+    var qp=PUB?qrMatrix(PUB.url):q; all('canvas[data-qr-pass]').forEach(function(cv){ paintQR(cv,qp,1); });
+  }
   var qt; function queueQR(){ clearTimeout(qt); qt=setTimeout(drawQRs,200); }
 
   function downloadBlob(blob,name){
@@ -103,7 +110,13 @@
   function render(){
     var c=C(), dir=cardDir();
     all('[data-b]').forEach(function(el){ var k=el.dataset.b; if(k in c) el.textContent=c[k]; });
-    all('[data-show]').forEach(function(el){ el.hidden=!tr(D[el.dataset.show]); });
+    all('[data-show]').forEach(function(el){
+      var k=el.dataset.show, inPass=!!el.closest('#applePass');
+      if(k==='photo'){ el.hidden=!VIS.photo; return; }
+      el.hidden=!tr(D[k]) || (inPass && VIS[k]===false); // the pass preview shows only what will be public
+    });
+    var ap=$('applePass'); if(ap){ ap.classList.remove('paper','sand','ink'); ap.classList.add(D.color||'paper'); }
+    all('[data-thumb]').forEach(function(el){ el.style.backgroundImage=D.photo?'url("'+D.photo+'")':''; el.classList.toggle('has-img',!!D.photo); });
     all('[data-pc]').forEach(function(el){
       el.classList.remove('sand','ink'); if(D.color) el.classList.add(D.color);
       el.classList.toggle('has-img',!!D.photo); el.setAttribute('dir',dir);
@@ -144,8 +157,8 @@
     im.onload=function(){
       var s=Math.min(1,MAXPX/Math.max(im.naturalWidth,im.naturalHeight)), w=Math.round(im.naturalWidth*s), h=Math.round(im.naturalHeight*s);
       var cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(im,0,0,w,h);
-      D.photo=cv.toDataURL('image/jpeg',.88); URL.revokeObjectURL(url); drop.classList.remove('busy');
-      $('phDel').hidden=false; render(); showPSide('front');
+      D.photo=cv.toDataURL('image/jpeg',.88); photoDirty=true; URL.revokeObjectURL(url); drop.classList.remove('busy');
+      $('phDel').hidden=false; render(); showPSide('front'); if(PUB) markDirty();
       toast(T('حطّينا صورتك على البطاقة.','Your photo is on the card.'));
     };
     im.onerror=function(){
@@ -155,7 +168,7 @@
     im.src=url;
   }
   $('phIn').addEventListener('change',function(e){ loadPhoto(e.target.files&&e.target.files[0]); });
-  $('phDel').addEventListener('click',function(){ D.photo=null; $('phIn').value=''; $('phDel').hidden=true; render(); });
+  $('phDel').addEventListener('click',function(){ D.photo=null; photoDirty=true; $('phIn').value=''; $('phDel').hidden=true; render(); if(typeof markDirty==='function') markDirty(); });
   ['phDrop','pflip'].forEach(function(id){
     var z=$(id);
     z.addEventListener('dragover',function(e){ if(e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types,'Files')>-1){ e.preventDefault(); z.classList.add('over'); } });
@@ -379,6 +392,153 @@
     try{ history.replaceState(null,'',h); }catch(err){}
   });
   if(location.hash==='#classic') showTry('classic',false);
+
+  // ---------- publish the card + Apple Wallet ----------
+  // The demo stays on the device until the visitor chooses "Publish". Publishing stores the card on Rennlli's
+  // server and returns a private owner key (kept on this device and as an edit link). Only the owner can update,
+  // delete or get the Wallet pass. Only the details ticked as public reach the page, the vCard and the pass.
+  var OWN_KEY=null, WALLET_READY=false, photoDirty=false, synced='';
+  function store(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
+  function stored(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function api(method,action,body){
+    var h={'Content-Type':'application/json'}; if(OWN_KEY) h.Authorization='Bearer '+OWN_KEY;
+    return fetch('/api/cards'+(action?'?action='+action:''),{method:method,headers:h,body:body?JSON.stringify(body):undefined})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ j._status=r.status; return j; }); });
+  }
+  function squarePng(src,size){
+    return img(src).then(function(im){
+      var cv=document.createElement('canvas'); cv.width=size; cv.height=size;
+      var s=Math.min(im.naturalWidth,im.naturalHeight), sx=(im.naturalWidth-s)/2, sy=Math.max(0,(im.naturalHeight-s)*.2);
+      cv.getContext('2d').drawImage(im,sx,sy,s,s,0,0,size,size); return cv.toDataURL('image/png');
+    });
+  }
+  function profileJpg(src){
+    return img(src).then(function(im){
+      var w=Math.min(600,im.naturalWidth), h=Math.round(im.naturalHeight*w/im.naturalWidth), cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+      cv.getContext('2d').drawImage(im,0,0,w,h); return cv.toDataURL('image/jpeg',.82);
+    });
+  }
+  function photoPayload(){
+    if(!photoDirty) return Promise.resolve(undefined);
+    if(!D.photo) return Promise.resolve(null);
+    return Promise.all([profileJpg(D.photo),squarePng(D.photo,180),squarePng(D.photo,270)]).then(function(r){ return {profile:r[0],thumb2:r[1],thumb3:r[2]}; });
+  }
+  function cardBody(){
+    var c={}; ['phone','email','website','linkedin'].forEach(function(k){ c[k]={value:tr(D[k]),public:VIS[k]!==false}; });
+    return {name:tr(D.name),name2:tr(D.name2),title:tr(D.title),company:tr(D.company),color:D.color||'',lang:lang,contacts:c,showPhoto:VIS.photo,slug:$('p-slug').value.trim()};
+  }
+  function snapshot(){ return JSON.stringify(cardBody())+(photoDirty?'#p':''); }
+  var ERRS={name:['اكتب اسمك (حرفين على الأقل).','Type your name (at least 2 letters).'],phone:['رقم الهاتف مش مزبوط.','That phone number looks wrong.'],
+    email:['الإيميل مش مزبوط.','That email looks wrong.'],website:['رابط الموقع مش مزبوط.','That website link looks wrong.'],
+    linkedin:['رابط لينكدإن لازم يكون مثل in/your-name.','The LinkedIn link should look like in/your-name.'],slug:['هالرابط مأخوذ. جرّب غيره.','That link is taken. Try another.'],
+    photo:['ما زبط رفع الصورة. جرّب صورة ثانية.','The photo didn’t upload. Try another one.'],owner:['انتهت صلاحية رابط التعديل.','This edit link is no longer valid.']};
+  function errText(code){ var e=ERRS[code]; return e?T(e[0],e[1]):T('صار خطأ. جرّب كمان شوي.','Something went wrong. Please try again shortly.'); }
+  function showErr(msg){ var e=$('pubErr'); e.textContent=msg||''; e.hidden=!msg; }
+
+  function setPublished(card){
+    PUB=card?{id:card.id,slug:card.slug,url:card.url}:null;
+    $('pubBox').hidden=!!PUB; $('ownBox').hidden=!PUB;
+    if(PUB){ var u=$('ownUrl'); u.href=PUB.url; u.textContent=PUB.url.replace(/^https:\/\//,''); $('p-slug').value=PUB.slug; }
+    synced=PUB?snapshot():''; markDirty(); render(); drawQRs();
+  }
+  function markDirty(){ var d=!!PUB && snapshot()!==synced; $('ownDirty').hidden=!d; $('updBtn').disabled=!d; }
+  document.addEventListener('input',function(e){ if(PUB && e.target.closest('#dForm,#cForm')) markDirty(); });
+
+  // load what the owner published into the editor
+  function loadCard(card){
+    D.name=card.name||''; D.name2=card.name2||''; D.title=card.title||''; D.company=card.company||''; D.color=card.color||'';
+    var c=card.contacts||{}; ['phone','email','website','linkedin'].forEach(function(k){ D[k]=(c[k]&&c[k].value)||''; VIS[k]=!!(c[k]&&c[k].public); });
+    VIS.photo=card.showPhoto!==false;
+    all('[data-k]').forEach(function(i){ var k=i.dataset.k; if(k in D && typeof D[k]==='string') i.value=D[k]; });
+    all('[data-vis]').forEach(function(x){ x.checked=VIS[x.dataset.vis]!==false; });
+    all('[data-color]').forEach(function(x){ x.setAttribute('aria-pressed',x.getAttribute('data-color')===D.color?'true':'false'); });
+    photoDirty=false;
+    if(card.hasPhoto){
+      return fetch('/api/profile?slug='+encodeURIComponent(card.slug)+'&format=photo',{cache:'no-store'}).then(function(r){ return r.ok?r.blob():null; })
+        .then(function(b){ if(!b) return; return new Promise(function(res){ var fr=new FileReader(); fr.onload=function(){ D.photo=fr.result; $('phDel').hidden=false; res(); }; fr.readAsDataURL(b); }); })
+        .catch(function(){});
+    }
+    return Promise.resolve();
+  }
+  all('[data-vis]').forEach(function(x){ x.addEventListener('change',function(){ VIS[x.dataset.vis]=x.checked; render(); markDirty(); }); });
+  $('p-slug').addEventListener('input',function(){ var v=this.value.toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,30); if(v!==this.value) this.value=v; render(); });
+
+  $('pubBtn').addEventListener('click',function(){
+    var b=this; showErr(''); if(!valid(1)||!valid(2)) return;
+    b.disabled=true; b.textContent=T('عم ننشر…','Publishing…');
+    photoDirty=!!D.photo;
+    photoPayload().then(function(photo){
+      var body=cardBody(); if(photo) body.photo=photo; body.company_site=$('p-site').value;
+      return api('POST','',body);
+    }).then(function(j){
+      if(j.ok && j.ownerKey){
+        OWN_KEY=j.ownerKey; store('rn-owner',OWN_KEY); photoDirty=false; setPublished(j.card); tried.digital=true;
+        toast(T('نشرنا بطاقتك! احفظ رابط التعديل بمكان آمن.','Your card is live! Keep the edit link somewhere safe.'));
+      } else showErr(errText(j.error));
+    }).catch(function(){ showErr(T('في مشكلة بالاتصال. جرّب مرة ثانية.','Connection problem. Please try again.')); })
+    .then(function(){ b.disabled=false; b.textContent=T('انشر بطاقتي','Publish my card'); });
+  });
+
+  $('updBtn').addEventListener('click',function(){
+    var b=this; if(!valid(1)||!valid(2)) return; b.disabled=true;
+    photoPayload().then(function(photo){ var body=cardBody(); if(photo!==undefined) body.photo=photo; return api('PUT','',body); })
+    .then(function(j){
+      if(j.ok){ photoDirty=false; setPublished(j.card);
+        toast(j.walletDevicesNotified?T('نشرنا التعديلات، وبطاقتك بالمحفظة رح تتحدّث.','Changes published; your Wallet pass will update.'):T('نشرنا التعديلات.','Changes published.')); }
+      else if(j._status===401){ forgetOwner(); toast(errText('owner')); }
+      else toast(errText(j.error));
+    }).catch(function(){ toast(T('في مشكلة بالاتصال. جرّب مرة ثانية.','Connection problem. Please try again.')); })
+    .then(function(){ markDirty(); });
+  });
+
+  $('copyEdit').addEventListener('click',function(){
+    var link=location.origin+'/#edit='+OWN_KEY;
+    (navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(function(){ toast(T('نسخنا رابط التعديل.','Edit link copied.')); })
+      .catch(function(){ window.prompt(T('انسخ رابط التعديل:','Copy your edit link:'),link); });
+  });
+
+  function forgetOwner(){ OWN_KEY=null; store('rn-owner',null); setPublished(null); }
+  $('delBtn').addEventListener('click',function(){
+    if(!window.confirm(T('أكيد بدك تحذف بطاقتك المنشورة؟ صفحتك ورابطك بيوقفوا، والباس بالمحفظة بيوقف يتحدّث. ما في تراجع.','Delete your published card? Your page and link stop working and the Wallet pass stops updating. This can’t be undone.'))) return;
+    var b=$('delBtn'), label=b.textContent; b.disabled=true; b.textContent=T('عم نحذف…','Deleting…');
+    api('DELETE','').then(function(j){ if(j.ok||j._status===401){ forgetOwner(); toast(T('حذفنا بطاقتك المنشورة.','Your published card was deleted.')); } else toast(errText(j.error)); })
+      .catch(function(){ toast(T('في مشكلة بالاتصال. جرّب مرة ثانية.','Connection problem. Please try again.')); })
+      .then(function(){ b.disabled=false; b.textContent=label; });
+  });
+
+  // Add to Apple Wallet: the server builds and signs the pass from the published card
+  var isApple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  function addToWallet(btn){
+    if(!PUB){
+      showTry('digital',true); go(3);
+      toast(T('انشر بطاقتك أول، وبعدها بتضيفها للمحفظة.','Publish your card first, then add it to Wallet.')); return;
+    }
+    if(btn) btn.disabled=true;
+    api('POST','pass-link').then(function(j){
+      if(j.ok && j.url){
+        if(!isApple) toast(T('افتح هالصفحة على آيفون أو ماك (Safari) عشان تضيفها للمحفظة.','Open this page on an iPhone or Mac (Safari) to add it to Wallet.'));
+        location.href=j.url; // Safari shows Apple's "Add to Wallet" sheet
+      } else if(j.status==='setup_pending'){
+        $('awPending').hidden=false;
+        toast(T('Apple Wallet قيد التفعيل لرنلّي. الباس جاهز، بس لسا ما بينضاف.','Apple Wallet is being set up for Rennlli. Your pass is ready but can’t be added yet.'));
+      } else if(j._status===401){ forgetOwner(); toast(errText('owner')); }
+      else toast(errText(j.error));
+    }).catch(function(){ toast(T('في مشكلة بالاتصال. جرّب مرة ثانية.','Connection problem. Please try again.')); })
+    .then(function(){ if(btn) btn.disabled=false; });
+  }
+  all('[data-addwallet]').forEach(function(b){ b.addEventListener('click',function(){ addToWallet(b); }); });
+
+  // start: wallet status, an edit link in the address, or a card this device already owns
+  fetch('/api/cards?action=status').then(function(r){ return r.json(); }).then(function(j){ WALLET_READY=!!(j&&j.wallet); $('awPending').hidden=WALLET_READY; }).catch(function(){});
+  (function(){
+    var m=location.hash.match(/^#edit=([a-f0-9]{32}\.[a-f0-9]{48})$/);
+    if(m){ store('rn-owner',m[1]); try{ history.replaceState(null,'',location.pathname+location.search+'#try'); }catch(e){} }
+    OWN_KEY=stored('rn-owner'); if(!OWN_KEY) return;
+    api('GET','').then(function(j){
+      if(j.ok && j.card){ return loadCard(j.card).then(function(){ setPublished(j.card); if(m){ showTry('digital',true); go(3); toast(T('فتحنا بطاقتك المنشورة للتعديل.','Your published card is open for editing.')); } }); }
+      if(j._status===401){ forgetOwner(); if(m) toast(errText('owner')); }
+    }).catch(function(){});
+  })();
 
   // ---------- register interest ----------
   var jCard='both';

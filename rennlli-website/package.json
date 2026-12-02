@@ -2,8 +2,12 @@
   "name": "rennlli-website",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
-    "@vercel/blob": "^2.9.0"
+    "@vercel/blob": "^2.9.0",
+    "fflate": "^0.8.3",
+    "node-forge": "^1.4.4"
   }
 }

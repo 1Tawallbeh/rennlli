@@ -1,3 +1,5 @@
 sheet
 .env*
 node_modules
+scripts
+docs

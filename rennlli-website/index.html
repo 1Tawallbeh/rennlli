@@ -358,7 +358,7 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
   .feat .th *{transition:none!important;transform:none!important;animation:none!important}
 }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=202612021126">
+<link rel="stylesheet" href="assets/site.css?v=202612021257">
 </head>
 <body>
 
@@ -579,6 +579,30 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
                   <button type="button" class="b" data-vcf>حمّل جهة الاتصال (vCard)</button>
                   <a class="b" href="#classic" data-try-link="classic" style="justify-content:center">جرّب كمان البطاقة الكلاسيكية</a>
                 </div>
+                <div class="pubbox" id="pubBox">
+                  <div class="pub-h"><b>خلّي بطاقتك حقيقية</b><span class="beta">تجريبي</span></div>
+                  <p class="pub-p">بننشرها على رابطك الخاص، وبتقدر تضيفها لـ Apple Wallet. النشر بيحفظ بطاقتك على سيرفر رنلّي، وبس اللي بتختاره تحت بيظهر للناس.</p>
+                  <div class="fld"><label for="p-slug">رابطك</label><div class="slugrow" dir="ltr"><span>rennlli.com/</span><input class="inp" id="p-slug" dir="ltr" maxlength="30" autocomplete="off" spellcheck="false"></div></div>
+                  <fieldset class="vis"><legend>شو يظهر للناس على صفحتك وبالمحفظة؟</legend>
+                    <label><input type="checkbox" data-vis="photo" checked> صورتك</label>
+                    <label><input type="checkbox" data-vis="phone" checked> الهاتف</label>
+                    <label><input type="checkbox" data-vis="email" checked> الإيميل</label>
+                    <label><input type="checkbox" data-vis="linkedin" checked> لينكدإن</label>
+                    <label><input type="checkbox" data-vis="website" checked> الموقع</label>
+                  </fieldset>
+                  <div class="hp" aria-hidden="true"><label for="p-site">اترك هذا الحقل فاضي</label><input id="p-site" tabindex="-1" autocomplete="off"></div>
+                  <span class="err" id="pubErr" role="alert" hidden></span>
+                  <button type="button" class="b p" id="pubBtn">انشر بطاقتي</button>
+                </div>
+                <div class="pubbox owned" id="ownBox" hidden>
+                  <div class="pub-h"><b>بطاقتك منشورة</b><span class="beta ok">مباشر</span></div>
+                  <a class="ownurl" id="ownUrl" href="#" target="_blank" rel="noopener" dir="ltr">rennlli.com/</a>
+                  <span class="dirty" id="ownDirty" hidden>عندك تعديلات ما نشرتها بعد.</span>
+                  <button type="button" class="wbtn" data-addwallet>Add to Apple Wallet</button>
+                  <div class="aw-pending" id="awPending" hidden><b>Apple Wallet قيد التفعيل</b><span>الباس جاهز ومبني من بطاقتك، وبنفعّل الإضافة للمحفظة أول ما تنضاف شهادة آبل لرنلّي. شوف المعاينة تحت.</span><a href="#features">شوف معاينة الباس</a></div>
+                  <div class="own-acts"><button type="button" class="b p" id="updBtn">انشر التعديلات</button><button type="button" class="b" id="copyEdit">انسخ رابط التعديل</button><button type="button" class="b del" id="delBtn">احذف بطاقتي</button></div>
+                  <span class="hint">ⓘ رابط التعديل سرّي، وهو الطريقة الوحيدة لتعدّل بطاقتك من جهاز ثاني. احفظه بمكان آمن.</span>
+                </div>
               </div>
             </fieldset>
             <div class="navrow"><button type="button" class="b" id="dBack" hidden>رجوع</button><button type="submit" class="b p" id="dNext">تابع</button></div>
@@ -596,7 +620,7 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
       </div>
     </div>
   </div>
-  <div class="cap gut"><b>جرّب: أنشئ بطاقتك الرقمية</b><span>هاي نسخة تجريبية شغّالة. اكتب بياناتك وشوف البطاقة بتتغيّر قدامك، وكل الصفحة تحت بتصير باسمك: المحفظة، الصفحة العامة، وشاشة الحفظ. ما في حساب، وما بيطلع إشي من جهازك.</span></div>
+  <div class="cap gut"><b>جرّب: أنشئ بطاقتك الرقمية</b><span>هاي نسخة تجريبية شغّالة. اكتب بياناتك وشوف البطاقة بتتغيّر قدامك، وكل الصفحة تحت بتصير باسمك: المحفظة، الصفحة العامة، وشاشة الحفظ. ما في حساب، وما بيطلع إشي من جهازك إلا إذا اخترت تنشر بطاقتك.</span></div>
 
   </div>
 
@@ -680,13 +704,15 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
     <div class="panel">
       <div class="wallet">
         <div class="wcap">
-          <div class="pass apple" style="width:100%;max-width:360px;text-align:start">
-            <div class="top"><span class="brand"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg>Rennlli</span><div><div class="l">ID</div><div class="v ltr">RN-0428</div></div></div>
-            <div><div class="l">الاسم</div><div class="big" data-b="name">فلان الفلاني</div></div>
-            <div class="g2"><div><div class="l">المسمى</div><div class="v" data-b="title">مستشار تسويق</div></div><div><div class="l">الهاتف</div><div class="v ltr" style="text-align:right" data-b="phone">+962 79 000 0000</div></div></div>
-            <div class="qr"><canvas class="qrc" data-qr width="29" height="29" role="img" aria-label="رمز QR لحفظ جهة الاتصال"></canvas>صوّر لحفظ جهة الاتصال</div>
+          <span class="pv-tag">معاينة الباس · ما بينضاف للمحفظة من هون</span>
+          <div class="pass apple gen" id="applePass" style="width:100%;max-width:360px;text-align:start">
+            <div class="top"><span class="brand"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg>Rennlli</span><div class="hdr"><div class="l">ID</div><div class="v ltr" data-b="number">RN-0428</div></div></div>
+            <div class="prim"><div class="pn"><div class="l" data-b="name2">Fulan Al-Fulani</div><div class="big" data-b="name">فلان الفلاني</div></div><span class="thumb" data-thumb data-show="photo"><svg aria-hidden="true"><use href="#portrait"/></svg></span></div>
+            <div class="g2"><div data-show="title"><div class="l">المسمى</div><div class="v" data-b="title">مستشار تسويق</div></div><div data-show="company"><div class="l">الشركة</div><div class="v" data-b="company">رنلّي</div></div></div>
+            <div class="g2"><div data-show="phone"><div class="l">الهاتف</div><div class="v ltr" data-b="phone">+962 79 000 0000</div></div><div data-show="email"><div class="l">الإيميل</div><div class="v ltr" data-b="email">fulan@example.com</div></div></div>
+            <div class="qr"><canvas class="qrc" data-qr-pass width="29" height="29" role="img" aria-label="رمز QR لصفحتك على رنلّي"></canvas><span class="alt" data-b="link">rennlli.com/fulan</span></div>
           </div>
-          <button type="button" class="wbtn" data-toast="بالنسخة الكاملة، هاد الزر بيضيف بطاقتك لـ Apple Wallet فعلاً.">Add to Apple Wallet</button>
+          <button type="button" class="wbtn" data-addwallet>Add to Apple Wallet</button>
           <small>على آيفون: بتطلع من شاشة القفل بضغطتين على الزر الجانبي.</small>
         </div>
         <div class="wcap">
@@ -821,7 +847,7 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
 
 <footer class="foot gut">
   <span>© 2026 رنلّي</span>
-  <span>التطبيق قريباً. التجربة بتشتغل على جهازك وما بنحفظ بيانات البطاقة، وبنحفظ إيميلك بس إذا سجّلت اهتمامك.</span>
+  <span>التطبيق قريباً. التجربة بتشتغل على جهازك، وما بنحفظ بطاقتك إلا إذا نشرتها، ولا إيميلك إلا إذا سجّلت اهتمامك.</span>
 </footer>
 </div>
 
@@ -846,8 +872,8 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
 })();
 </script>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/qrcode.js?v=202612021126"></script>
-<script src="assets/i18n.js?v=202612021126"></script>
-<script src="assets/site.js?v=202612021126"></script>
+<script src="assets/qrcode.js?v=202612021257"></script>
+<script src="assets/i18n.js?v=202612021257"></script>
+<script src="assets/site.js?v=202612021257"></script>
 </body>
 </html>
