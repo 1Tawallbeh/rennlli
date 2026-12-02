@@ -1,11 +1,11 @@
 // POST /api/interest — registers interest in the Rennlli app (launch waitlist).
-// Each signup is stored as one private JSON file in the "rennlli-interest" Vercel Blob store,
-// keyed by a hash of the email, so signing up twice just updates the same entry.
-// Google Sheet: set SHEET_WEBHOOK_URL to the Apps Script web app URL (see sheet/rennlli-signups.gs);
-// every signup is also added to that sheet.
-// Optional confirmation email: set RESEND_API_KEY and MAIL_FROM (e.g. "Rennlli <hello@rennlli.com>").
-import { put } from '@vercel/blob';
-import { createHash } from 'node:crypto';
+// 1. Each signup is stored as one private JSON file in the "rennlli-interest" Vercel Blob store,
+//    keyed by a hash of the email, so signing up twice updates the same entry.
+// 2. Google Sheet: SHEET_WEBHOOK_URL (Apps Script web app, see sheet/rennlli-signups.gs) gets every signup.
+// 3. Email: with RESEND_API_KEY and MAIL_FROM set, the Arabic/English "you're on the list" email
+//    (api/_email.js) is sent once per address. Optional REPLY_TO. UNSUB_SECRET signs unsubscribe links.
+import { idFor, readRecord, writeRecord, toSheet, unsubUrl, SITE } from './_shared.js';
+import { welcomeEmail } from './_email.js';
 
 const EMAIL = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[^\s@<>]{2,24}$/;
 const CARDS = new Set(['digital', 'classic', 'both']);
@@ -15,34 +15,24 @@ function clean(v, max) {
   return String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 }
 
-async function toSheet(record) {
-  const url = process.env.SHEET_WEBHOOK_URL;
-  if (!url) return false;
-  const r = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(record),
-    redirect: 'follow',
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!r.ok) return false;
-  const j = await r.json().catch(() => null);
-  return !!(j && j.ok);
-}
-
-async function confirmationEmail(email, name) {
+async function sendWelcome(record, id) {
   const key = process.env.RESEND_API_KEY, from = process.env.MAIL_FROM;
-  if (!key || !from) return false;
-  const safe = name.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const hi = safe ? `أهلاً ${safe}،` : 'أهلاً،';
-  const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.8;color:#2F2629">
-    <p>${hi}</p><p>شكراً إنك جرّبت رنلّي وسجّلت اهتمامك. التطبيق قريباً، وأول ما ينزل رح نبعتلك إيميل عشان تعمل بطاقتك الحقيقية.</p>
-    <p style="color:#5E4E43">فريق رنلّي</p></div>`;
+  if (!key || !from || !process.env.UNSUB_SECRET) return false;
+  const unsub = unsubUrl(id);
+  const { subject, html, text } = welcomeEmail({ name: record.name, unsubscribeUrl: unsub, site: SITE });
+  const payload = {
+    from, to: [record.email], subject, html, text,
+    headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    tags: [{ name: 'type', value: 'interest_welcome' }],
+  };
+  if (process.env.REPLY_TO) payload.reply_to = process.env.REPLY_TO;
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [email], subject: 'سجّلنا اهتمامك برنلّي', html }),
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `welcome-${id}` },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(10000),
   });
+  if (!r.ok) console.error('interest: email rejected', r.status, (await r.text().catch(() => '')).slice(0, 300));
   return r.ok;
 }
 
@@ -72,14 +62,21 @@ export default async function handler(req, res) {
   const card = CARDS.has(body.card) ? body.card : 'both';
   const tried = Array.isArray(body.tried) ? body.tried.filter((t) => t === 'digital' || t === 'classic').slice(0, 2) : [];
 
-  const id = createHash('sha256').update(email).digest('hex').slice(0, 32);
-  const record = { email, name, card, tried, lang: body.lang === 'en' ? 'en' : 'ar', source: clean(body.source, 40) || 'landing', createdAt: new Date().toISOString() };
+  const id = idFor(email);
+  const prev = await readRecord(id);
+  const now = new Date().toISOString();
+  const record = {
+    email, name, card, tried,
+    lang: body.lang === 'en' ? 'en' : 'ar',
+    source: clean(body.source, 40) || 'landing',
+    createdAt: (prev && prev.createdAt) || now,
+    updatedAt: now,
+    status: 'subscribed', // signing up again after unsubscribing re-subscribes
+    emailedAt: (prev && prev.emailedAt) || null,
+  };
 
-  try {
-    await put(`interest/${id}.json`, JSON.stringify(record, null, 2), {
-      access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true,
-    });
-  } catch (e) {
+  try { await writeRecord(id, record); }
+  catch (e) {
     console.error('interest: store failed', e && e.message);
     return res.status(500).json({ ok: false, error: 'store' });
   }
@@ -88,7 +85,14 @@ export default async function handler(req, res) {
   try { sheet = await toSheet(record); } catch (e) { console.error('interest: sheet failed', e && e.message); }
   if (process.env.SHEET_WEBHOOK_URL && !sheet) console.error('interest: sheet did not confirm', id);
 
+  // the welcome email goes out once per address, never again on repeat signups
   let emailed = false;
-  try { emailed = await confirmationEmail(email, name); } catch (e) { console.error('interest: email failed', e && e.message); }
+  if (!record.emailedAt) {
+    try { emailed = await sendWelcome(record, id); } catch (e) { console.error('interest: email failed', e && e.message); }
+    if (emailed) {
+      record.emailedAt = new Date().toISOString();
+      try { await writeRecord(id, record); } catch (e) { console.error('interest: could not mark emailed', e && e.message); }
+    }
+  }
   return res.status(200).json({ ok: true, sheet, emailed });
 }

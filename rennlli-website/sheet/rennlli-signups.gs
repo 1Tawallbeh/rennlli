@@ -9,10 +9,15 @@
  *     Deploy, approve the permissions, and copy the Web app URL (ends in /exec).
  *  4. Give that URL to whoever manages the site; it goes into Vercel as SHEET_WEBHOOK_URL.
  *
- * The site sends one JSON object per signup. The same email signing up again updates its row.
+ * The site sends one JSON object per signup. The same email signing up again updates its row,
+ * and an unsubscribe updates the Status column of that row.
+ *
+ * Updating this script later: Deploy -> Manage deployments -> edit (pencil) -> Version: New version -> Deploy.
+ * That keeps the same Web app URL.
  */
 var SHEET_NAME = 'Signups';
-var HEADERS = ['التاريخ · Date', 'الاسم · Name', 'الإيميل · Email', 'البطاقة · Card', 'جرّب · Tried', 'اللغة · Language', 'المصدر · Source'];
+var HEADERS = ['التاريخ · Date', 'الاسم · Name', 'الإيميل · Email', 'البطاقة · Card', 'جرّب · Tried', 'اللغة · Language', 'المصدر · Source', 'الحالة · Status'];
+var STATUS = { subscribed: 'مشترك · Subscribed', unsubscribed: 'ألغى الاشتراك · Unsubscribed' };
 var CARD = { digital: 'الرقمية · Digital', classic: 'الكلاسيكية · Classic', both: 'الاثنتين · Both' };
 
 function doPost(e) {
@@ -24,6 +29,7 @@ function doPost(e) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json_({ ok: false, error: 'email' });
 
     var sh = sheet_();
+    if (sh.getRange(1, 8).getValue() === '') sh.getRange(1, 8).setValue(HEADERS[7]).setFontWeight('bold'); // sheets made before the Status column
     var row = [
       d.createdAt ? new Date(d.createdAt) : new Date(),
       safe_(d.name),
@@ -31,7 +37,8 @@ function doPost(e) {
       CARD[d.card] || CARD.both,
       (d.tried || []).map(function (t) { return t === 'digital' ? 'الرقمية' : t === 'classic' ? 'الكلاسيكية' : ''; }).filter(String).join('، '),
       d.lang === 'en' ? 'English' : 'العربية',
-      safe_(d.source)
+      safe_(d.source),
+      STATUS[d.status] || STATUS.subscribed
     ];
 
     var last = sh.getLastRow();
