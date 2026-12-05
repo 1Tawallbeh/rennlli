@@ -71,10 +71,13 @@
     var g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,N,N); g.fillStyle='#2F2629';
     for(var r=0;r<n;r++) for(var c=0;c<n;c++) if(q.isDark(r,c)) g.fillRect(c+margin,r+margin,1,1);
   }
+  // What the card's QR holds. Once the card is published it opens the public page, whose "Save contact"
+  // gives a contact with the owner's photo (a QR code itself can't hold an image). Until then: the contact itself.
+  function qrText(){ return PUB?PUB.url:vcard(); }
   function drawQRs(){
-    if(!hasQR) return; var q=qrMatrix(vcard()); all('canvas[data-qr]').forEach(function(cv){ paintQR(cv,q,1); });
-    // the Wallet pass QR opens the public page once the card is published (until then: the contact itself)
-    var qp=PUB?qrMatrix(PUB.url):q; all('canvas[data-qr-pass]').forEach(function(cv){ paintQR(cv,qp,1); });
+    if(!hasQR) return; var q=qrMatrix(qrText());
+    all('canvas[data-qr]').forEach(function(cv){ paintQR(cv,q,1); });
+    all('canvas[data-qr-pass]').forEach(function(cv){ paintQR(cv,q,1); });
   }
   var qt; function queueQR(){ clearTimeout(qt); qt=setTimeout(drawQRs,200); }
 
@@ -269,7 +272,7 @@
     if(!D.qr){ g.globalAlpha=.75; g.font='400 '+ts+'px '+FONT; if('letterSpacing' in g) g.letterSpacing=(.42*ts)+'px';
       g.fillText('BUSINESS CARDS. CONNECT PEOPLE.',cx+(('letterSpacing' in g)?.21*ts:0),y+mh+gap+ws*.9+gap); g.globalAlpha=1; if('letterSpacing' in g) g.letterSpacing='0px'; }
     if(D.qr && hasQR){
-      var q=qrMatrix(vcard()), qc=document.createElement('canvas'); paintQR(qc,q,0);
+      var q=qrMatrix(qrText()), qc=document.createElement('canvas'); paintQR(qc,q,0);
       var qs=22*U, pad=2*U, cap=2.4*U, bw=qs+pad*2, bh=qs+pad*2+cap+U*1.6, qx=.08*W+(W*.84)/4-bw/2, qy=(H-bh)/2;
       g.fillStyle='#fff'; rr(g,qx,qy,bw,bh,2.4*U);
       g.imageSmoothingEnabled=false; g.drawImage(qc,qx+pad,qy+pad,qs,qs); g.imageSmoothingEnabled=true;
@@ -519,7 +522,6 @@
         if(!isApple) toast(T('افتح هالصفحة على آيفون أو ماك (Safari) عشان تضيفها للمحفظة.','Open this page on an iPhone or Mac (Safari) to add it to Wallet.'));
         location.href=j.url; // Safari shows Apple's "Add to Wallet" sheet
       } else if(j.status==='setup_pending'){
-        $('awPending').hidden=false;
         toast(T('Apple Wallet قيد التفعيل لرنلّي. الباس جاهز، بس لسا ما بينضاف.','Apple Wallet is being set up for Rennlli. Your pass is ready but can’t be added yet.'));
       } else if(j._status===401){ forgetOwner(); toast(errText('owner')); }
       else toast(errText(j.error));
@@ -529,7 +531,7 @@
   all('[data-addwallet]').forEach(function(b){ b.addEventListener('click',function(){ addToWallet(b); }); });
 
   // start: wallet status, an edit link in the address, or a card this device already owns
-  fetch('/api/cards?action=status').then(function(r){ return r.json(); }).then(function(j){ WALLET_READY=!!(j&&j.wallet); $('awPending').hidden=WALLET_READY; }).catch(function(){});
+  fetch('/api/cards?action=status').then(function(r){ return r.json(); }).then(function(j){ WALLET_READY=!!(j&&j.wallet); }).catch(function(){});
   (function(){
     var m=location.hash.match(/^#edit=([a-f0-9]{32}\.[a-f0-9]{48})$/);
     if(m){ store('rn-owner',m[1]); try{ history.replaceState(null,'',location.pathname+location.search+'#try'); }catch(e){} }

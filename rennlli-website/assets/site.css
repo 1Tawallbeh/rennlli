@@ -302,9 +302,6 @@ html[dir="ltr"] .hero-viz .pc.hv-pc{transform:rotate(-3deg)}
 .own-acts .b{flex:1 1 auto}
 .b.del{color:#9B3A30}
 .pubbox .wbtn{justify-self:start}
-.aw-pending{display:grid;gap:3px;font-size:12.5px;line-height:1.6;background:#F4EEE6;border-radius:10px;padding:10px 12px;color:var(--ink-2)}
-.aw-pending b{color:var(--ink);font-size:13px}
-.aw-pending a{color:var(--ink);font-weight:600;font-size:12.5px}
 .pv-tag{font-size:12px;color:var(--clay-text);background:var(--white);border:1px solid var(--appline);border-radius:20px;padding:1px 10px}
 
 /* the Apple pass preview mirrors the generic pass: header, name + photo, two rows of fields, QR */

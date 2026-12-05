@@ -8,7 +8,7 @@ const urlOf = (v) => (/^https?:\/\//i.test(v) ? v : `https://${v}`);
 const liUrl = (v) => urlOf(/linkedin\.com/i.test(v) ? v : `linkedin.com/${String(v).replace(/^\/+/, '')}`);
 const AR = /[\u0600-\u06FF]/;
 
-function vcard(p, photoB64) {
+function vcard(p, photoB64, photoType = 'JPEG') {
   const L = ['BEGIN:VCARD', 'VERSION:3.0', `N:${ve(p.name)};;;;`, `FN:${ve(p.name)}`];
   if (p.company) L.push(`ORG:${ve(p.company)}`);
   if (p.title) L.push(`TITLE:${ve(p.title)}`);
@@ -17,7 +17,7 @@ function vcard(p, photoB64) {
   if (p.contacts.website) L.push(`URL:${urlOf(p.contacts.website)}`);
   if (p.contacts.linkedin) L.push(`URL;TYPE=LinkedIn:${liUrl(p.contacts.linkedin)}`);
   L.push(`URL;TYPE=Rennlli:${p.url}`);
-  if (photoB64) { const line = `PHOTO;ENCODING=b;TYPE=JPEG:${photoB64}`; let out = line.slice(0, 75); for (let i = 75; i < line.length; i += 74) out += `\r\n ${line.slice(i, i + 74)}`; L.push(out); }
+  if (photoB64) { const line = `PHOTO;ENCODING=b;TYPE=${photoType}:${photoB64}`; let out = line.slice(0, 75); for (let i = 75; i < line.length; i += 74) out += `\r\n ${line.slice(i, i + 74)}`; L.push(out); }
   L.push('END:VCARD');
   return L.join('\r\n');
 }
@@ -117,12 +117,20 @@ export default async function handler(req, res) {
     return res.status(200).send(buf);
   }
   if (format === 'vcf') {
-    let b64 = '';
-    const jpg = p.photo ? await readBin(`photos/${card.id}/profile.jpg`) : null;
-    if (jpg && jpg.length < 160 * 1024) b64 = jpg.toString('base64');
+    // the contact carries the owner's photo: the web JPEG if it is small enough, else the square Wallet thumbnail
+    let b64 = '', type = 'JPEG';
+    if (p.photo) {
+      const jpg = await readBin(`photos/${card.id}/profile.jpg`);
+      if (jpg && jpg.length < 160 * 1024) b64 = jpg.toString('base64');
+      else {
+        const png = (await readBin(`photos/${card.id}/thumb@3x.png`)) || (await readBin(`photos/${card.id}/thumb@2x.png`));
+        if (png) { b64 = png.toString('base64'); type = 'PNG'; }
+      }
+    }
     res.setHeader('Content-Type', 'text/vcard; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="${slug}.vcf"`);
-    return res.status(200).send(vcard(p, b64));
+    // inline: iPhone Safari opens it straight in the contact sheet (with the photo) instead of a download prompt
+    res.setHeader('Content-Disposition', `inline; filename="${slug}.vcf"`);
+    return res.status(200).send(vcard(p, b64, type));
   }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   return res.status(200).send(page(p, slug));
