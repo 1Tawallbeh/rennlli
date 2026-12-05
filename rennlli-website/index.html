@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>رنلّي · بطاقة أعمال رقمية بمحفظتك</title>
-<meta name="description" content="رنلّي بطاقة أعمال رقمية بالعربي والإنجليزي. اعملها بدقيقة، ضيفها لـ Apple Wallet أو Google Wallet، وأي حد بيصوّر الرمز بيحفظ رقمك فوراً.">
+<meta name="description" content="1000 كرت؟ كرت واحد بكفّي. بطاقتك الرقمية جاهزة بكل وقت. صمّمها، ضيفها على Apple Wallet أو Google Wallet، وشاركها مع أي شخص بكبسة.">
 <meta name="theme-color" content="#141112">
 <meta property="og:type" content="website">
 <meta property="og:title" content="رنلّي · بطاقتك بتعيش بمحفظتك">
@@ -358,7 +358,7 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
   .feat .th *{transition:none!important;transform:none!important;animation:none!important}
 }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=202612021257">
+<link rel="stylesheet" href="assets/site.css?v=202612051200">
 </head>
 <body>
 
@@ -421,7 +421,7 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
       <a href="#teams">للشركات</a>
     </nav>
     <div class="nav-end">
-      <button type="button" class="lang-btn" id="langBtn" data-noi18n>English</button>
+      <div class="lang-sw" id="langSw" role="group" aria-label="اللغة" data-noi18n><button type="button" data-lang="ar" lang="ar" aria-pressed="true">AR</button><button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button></div>
       <a class="cta" href="#interest">سجّل اهتمامك <span class="arr">↖</span></a>
     </div>
   </div>
@@ -430,19 +430,29 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
 <main id="top">
   <section class="hero gut">
     <div class="hero-text">
-    <span class="soon-pill"><i></i>التطبيق قريباً · جرّب النسخة التجريبية هلأ</span>
-    <h1>بطاقتك بتعيش بمحفظتك</h1>
-    <p>رنلّي بطاقة أعمال رقمية بالعربي والإنجليزي. بتعملها بدقيقة، بتضيفها لـ Apple Wallet أو Google Wallet، وأي حد بيصوّر الرمز بيحفظ رقمك بجواله فوراً. وبعد كل تعارف، رنلّي بيذكّرك تتابع مع الشخص قبل ما يضيع.</p>
+    <div class="hero-top">
+      <span class="hero-brand"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg><span data-en="Rennlli">Rennlli | رنلّي</span></span>
+      <span class="soon-pill"><i></i>التطبيق قريباً · جرّب النسخة التجريبية هلأ</span>
+    </div>
+    <h1 class="hero-h"><span class="h-many"><span class="h-num" data-en="1,000">1000</span> كرت؟</span> <span class="h-one">كرت واحد بكفّي.</span></h1>
+    <p>بطاقتك الرقمية جاهزة بكل وقت. صمّمها، ضيفها على Apple Wallet أو Google Wallet، وشاركها مع أي شخص بكبسة. بدون طباعة، بدون حمل كروت، وبدون ما يضيع أي تعارف.</p>
     <div class="btns">
       <a class="cta" href="#start">جرّب البطاقة الرقمية <span class="arr">↖</span></a>
       <a class="ghost" href="#classic">جرّب البطاقة الكلاسيكية</a>
       <a class="ghost" href="#interest">سجّل اهتمامك</a>
     </div>
     <div class="meta"><span>آيفون وأندرويد</span><span>بدون تطبيق</span><span>عربي وإنجليزي</span></div>
+    <p class="hero-tag">رنلّي — علاقاتك المهنية، بمكان واحد.</p>
     </div>
-    <div class="hero-logo">
-      <img class="lg-ar" src="assets/logo-ar-reversed.svg" width="774" height="1158" alt="رنلّي">
-      <img class="lg-en" src="assets/logo-en-reversed.svg" width="774" height="850" alt="Rennlli">
+    <!-- printed cards (the classic design, stacked) give way to one digital card; both show the visitor's demo details -->
+    <div class="hero-viz" aria-hidden="true">
+      <div class="hv-stack">
+        <span class="cf hv-c hv-c3"><svg class="mk" viewBox="0 0 773.5 613.5"><use href="#mark"/></svg></span>
+        <span class="cf hv-c hv-c2"><svg class="mk" viewBox="0 0 773.5 613.5"><use href="#mark"/></svg></span>
+        <span class="cf hv-c hv-c1"><svg class="mk" viewBox="0 0 773.5 613.5"><use href="#mark"/></svg><span class="rule"></span><span class="ad"><b data-b="company">رنلّي</b><span class="w" data-b="website">rennlli.com</span></span></span>
+        <span class="hv-count ltr">×1000</span>
+      </div>
+      <div class="pc hv-pc" data-pc></div>
     </div>
   </section>
 
@@ -872,8 +882,8 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
 })();
 </script>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/qrcode.js?v=202612021257"></script>
-<script src="assets/i18n.js?v=202612021257"></script>
-<script src="assets/site.js?v=202612021257"></script>
+<script src="assets/qrcode.js?v=202612051200"></script>
+<script src="assets/i18n.js?v=202612051200"></script>
+<script src="assets/site.js?v=202612051200"></script>
 </body>
 </html>

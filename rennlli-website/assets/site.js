@@ -582,13 +582,13 @@
     var page=$('page'), w=document.createTreeWalker(page,NodeFilter.SHOW_TEXT,null), n;
     while((n=w.nextNode())){
       if(!AR.test(n.nodeValue)&&n.nodeValue.indexOf('↖')<0) continue;
-      if(n.parentNode.closest('script,style,svg,template,[data-b],[data-noi18n]')) continue;
+      if(n.parentNode.closest('script,style,svg,template,[data-b],[data-en],[data-noi18n]')) continue;
       nodes.push({n:n,ar:n.nodeValue,key:n.nodeValue.replace(/\s+/g,' ').trim()});
     }
     all('*',page).forEach(function(el){ ATTR.forEach(function(a){ var v=el.getAttribute(a); if(v&&AR.test(v)) attrs.push({el:el,a:a,ar:v}); }); });
   })();
   var META={title:[document.title,'Rennlli · Your business card, in your wallet'],
-            desc:[(document.querySelector('meta[name=description]')||{}).content,'Rennlli is a digital business card in Arabic and English. Make it in a minute, add it to Apple Wallet or Google Wallet, and anyone who scans the code saves your number instantly.']};
+            desc:[(document.querySelector('meta[name=description]')||{}).content,'1,000 business cards? One is all you need. Your digital business card is always ready. Create it, add it to Apple Wallet or Google Wallet, and share it with anyone in a tap.']};
   function setLang(l,first){
     lang=l; var en=l==='en', html=document.documentElement, page=$('page');
     html.lang=l; html.dir=en?'ltr':'rtl'; page.lang=l; page.dir=en?'ltr':'rtl';
@@ -600,7 +600,9 @@
     attrs.forEach(function(x){ x.el.setAttribute(x.a, en&&EN[x.ar]!=null?EN[x.ar]:x.ar); });
     document.title=META.title[en?1:0];
     var md=document.querySelector('meta[name=description]'); if(md) md.content=META.desc[en?1:0];
-    $('langBtn').textContent=en?'العربية':'English'; $('langBtn').setAttribute('lang',en?'ar':'en');
+    // elements whose English isn't keyed by Arabic text (numbers, mixed brand lines) carry it in data-en
+    all('[data-en]',page).forEach(function(el){ if(el.dataset.ar==null) el.dataset.ar=el.textContent; el.textContent=en?el.dataset.en:el.dataset.ar; });
+    all('#langSw [data-lang]').forEach(function(b){ b.setAttribute('aria-pressed',String(b.dataset.lang===l)); });
     // swap the sample details if the visitor hasn't changed them
     Object.keys(DEF).forEach(function(k){
       var mine=DEF[k][en?1:0], other=DEF[k][en?0:1];
@@ -612,7 +614,7 @@
     try{ localStorage.setItem('rn-lang',l); }catch(e){}
     render();
   }
-  $('langBtn').addEventListener('click',function(){ setLang(lang==='en'?'ar':'en'); });
+  all('#langSw [data-lang]').forEach(function(b){ b.addEventListener('click',function(){ if(b.dataset.lang!==lang) setLang(b.dataset.lang); }); });
 
   setLang(lang,true); drawQRs();
 })();
