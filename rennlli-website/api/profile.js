@@ -38,55 +38,147 @@ function page(p, slug) {
   if (p.contacts.email) rows.push(['email', T('إيميل', 'Email'), p.contacts.email, `mailto:${p.contacts.email}`]);
   if (p.contacts.website) rows.push(['website', T('الموقع', 'Website'), p.contacts.website.replace(/^https?:\/\//, ''), urlOf(p.contacts.website)]);
   if (p.contacts.linkedin) rows.push(['linkedin', 'LinkedIn', p.contacts.linkedin.replace(/^https?:\/\/(www\.)?/, ''), liUrl(p.contacts.linkedin)]);
-  const role = [p.title, p.company].filter(Boolean).map(esc).join(' · ');
-  const nameDir = AR.test(p.name) ? 'rtl' : 'ltr';
+  const cardDir = AR.test(p.name) ? 'rtl' : 'ltr';
+  const first = esc(String(p.name || '').trim().split(/\s+/)[0]);
   const photo = p.photo ? `${SITE}/api/profile?slug=${slug}&format=photo&v=${encodeURIComponent(p.updatedAt)}` : '';
+  // the card shows phone and email like the digital card in the Rennlli app
+  const ct = rows.filter((r) => r[0] === 'phone' || r[0] === 'email')
+    .map(([k, , v]) => `<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg><span>${esc(v)}</span></div>`).join('');
+  const field = (name, label, type, extra = '') => `<label class="f"><span>${label}</span><input name="${name}" type="${type}" ${extra}></label>`;
   return `<!doctype html>
 <html lang="${p.lang}" dir="${dir}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(p.name)} · Rennlli</title>
 <meta name="description" content="${esc([p.title, p.company].filter(Boolean).join(' · ') || 'Rennlli')}">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#141112">
 <meta property="og:title" content="${esc(p.name)} · Rennlli"><meta property="og:url" content="${p.url}">
 ${photo ? `<meta property="og:image" content="${photo}">` : `<meta property="og:image" content="${SITE}/assets/og.png">`}
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--page:#141112;--line:#2C2527;--fg:#F7F2EB;--mute:#8D8079;--ink:#2F2629;--paper:#F7F2EB;--card:#E4D3C1;--pnl:${pnl};--txt:${txt};--sub:${sub};--font:'Baloo Bhaijaan 2','Segoe UI',Tahoma,sans-serif}
-*{box-sizing:border-box}html{color-scheme:dark}
-body{margin:0;background:var(--page);color:var(--fg);font-family:var(--font);line-height:1.6;min-height:100vh;display:grid;justify-items:center;padding:max(20px,env(safe-area-inset-top)) 16px 32px}
-main{width:100%;max-width:420px;display:grid;gap:14px}
-.card{background:var(--card);border-radius:22px;overflow:hidden;position:relative;box-shadow:0 30px 50px -30px rgba(0,0,0,.7)}
-.ph{aspect-ratio:4/3.4;background:#E6D5C2 center/cover no-repeat;display:grid;place-items:center}
-.ph img{width:34%;height:auto;opacity:.9}
-.pn{background:var(--pnl);color:var(--txt);padding:20px 22px 18px}
-.nm{font-size:30px;font-weight:800;line-height:1.1;margin:0}
-.n2{font-size:15px;color:var(--sub);margin-top:2px}
-.rl{font-size:15px;color:var(--sub);margin-top:8px}
-.ft{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--sub) 35%,transparent);font-size:12px;color:var(--sub)}
-.ft b{color:var(--txt)}
-.save{display:flex;justify-content:center;align-items:center;gap:8px;background:var(--fg);color:var(--ink);border-radius:12px;padding:14px;font-weight:700;font-size:16px;text-decoration:none}
+:root{--page:#141112;--page-2:#1C1819;--line:#2C2527;--fg:#F7F2EB;--fg-2:#CFC6BC;--mute:#8D8079;--ink:#2F2629;--paper:#F7F2EB;--card:#E4D3C1;--sand:#CAB39E;--spark:#EE7828;--font:'Baloo Bhaijaan 2','Segoe UI',Tahoma,sans-serif}
+*{box-sizing:border-box}html{color-scheme:dark}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--fg);font-family:var(--font);line-height:1.6;min-height:100vh;display:grid;justify-items:center;padding:max(24px,env(safe-area-inset-top)) 16px 36px}
+main{width:100%;max-width:400px;display:grid;gap:14px}
+/* the digital card: same build as the photo card on rennlli.com */
+.pc{--pnl:${pnl};--txt:${txt};--sub:${sub};width:min(340px,100%);justify-self:center;aspect-ratio:54/86;border-radius:22px;position:relative;overflow:hidden;background:var(--card);
+  box-shadow:0 1px 0 rgba(47,38,41,.08),0 34px 50px -26px rgba(0,0,0,.75);color:var(--txt);direction:rtl;container-type:inline-size;text-align:start;line-height:1.45;margin-bottom:6px}
+.pc .photo{position:absolute;inset:0 0 34% 0;background:#E6D5C2 center/cover no-repeat;display:grid;place-items:center}
+.pc .photo img{width:44%;height:auto;opacity:.9;margin-bottom:12%}
+.pc .chipm{position:absolute;top:5%;right:6%;width:13%;aspect-ratio:1;border-radius:28%;background:rgba(247,242,235,.88);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;z-index:2}
+.pc .chipm img{width:74%;height:auto}
+.pc .lip{position:absolute;right:0;bottom:0;width:66%;height:44%;background:var(--pnl);border-top-left-radius:22px;z-index:3}
+.pc .lip::before{content:"";position:absolute;left:-22px;bottom:77.27%;width:22px;height:22px;background:radial-gradient(circle at 0 0,transparent 21.5px,var(--pnl) 22px)}
+.pc .pnl{position:absolute;inset:auto 0 0 0;height:34%;background:var(--pnl);z-index:3}
+.pc .body{position:absolute;inset:auto 0 0 0;height:44%;z-index:5;padding:7% 7% 6%;display:flex;flex-direction:column;gap:1.5%}
+.pc .nm{font-weight:800;font-size:clamp(15px,9.2cqi,30px);line-height:1.02;width:62%;min-height:2.04em;overflow-wrap:anywhere;margin:0}
+.pc .rl{font-size:clamp(9px,4.4cqi,14px);color:var(--sub);font-weight:500;margin-top:3%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .rl b{color:var(--txt);font-weight:700}
+.pc .ct{margin-top:auto;display:grid;gap:3px;font-size:clamp(8px,3.9cqi,12.5px)}
+.pc .ct div{display:flex;align-items:center;gap:6px;min-width:0}
+.pc .ct svg{width:1.15em;height:1.15em;fill:none;stroke:var(--sub);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pc .ct span{direction:ltr;unicode-bidi:isolate;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .ft{display:flex;justify-content:space-between;align-items:center;border-top:1px solid color-mix(in srgb,var(--sub) 35%,transparent);padding-top:3.5%;margin-top:3.5%;font-size:clamp(7px,3.4cqi,11px);color:var(--sub)}
+.pc .ft b{color:var(--txt);font-weight:700;font-size:1.12em}
+.pc[dir="ltr"]{direction:ltr}
+.pc[dir="ltr"] .lip{right:auto;left:0;border-top-left-radius:0;border-top-right-radius:22px}
+.pc[dir="ltr"] .lip::before{left:auto;right:-22px;background:radial-gradient(circle at 100% 0,transparent 21.5px,var(--pnl) 22px)}
+.pc[dir="ltr"] .chipm{right:auto;left:6%}
+.n2{text-align:center;color:var(--mute);font-size:14px;margin-top:-6px}
+.save,.btn{display:flex;justify-content:center;align-items:center;gap:8px;background:var(--fg);color:var(--ink);border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:16px;text-decoration:none;cursor:pointer;width:100%}
+.btn.ghost{background:none;color:var(--fg);border:1px solid var(--line)}
 .rows{display:grid;gap:8px}
-.row{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--fg);text-decoration:none;background:#1C1819}
+.row{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--fg);text-decoration:none;background:var(--page-2)}
 .row svg{width:20px;height:20px;fill:none;stroke:var(--card);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .row span{flex:1}.row em{font-style:normal;color:var(--mute);font-size:13px;direction:ltr;unicode-bidi:isolate;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+/* exchange: the visitor sends their details back */
+.xc{margin-top:10px;border:1px solid var(--line);border-radius:16px;background:var(--page-2);padding:18px 16px;display:grid;gap:12px}
+.xc h2{margin:0;font-size:19px;line-height:1.3}
+.xc p{margin:0;color:var(--fg-2);font-size:14px}
+.xc form{display:grid;gap:10px}
+.f{display:grid;gap:4px;font-size:13px;color:var(--fg-2)}
+.f input,.f textarea{font:inherit;font-size:16px;color:var(--fg);background:var(--page);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.f input:focus,.f textarea:focus{outline:2px solid var(--sand);outline-offset:0;border-color:transparent}
+.f input[type=tel],.f input[type=email]{direction:ltr;text-align:start}
+html[dir=rtl] .f input[type=tel],html[dir=rtl] .f input[type=email]{text-align:right}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hp{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none}
+.err{color:#F2A68A;font-size:13px;min-height:1em;margin:0}
+.done{display:grid;gap:6px;text-align:center;padding:8px 0}
+.done b{font-size:18px}
+.done i{width:10px;height:10px;border-radius:50%;background:var(--spark);justify-self:center;box-shadow:0 0 0 4px rgba(238,120,40,.2)}
+.btn[disabled]{opacity:.6;cursor:default}
 footer{margin-top:22px;text-align:center;color:var(--mute);font-size:13px}
 footer a{color:var(--card)}
+@media (max-width:360px){.two{grid-template-columns:1fr}}
 </style></head>
 <body><main>
-  <article class="card">
-    <div class="ph"${photo ? ` style="background-image:url('${photo}')"` : ''}>${photo ? '' : '<img src="/assets/rennlli-mark-color.svg" alt="" width="140">'}</div>
-    <div class="pn">
-      <h1 class="nm" dir="${nameDir}">${esc(p.name)}</h1>
-      ${p.name2 ? `<div class="n2" dir="auto">${esc(p.name2)}</div>` : ''}
-      ${role ? `<div class="rl">${role}</div>` : ''}
+  <article class="pc" dir="${cardDir}" aria-label="${esc(p.name)}">
+    <div class="photo"${photo ? ` style="background-image:url('${photo}')"` : ''}>${photo ? '' : '<img src="/assets/rennlli-mark-color.svg" alt="" width="140">'}</div>
+    ${photo ? '<div class="chipm"><img src="/assets/rennlli-mark-black.svg" alt=""></div>' : ''}
+    <div class="pnl"></div><div class="lip"></div>
+    <div class="body">
+      <h1 class="nm">${esc(p.name)}</h1>
+      ${p.title || p.company ? `<div class="rl">${esc(p.title)}${p.title && p.company ? ' · ' : ''}${p.company ? `<b>${esc(p.company)}</b>` : ''}</div>` : ''}
+      <div class="ct">${ct}</div>
       <div class="ft"><b>${esc(p.company || 'Rennlli')}</b><span dir="ltr">${esc(p.number)}</span></div>
     </div>
   </article>
+  ${p.name2 ? `<div class="n2" dir="auto">${esc(p.name2)}</div>` : ''}
   <a class="save" href="/${slug}.vcf">${T('احفظ جهة الاتصال', 'Save contact')}</a>
   ${rows.length ? `<div class="rows">${rows.map(([k, l, v, h]) => `<a class="row" href="${esc(h)}"${k === 'website' || k === 'linkedin' ? ' target="_blank" rel="noopener"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg><span>${l}</span><em>${esc(v)}</em></a>`).join('')}</div>` : ''}
-  <footer>${T('بطاقة أعمال على', 'A business card on')} <a href="${SITE}">rennlli.com</a> · ${T('اعمل بطاقتك', 'Make yours')}</footer>
-</main></body></html>`;
+
+  <section class="xc" id="exchange" aria-labelledby="xh">
+    <div id="xIntro">
+      <h2 id="xh">${T(`بادل ${first} معلوماتك`, `Share your details with ${first}`)}</h2>
+      <p>${T('اكتب معلوماتك وبتوصله فوراً، عشان يحفظ رقمك ويتابع معك.', 'Add your details and they reach them right away, so they can save your number and follow up.')}</p>
+    </div>
+    <form id="xForm" novalidate>
+      ${field('name', T('اسمك', 'Your name'), 'text', 'required autocomplete="name" maxlength="60"')}
+      <div class="two">
+        ${field('phone', T('رقمك', 'Phone'), 'tel', 'autocomplete="tel" maxlength="24" inputmode="tel"')}
+        ${field('email', T('إيميلك', 'Email'), 'email', 'autocomplete="email" maxlength="254"')}
+      </div>
+      <div class="two">
+        ${field('title', T('المسمى', 'Job title'), 'text', 'autocomplete="organization-title" maxlength="60"')}
+        ${field('company', T('الشركة', 'Company'), 'text', 'autocomplete="organization" maxlength="60"')}
+      </div>
+      <label class="f"><span>${T('ملاحظة (اختياري)', 'Note (optional)')}</span><textarea name="note" rows="2" maxlength="280" placeholder="${T('تعرّفنا بمعرض التقنية…', 'We met at the tech expo…')}"></textarea></label>
+      <div class="hp" aria-hidden="true"><input name="company_site" tabindex="-1" autocomplete="off"></div>
+      <p class="err" id="xErr" role="alert"></p>
+      <button class="btn" type="submit" id="xBtn">${T('ابعت معلوماتي', 'Send my details')}</button>
+    </form>
+    <div class="done" id="xDone" hidden role="status"><i></i><b>${T(`وصلت معلوماتك لـ ${first}`, `${first} has your details`)}</b><p>${T('لا تنسى تحفظ جهة اتصاله فوق.', 'Don’t forget to save their contact above.')}</p></div>
+  </section>
+
+  <footer>${T('بطاقة أعمال على', 'A business card on')} <a href="${SITE}">rennlli.com</a> · <a href="${SITE}/#try">${T('اعمل بطاقتك', 'Make yours')}</a></footer>
+</main>
+<script>
+(function(){
+  var f=document.getElementById('xForm'), btn=document.getElementById('xBtn'), err=document.getElementById('xErr');
+  var MSG=${JSON.stringify({
+    name: T('اكتب اسمك.', 'Please add your name.'), contact: T('اكتب رقمك أو إيميلك عشان يقدر يتواصل معك.', 'Add your phone or email so they can reach you.'),
+    phone: T('الرقم مش واضح، جرّب كمان مرة.', 'That phone number doesn’t look right.'), email: T('الإيميل مش واضح، جرّب كمان مرة.', 'That email doesn’t look right.'),
+    other: T('ما زبط الإرسال. جرّب كمان شوي.', 'That didn’t send. Please try again shortly.'), sending: T('عم نبعت…', 'Sending…'),
+  })}, label=btn.textContent;
+  f.addEventListener('submit',function(e){
+    e.preventDefault(); err.textContent='';
+    var d={slug:${JSON.stringify(slug)}}; new FormData(f).forEach(function(v,k){ d[k]=String(v).trim(); });
+    if(d.name.length<2){ err.textContent=MSG.name; f.elements.name.focus(); return; }
+    if(!d.phone&&!d.email){ err.textContent=MSG.contact; f.elements.phone.focus(); return; }
+    btn.disabled=true; btn.textContent=MSG.sending;
+    fetch('/api/cards?action=exchange',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }); })
+      .then(function(j){
+        if(j.ok){ f.hidden=true; document.getElementById('xIntro').hidden=true; document.getElementById('xDone').hidden=false; return; }
+        err.textContent=MSG[j.error]||MSG.other;
+      })
+      .catch(function(){ err.textContent=MSG.other; })
+      .then(function(){ btn.disabled=false; btn.textContent=label; });
+  });
+})();
+</script>
+</body></html>`;
 }
 
 function notFound() {

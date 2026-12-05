@@ -442,7 +442,32 @@
     PUB=card?{id:card.id,slug:card.slug,url:card.url}:null;
     $('pubBox').hidden=!!PUB; $('ownBox').hidden=!PUB;
     if(PUB){ var u=$('ownUrl'); u.href=PUB.url; u.textContent=PUB.url.replace(/^https:\/\//,''); $('p-slug').value=PUB.slug; }
-    synced=PUB?snapshot():''; markDirty(); render(); drawQRs();
+    synced=PUB?snapshot():''; markDirty(); render(); drawQRs(); loadExchanges();
+  }
+  // people who shared their details back from the owner's public page
+  function xVcf(x){
+    var L=['BEGIN:VCARD','VERSION:3.0','N:'+ve(x.name)+';;;;','FN:'+ve(x.name)];
+    if(x.company) L.push('ORG:'+ve(x.company)); if(x.title) L.push('TITLE:'+ve(x.title));
+    if(x.phone) L.push('TEL;TYPE=CELL:'+x.phone.replace(/[^\d+]/g,'')); if(x.email) L.push('EMAIL;TYPE=INTERNET:'+x.email);
+    if(x.note) L.push('NOTE:'+ve(x.note)); L.push('END:VCARD'); return L.join('\r\n');
+  }
+  function loadExchanges(){
+    var box=$('xList'), list=$('xItems'); if(!box) return;
+    if(!PUB||!OWN_KEY){ box.hidden=true; list.textContent=''; return; }
+    api('GET','exchanges').then(function(j){
+      var items=(j&&j.ok&&j.items)||[]; list.textContent=''; box.hidden=!items.length;
+      items.forEach(function(x){
+        var row=document.createElement('div'); row.className='xi';
+        var t=document.createElement('div'); t.className='t';
+        var b=document.createElement('b'); b.textContent=x.name; t.appendChild(b);
+        var role=[x.title,x.company].filter(Boolean).join(' · '); if(role){ var r=document.createElement('span'); r.textContent=role; t.appendChild(r); }
+        var c=document.createElement('span'); c.className='ltr'; c.textContent=[x.phone,x.email].filter(Boolean).join(' · '); t.appendChild(c);
+        if(x.note){ var n=document.createElement('span'); n.textContent=x.note; n.title=x.note; t.appendChild(n); }
+        var s=document.createElement('button'); s.type='button'; s.className='b s'; s.textContent=T('احفظ','Save');
+        s.addEventListener('click',function(){ downloadBlob(new Blob([xVcf(x)],{type:'text/vcard;charset=utf-8'}),(x.name.replace(/[^\w\u0600-\u06FF-]+/g,'-')||'contact')+'.vcf'); });
+        row.appendChild(t); row.appendChild(s); list.appendChild(row);
+      });
+    }).catch(function(){});
   }
   function markDirty(){ var d=!!PUB && snapshot()!==synced; $('ownDirty').hidden=!d; $('updBtn').disabled=!d; }
   document.addEventListener('input',function(e){ if(PUB && e.target.closest('#dForm,#cForm')) markDirty(); });

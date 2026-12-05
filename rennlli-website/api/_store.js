@@ -139,6 +139,17 @@ export function applyInput(card, b) {
   return null;
 }
 
+// a visitor sharing their details back with a card owner (from the owner's public page)
+export function exchangeInput(b) {
+  const name = clip(b.name, 60), phone = clip(b.phone, 24), email = clip(b.email, 254).toLowerCase();
+  const title = clip(b.title, 60), company = clip(b.company, 60), note = clip(b.note, 280);
+  if (name.length < 2) return { err: 'name' };
+  if (!phone && !email) return { err: 'contact' };
+  if (phone && !PHONE.test(phone)) return { err: 'phone' };
+  if (email && !EMAIL.test(email)) return { err: 'email' };
+  return { x: { name, phone, email, title, company, note } };
+}
+
 // what anyone may see: the profile page, the vCard, the QR and the Wallet pass all use only this
 export function publicView(card) {
   const c = card.contacts || {}, out = {};

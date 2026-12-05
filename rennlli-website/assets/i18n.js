@@ -11,6 +11,7 @@ window.RN_EN = {
   "مباشر": "Live",
   "عندك تعديلات ما نشرتها بعد.": "You have changes that aren’t published yet.",
   "انشر التعديلات": "Publish changes",
+  "اللي بادلوك معلوماتهم": "People who shared their details",
   "انسخ رابط التعديل": "Copy edit link",
   "احذف بطاقتي": "Delete my card",
   "ⓘ رابط التعديل سرّي، وهو الطريقة الوحيدة لتعدّل بطاقتك من جهاز ثاني. احفظه بمكان آمن.": "ⓘ The edit link is private and the only way to edit your card from another device. Keep it somewhere safe.",
