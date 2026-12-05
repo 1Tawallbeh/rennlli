@@ -326,3 +326,30 @@ html[dir="ltr"] .hero-viz .pc.hv-pc{transform:rotate(-3deg)}
 .pass.gen.sand{background:var(--card);color:var(--ink)}
 .pass.gen.paper .l,.pass.gen.sand .l{color:#735E4E}
 .pass.gen.paper .brand svg,.pass.gen.sand .brand svg{color:var(--ink)}
+
+/* ================= phones: one frame instead of four ================= */
+/* On a phone the page margin, the paper panel, the white app window and its own padding stacked up and
+   squeezed the content to ~60% of the screen. Here the white windows sit straight on the page at full width,
+   and the paper panels that hold content directly keep only a slim edge. */
+@media (max-width:620px){
+  .panels{gap:20px}
+  .panel:has(> .win),.panel:has(> .create){padding:0;background:none;border-radius:0;overflow:visible}
+  .win,.create{border-radius:16px;box-shadow:none}
+  .main{padding:18px 14px;gap:16px}
+  .create{padding:14px 12px 16px;gap:16px}
+  .cgrid{border-radius:12px}
+  .form{padding:16px 14px}
+  .prev{padding:44px 12px 20px}
+  .prev.stage{padding-top:44px}
+  .panel:not(.cover):not(:has(> .win)):not(:has(> .create)){padding:16px 12px;border-radius:12px}
+  .cap{padding-block:2px 18px}
+  .drop{padding:10px}
+  .sec{padding-block:52px 16px}
+  .close{padding-block:64px 48px;margin-top:48px}
+}
+@media (max-width:620px){
+  .hero .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .hero .btns > *{justify-content:center;padding-block:10px;text-align:center}
+  .hero .btns > .cta{grid-column:1 / -1}
+  .hero-text{gap:18px}
+}
