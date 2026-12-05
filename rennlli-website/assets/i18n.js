@@ -27,7 +27,7 @@ window.RN_EN = {
   "بالطول وبصورتك، بالمحفظة ومع رمز QR.": "Portrait with your photo, in your wallet with a QR code.",
   "بالعرض، مطبوعة بوجه وظهر وجاهزة للمطبعة.": "Landscape, printed front and back, ready for the printer.",
   "صورتك على البطاقة": "Your photo on the card",
-  "اسحب صورتك لهون أو اضغط \"ارفع صورة\". صورة بالطول، وبتضل على جهازك.": "Drag your photo here or tap “Upload photo”. A portrait photo works best, and it stays on your device.",
+  "اسحب صورتك لهون أو اضغط \"ارفع صورة\". صورة بالطول، وبتضل على جهازك لحد ما تنشر بطاقتك.": "Drag your photo here or tap “Upload photo”. A portrait photo works best, and it stays on your device until you publish your card.",
   "ارفع صورة": "Upload photo",
   "جرّب كمان البطاقة الرقمية": "Also try the digital card",
   "نوع البطاقة": "Card type",

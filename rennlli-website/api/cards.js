@@ -7,10 +7,11 @@
 //   GET    /api/cards?action=status       public: { wallet: true|false } (false = Apple credentials not set up yet)
 //   POST   /api/cards?action=exchange     public: a visitor shares their details back with a card owner { slug, name, phone, email, ... }
 //   GET    /api/cards?action=exchanges    owner: the details people shared back (newest first)
+//   GET    /api/cards?action=photo        owner: their own photo (also when it is hidden from the public page)
 import {
   SITE, randomHex, newOwnerKey, cardForOwner, saveCard, getCard, applyInput, ownerView, publicView, cleanSlug, validSlug,
   claimSlug, releaseSlug, freeSlug, writeBin, removePrefix, dataUrlBuffer, signLink,
-  cardBySlug, exchangeInput, writeJSON, readJSON, listPaths,
+  cardBySlug, exchangeInput, writeJSON, readJSON, listPaths, readBin,
 } from './_store.js';
 import { isConfigured, passJson } from './_pass.js';
 import { pushPassUpdate, forgetSerial } from './_wallet-sync.js';
@@ -75,8 +76,9 @@ async function savePhoto(card, photo) {
   if (photo === undefined) return null;
   if (photo === null) { await removePrefix(`photos/${card.id}/`); card.hasPhoto = false; return null; }
   const jpg = dataUrlBuffer(photo.profile, 'image/jpeg', 400 * 1024);
-  const t2 = dataUrlBuffer(photo.thumb2, 'image/png', 200 * 1024);
-  const t3 = dataUrlBuffer(photo.thumb3, 'image/png', 300 * 1024);
+  // square PNGs of a detailed photo can be large; these limits keep the whole request well under Vercel's 4.5 MB
+  const t2 = dataUrlBuffer(photo.thumb2, 'image/png', 450 * 1024);
+  const t3 = dataUrlBuffer(photo.thumb3, 'image/png', 900 * 1024);
   if (!jpg || !t2 || !t3) return 'photo';
   await writeBin(`photos/${card.id}/profile.jpg`, jpg, 'image/jpeg');
   await writeBin(`photos/${card.id}/thumb@2x.png`, t2, 'image/png');
@@ -130,6 +132,13 @@ export default async function handler(req, res) {
   if (!card) return res.status(401).json({ ok: false, error: 'owner' });
 
   if (req.method === 'GET' && !action) return res.status(200).json({ ok: true, card: ownerView(card), wallet: isConfigured() });
+
+  if (req.method === 'GET' && action === 'photo') {
+    const buf = card.hasPhoto ? await readBin(`photos/${card.id}/profile.jpg`) : null;
+    if (!buf) return res.status(404).json({ ok: false, error: 'photo' });
+    res.setHeader('Content-Type', 'image/jpeg');
+    return res.status(200).send(buf);
+  }
 
   if (req.method === 'GET' && action === 'exchanges') {
     const paths = (await listPaths(`exchanges/${card.id}/`)).sort().reverse().slice(0, 50);

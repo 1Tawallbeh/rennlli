@@ -153,25 +153,27 @@
   var MAXPX=900;
   function loadPhoto(f){
     if(!f) return;
-    if(f.type && !/^image\//.test(f.type)){ toast(T('اختار صورة (JPG أو PNG).','Choose an image (JPG or PNG).')); return; }
-    if(f.size>20*1024*1024){ toast(T('الصورة كبيرة كثير. اختار صورة أصغر من 20MB.','That image is too large. Choose one under 20 MB.')); return; }
+    var heic=/hei[cf]$/i.test(f.type||'')||/\.hei[cf]$/i.test(f.name||'');
+    if(f.type && !/^image\//.test(f.type) && !heic){ $('phIn').value=''; toast(T('اختار صورة (JPG أو PNG).','Choose an image (JPG or PNG).')); return; }
+    if(f.size>20*1024*1024){ $('phIn').value=''; toast(T('الصورة كبيرة كثير. اختار صورة أصغر من 20MB.','That image is too large. Choose one under 20 MB.')); return; }
     var drop=$('phDrop'); drop.classList.add('busy');
     var url=URL.createObjectURL(f), im=new Image();
     im.onload=function(){
       var s=Math.min(1,MAXPX/Math.max(im.naturalWidth,im.naturalHeight)), w=Math.round(im.naturalWidth*s), h=Math.round(im.naturalHeight*s);
       var cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(im,0,0,w,h);
-      D.photo=cv.toDataURL('image/jpeg',.88); photoDirty=true; URL.revokeObjectURL(url); drop.classList.remove('busy');
-      $('phDel').hidden=false; render(); showPSide('front'); if(PUB) markDirty();
-      toast(T('حطّينا صورتك على البطاقة.','Your photo is on the card.'));
+      D.photo=cv.toDataURL('image/jpeg',.88); photoDirty=true; URL.revokeObjectURL(url); drop.classList.remove('busy'); $('phIn').value='';
+      $('phDel').hidden=false; render(); showPSide('front');
+      if(PUB) savePhotoNow(); else toast(T('حطّينا صورتك على البطاقة.','Your photo is on the card.'));
     };
     im.onerror=function(){
       URL.revokeObjectURL(url); drop.classList.remove('busy'); $('phIn').value='';
-      toast(T('ما قدرنا نفتح هاي الصورة. جرّب صورة JPG أو PNG.','We couldn’t open that image. Try a JPG or PNG.'));
+      toast(heic?T('هاي صورة HEIC من آيفون وهالمتصفح ما بيفتحها. جرّب من Safari، أو حوّلها لـ JPG.','That’s an iPhone HEIC photo this browser can’t open. Try Safari, or convert it to JPG.')
+                :T('ما قدرنا نفتح هاي الصورة. جرّب صورة JPG أو PNG.','We couldn’t open that image. Try a JPG or PNG.'));
     };
     im.src=url;
   }
   $('phIn').addEventListener('change',function(e){ loadPhoto(e.target.files&&e.target.files[0]); });
-  $('phDel').addEventListener('click',function(){ D.photo=null; photoDirty=true; $('phIn').value=''; $('phDel').hidden=true; render(); if(typeof markDirty==='function') markDirty(); });
+  $('phDel').addEventListener('click',function(){ D.photo=null; photoDirty=true; $('phIn').value=''; $('phDel').hidden=true; render(); if(PUB) savePhotoNow(); });
   ['phDrop','pflip'].forEach(function(id){
     var z=$(id);
     z.addEventListener('dragover',function(e){ if(e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types,'Files')>-1){ e.preventDefault(); z.classList.add('over'); } });
@@ -482,7 +484,7 @@
     all('[data-color]').forEach(function(x){ x.setAttribute('aria-pressed',x.getAttribute('data-color')===D.color?'true':'false'); });
     photoDirty=false;
     if(card.hasPhoto){
-      return fetch('/api/profile?slug='+encodeURIComponent(card.slug)+'&format=photo',{cache:'no-store'}).then(function(r){ return r.ok?r.blob():null; })
+      return fetch('/api/cards?action=photo',{cache:'no-store',headers:{Authorization:'Bearer '+OWN_KEY}}).then(function(r){ return r.ok?r.blob():null; })
         .then(function(b){ if(!b) return; return new Promise(function(res){ var fr=new FileReader(); fr.onload=function(){ D.photo=fr.result; $('phDel').hidden=false; res(); }; fr.readAsDataURL(b); }); })
         .catch(function(){});
     }
@@ -507,17 +509,28 @@
     .then(function(){ b.disabled=false; b.textContent=T('انشر بطاقتي','Publish my card'); });
   });
 
-  $('updBtn').addEventListener('click',function(){
-    var b=this; if(!valid(1)||!valid(2)) return; b.disabled=true;
-    photoPayload().then(function(photo){ var body=cardBody(); if(photo!==undefined) body.photo=photo; return api('PUT','',body); })
-    .then(function(j){
-      if(j.ok){ photoDirty=false; setPublished(j.card);
-        toast(j.walletDevicesNotified?T('نشرنا التعديلات، وبطاقتك بالمحفظة رح تتحدّث.','Changes published; your Wallet pass will update.'):T('نشرنا التعديلات.','Changes published.')); }
+  // photoOnly: a new or removed photo on a published card is saved straight away (the rest of the card as last published)
+  function publishUpdate(photoOnly){
+    var drop=$('phDrop'); if(photoOnly) drop.classList.add('busy');
+    var sent=photoOnly?JSON.parse(synced.replace(/#p$/,'')):cardBody();
+    return photoPayload().then(function(photo){
+      var body=JSON.parse(JSON.stringify(sent)); if(photo!==undefined) body.photo=photo; return api('PUT','',body);
+    }).then(function(j){
+      if(j.ok){
+        photoDirty=false; setPublished(j.card);
+        // text edits not published yet stay marked as unpublished
+        if(photoOnly){ synced=JSON.stringify(sent); markDirty(); }
+        toast(photoOnly?(D.photo?T('حفظنا صورتك على بطاقتك المنشورة.','Your photo is saved on your published card.'):T('شلنا الصورة من بطاقتك المنشورة.','Photo removed from your published card.'))
+          :(j.walletDevicesNotified?T('نشرنا التعديلات، وبطاقتك بالمحفظة رح تتحدّث.','Changes published; your Wallet pass will update.'):T('نشرنا التعديلات.','Changes published.')));
+      }
       else if(j._status===401){ forgetOwner(); toast(errText('owner')); }
+      else if(j._status===413) toast(errText('photo'));
       else toast(errText(j.error));
     }).catch(function(){ toast(T('في مشكلة بالاتصال. جرّب مرة ثانية.','Connection problem. Please try again.')); })
-    .then(function(){ markDirty(); });
-  });
+    .then(function(){ drop.classList.remove('busy'); markDirty(); });
+  }
+  function savePhotoNow(){ publishUpdate(true); }
+  $('updBtn').addEventListener('click',function(){ if(!valid(1)||!valid(2)) return; this.disabled=true; publishUpdate(false); });
 
   $('copyEdit').addEventListener('click',function(){
     var link=location.origin+'/#edit='+OWN_KEY;
