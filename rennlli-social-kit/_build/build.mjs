@@ -3,7 +3,7 @@
 //   node rennlli-social-kit/_build/build.mjs            (build + render everything)
 //   node rennlli-social-kit/_build/build.mjs --no-render (HTML + SVG only)
 // Everything visual grows from the logo's single line: a looping stroke, round caps, one weight.
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -348,17 +348,54 @@ function ribbonPath(r, totalW, yMin, yMax) {
   }
   return d;
 }
+// Seam-locked wave: one crest sits exactly on every edge between posts, with a flat (horizontal) tangent,
+// and one trough of varied depth and position falls inside each post. Because the line is level where
+// posts meet, it joins whether the posts sit side by side at full 4:5 or Instagram's grid trims 34 px off
+// each side (the trimmed strip is the flat top of a crest, so the visible tiles still meet).
+function seamPath(r, N, W, yHi, yLo) {
+  const pts = [[-240, yHi + 30]];
+  for (let i = 0; i < N; i++) {
+    pts.push([i * W + W * (0.42 + r() * 0.16), yLo - r() * 60]);
+    pts.push([(i + 1) * W, yHi + r() * 40]);
+  }
+  pts.push([N * W + 240, yHi + 60]);
+  let d = `M${pts[0][0]} ${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x1, y1] = pts[i - 1], [x2, y2] = pts[i], h = (x2 - x1) / 2;
+    d += ` C${(x1 + h).toFixed(1)} ${y1.toFixed(1)} ${(x2 - h).toFixed(1)} ${y2.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  }
+  return d;
+}
 // items: [{ th, copy: [ar, en], name }] laid left to right; the ribbon runs unbroken through all of them.
-// grid: true lays the path out in profile-grid space. Instagram shows 4:5 posts as 3:4 tiles (1012 px wide,
-// 34 px trimmed each side), so the ribbon is joined at the visible tile edges and simply continues
-// into the trimmed margins when a post is opened.
+// grid: true is for posts that sit next to each other on the profile grid; it uses the seam-locked wave
+// so the line reads as one piece both on the grid and when the full posts are viewed side by side.
 function linked(items, seed, { grid = false } = {}) {
   const W = 1080, H = 1350, N = items.length;
-  const step = grid ? 1012 : W, trim = grid ? 34 : 0;
-  const d = ribbonPath(rng(seed), step * N, 735, 1175);
+  const step = W, trim = 0;
+  const d = grid ? seamPath(rng(seed), N, W, 820, 1150) : ribbonPath(rng(seed), step * N, 735, 1175);
   items.forEach(({ th, copy: [ar, en], name }, i) => {
     const over = `<svg class="abs" style="left:0;top:0" width="${W}" height="${H}" viewBox="${i * step - trim} 0 ${W} ${H}"><path d="${d}" fill="none" stroke="${RIBBON[th]}" stroke-width="100" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     hook('post', '', th, ar, en, seed + i, { name, over, noPattern: true, box: [96, 110, 96, 660], foot: 70, logo: 58 });
+  });
+}
+// Icon line: the Rennlli mark itself, drawn large in the background tone, with its stroke extended back
+// through the earlier posts. The lead-in meets the mark's free tail end at (78, 139.4) in mark units,
+// with the same direction (0.875, -0.485) and width (43.1 units), so the join reads as one stroke.
+const ICON_TONE = { ink: '#4A3F43', paper: '#E1D3C2', sand: '#C6B09B' };
+function iconLinked(items, { s = 1.7, ox = 1560, oy = 110, lead } = {}) {
+  const W = 1080, H = 1350;
+  const src = readFileSync(join(ROOT, 'rennlli-brand-guidelines/assets/rennlli-mark-black.svg'), 'utf8');
+  items.forEach(({ th, copy: [ar, en], name }, i) => {
+    const tone = ICON_TONE[th];
+    const mark = src.replace(/^[\s\S]*?<svg[^>]*>|<\/svg>\s*$/g, '').replace(/fill="#[0-9A-Fa-f]{3,6}"/g, `fill="${tone}"`);
+    const tail = [ox + 78 * s, oy + 139.4 * s], dir = [0.875, -0.485], k = 420;
+    // end 2 px inside the mark so the butt cap overlaps the tail instead of leaving a hairline
+    const end = [tail[0] + dir[0] * 2, tail[1] + dir[1] * 2];
+    const d = `${lead} C${(1080 + 260)} 1000 ${(tail[0] - dir[0] * k).toFixed(1)} ${(tail[1] - dir[1] * k).toFixed(1)} ${end[0].toFixed(1)} ${end[1].toFixed(1)}`;
+    const over = `<svg class="abs" style="left:0;top:0" width="${W}" height="${H}" viewBox="${i * W} 0 ${W} ${H}">`
+      + `<path d="${d}" fill="none" stroke="${tone}" stroke-width="${(43.1 * s).toFixed(1)}" stroke-linecap="butt" stroke-linejoin="round"/>`
+      + `<g transform="translate(${ox} ${oy}) scale(${s})">${mark}</g></svg>`;
+    hook('post', '', th, ar, en, 711 + i, { name, over, noPattern: true, box: [96, 110, 96, 660], foot: 70, logo: 58 });
   });
 }
 const carousel = (slug, th, slides, seed) => linked(slides.map((copy, i) => ({ th, copy, name: `03-instagram/carousels/${slug}/rennlli-carousel-${slug}-slide-${i + 1}-1080x1350` })), seed);
@@ -378,7 +415,15 @@ const c = k => COPY[k];
 // row 1: 06 · 05 · 04 and row 2: 03 · 02 · 01; each row is one piece with one ribbon running through it.
 const ig = (n, slug, th, k) => ({ th, copy: c(k), name: `03-instagram/campaign/rennlli-ig-${n}-${slug}-1080x1350` });
 linked([ig('06', 'never-forget', 'ink', 'never-forget'), ig('05', 'stay-in-touch', 'ink', 'stay-in-touch'), ig('04', 'no-story', 'ink', 'no-story')], 701, { grid: true });
-linked([ig('03', 'met-today', 'sand', 'met-today'), ig('02', 'remember', 'sand', 'remember'), ig('01', 'come-back-slide-1', 'sand', 'come-back-1')], 711, { grid: true });
+// Row 2 triptych: the whole mark, unscaled in proportion and never cut by the outer edges, sits across
+// posts 02 and 01 below the headlines; its own stroke is drawn back through post 03 so the row reads as one line.
+// English here follows the campaign brief word for word (it overrides COPY for these three posts only).
+const brief = (item, en) => ({ ...item, copy: [item.copy[0], en] });
+iconLinked([
+  brief(ig('03', 'met-today', 'sand', 'met-today'), 'You never know where someone you met today could take you.'),
+  brief(ig('02', 'remember', 'sand', 'remember'), 'You remember them?<br>They’re probably forgotten you.'),
+  brief(ig('01', 'come-back-slide-1', 'sand', 'come-back-1'), 'Maybe gone... could it come back?'),
+],{ s: 1.6, ox: 1640, oy: 215, lead: 'M-200 860 C150 860 300 1120 600 1120 C860 1120 900 1000 1080 1000' });
 hook('post', '01-come-back-slide-2', 'sand', ...c('come-back-2'), 202, { box: [96, 120, 96, 410], foot: 70, logo: 58 });
 // Carousels: three slides joined by one line
 carousel('forgotten', 'ink', [c('remember'), c('no-story'), c('never-forget')], 601);
