@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rennlli Logo Loader</title>
+<!-- Query params: name (symbol | en | ar) · w, h (canvas px) · bg (page colour, or "none" for transparent) · pad (space around, logo units) · render (frame-by-frame, no autoplay) -->
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg, #F7F2EB); overflow: hidden; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<svg id="logo" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision">
+  <defs>
+    <mask id="brush" maskUnits="userSpaceOnUse" x="0" y="0" width="1400" height="1400">
+      <!-- ribbon that follows the loop's measured left/right edges (+1.5 units), so the reveal never picks up a crossing strand -->
+      <path id="rib" fill="#fff" fill-rule="nonzero"/>
+    </mask>
+    <clipPath id="wordclip" clipPathUnits="userSpaceOnUse"><rect id="wipe" x="0" y="0" width="0" height="0"/></clipPath>
+  </defs>
+  <g id="card"></g>
+  <g mask="url(#brush)" transform="translate(-271 -323.25)"><path id="loop" fill-rule="evenodd"/></g>
+  <g id="sparks"></g>
+  <g id="wordwrap"><g clip-path="url(#wordclip)"><g id="word"></g></g></g>
+</svg>
+<script>
+const V = %%VARIANTS%%;
+const Q = new URLSearchParams(location.search);
+const NAME = V[Q.get('name')] ? Q.get('name') : 'symbol';
+const LOGO = V[NAME];
+const W = +(Q.get('w') || 1080), H = +(Q.get('h') || 1080);
+const BG = Q.get('bg') || '#F7F2EB';
+document.documentElement.style.setProperty('--bg', BG === 'none' ? 'transparent' : BG);
+const $ = id => document.getElementById(id);
+const svg = $('logo');
+svg.setAttribute('width', W); svg.setAttribute('height', H);
+const PAD = +(Q.get('pad') || 60);
+svg.setAttribute('viewBox', `${-PAD} ${-PAD} ${LOGO.w + 2 * PAD} ${LOGO.h + 2 * PAD}`);
+
+$('card').innerHTML = LOGO.card;
+$('loop').setAttribute('d', LOGO.loopD);
+$('loop').setAttribute('fill', LOGO.loopFill);
+$('sparks').innerHTML = LOGO.sparks.map((s, i) => `<g id="sp${i}">${s}</g>`).join('');
+$('word').innerHTML = LOGO.word;
+const WB = LOGO.word ? $('word').getBBox() : null;
+if (WB) { const r = $('wipe'); r.setAttribute('y', WB.y - 40); r.setAttribute('height', WB.height + 80); }
+
+const HOLD = WB ? 0.6 : 0;     // the name variants hold a little longer
+const DUR = 3.6 + HOLD;        // one loop, seconds (a whole number of frames at 60 fps and at 33.3 fps)
+window.DUR = DUR;
+// ribbon samples (loop coordinates): left and right edge points every 1.5 units along the centerline
+const RB = %%RIBBON%%;
+const RN = RB.L.length / 2;
+const ARC = [0];
+for (let i = 1; i < RN; i++) {
+  const cx = (RB.L[2*i] + RB.R[2*i]) / 2 - (RB.L[2*i-2] + RB.R[2*i-2]) / 2, cy = (RB.L[2*i+1] + RB.R[2*i+1]) / 2 - (RB.L[2*i-1] + RB.R[2*i-1]) / 2;
+  ARC.push(ARC[i-1] + Math.hypot(cx, cy));
+}
+const L = ARC[RN - 1];
+const idxAt = s => { let lo = 0, hi = RN - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ARC[m] <= s) lo = m; else hi = m; } return lo + (s - ARC[lo]) / Math.max(1e-6, ARC[hi] - ARC[lo]); };
+const edgeAt = (E, f) => { const i = Math.min(RN - 2, Math.floor(f)), u = f - i; return [E[2*i] + (E[2*i+2] - E[2*i]) * u, E[2*i+1] + (E[2*i+3] - E[2*i+1]) * u]; };
+// one quad per sample step, all wound the same way, so overlaps at crossings stay filled (nonzero)
+function ribbon(s0, s1) {
+  if (s1 - s0 < 0.5) return '';
+  const f0 = idxAt(s0), f1 = idxAt(s1), out = [];
+  const fs = [f0]; for (let i = Math.floor(f0) + 1; i < f1; i++) fs.push(i); fs.push(f1);
+  let pl = edgeAt(RB.L, fs[0]), pr_ = edgeAt(RB.R, fs[0]);
+  for (let k = 1; k < fs.length; k++) {
+    const nl = edgeAt(RB.L, fs[k]), nr = edgeAt(RB.R, fs[k]);
+    out.push(`M${pl[0].toFixed(2)} ${pl[1].toFixed(2)}L${nl[0].toFixed(2)} ${nl[1].toFixed(2)}L${nr[0].toFixed(2)} ${nr[1].toFixed(2)}L${pr_[0].toFixed(2)} ${pr_[1].toFixed(2)}Z`);
+    pl = nl; pr_ = nr;
+  }
+  return out.join('');
+}
+const rib = $('rib');
+const clamp = v => Math.max(0, Math.min(1, v));
+const pr = (t, a, b) => clamp((t - a) / (b - a));
+const io = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const eo = x => 1 - Math.pow(1 - x, 3);
+const back = x => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+
+// sparks: centre, length, angle (from the mark file); they grow outward from their inner end
+const SP = [[645.18, 229.79, 83.33, -82.04], [705.35, 261.88, 114.65, -46.88], [731.92, 329.96, 84.48, -10.70]]
+  .map(([cx, cy, len, a]) => { const r = a * Math.PI / 180, h = len / 2 - 12; return { ix: cx - Math.cos(r) * h, iy: cy - Math.sin(r) * h, a }; });
+const SP_EL = [2, 0, 1].map(i => $('sp' + i)); // file order: diagonal, horizontal, vertical → pop vertical, diagonal, horizontal
+const CARD_C = [530, 374];
+
+function renderAt(t) {
+  t = ((t % DUR) + DUR) % DUR;
+  // name: rises and wipes in, in reading direction; wipes back out the same way
+  if (WB) {
+    const wi = eo(pr(t, 1.3, 2.0)), wo = io(pr(t, 2.35 + HOLD, 2.85 + HOLD));
+    const shown = WB.width * wi * (1 - wo);
+    const wipe = $('wipe');
+    wipe.setAttribute('width', shown);
+    wipe.setAttribute('x', NAME === 'en' ? WB.x : WB.x + WB.width - shown);
+    $('wordwrap').setAttribute('transform', `translate(0 ${40 * (1 - wi) + 20 * wo})`);
+    $('wordwrap').style.opacity = clamp(wi * 3) * (1 - wo * wo);
+    t = t < 2.3 ? t : Math.max(2.3, t - HOLD);   // the symbol waits out the hold, then runs its exit
+  }
+  // loop stroke: head draws on, then the tail chases it off
+  const head = L * io(pr(t, 0.08, 1.55));
+  const tail = L * io(pr(t, 2.5, 3.3));
+  // fully drawn: show the logo exactly as designed (no ribbon edges at all)
+  const full = head >= L - 0.01 && tail <= 0.01;
+  rib.setAttribute('d', t < 0.05 ? '' : full ? 'M-100 -100H1500V1500H-100Z' : ribbon(tail, head));
+
+  // card: pops in, settles, drops out
+  const ci = back(pr(t, 1.2, 1.62)), co = eo(pr(t, 2.85, 3.2));
+  const cs = (0.55 + 0.45 * ci) * (1 - 0.35 * co), cr = -10 * (1 - pr(t, 1.2, 1.62)) + 8 * co;
+  const card = $('card');
+  card.setAttribute('transform', `translate(${CARD_C[0]} ${CARD_C[1]}) rotate(${cr}) scale(${cs}) translate(${-CARD_C[0]} ${-CARD_C[1]})`);
+  card.style.opacity = pr(t, 1.2, 1.4) * (1 - co);
+
+  // sparks: grow out one after another, retract back in
+  SP.forEach((s, i) => {
+    const g = back(pr(t, 1.55 + i * 0.09, 1.85 + i * 0.09));
+    const r = 1 - io(pr(t, 2.6 + i * 0.06, 2.85 + i * 0.06));
+    const k = Math.max(0.001, g * r);
+    const el = SP_EL[i];
+    el.setAttribute('transform', `translate(${s.ix} ${s.iy}) rotate(${s.a}) scale(${k} 1) rotate(${-s.a}) translate(${-s.ix} ${-s.iy})`);
+    el.style.opacity = k < 0.02 ? 0 : 1;
+  });
+}
+window.renderAt = renderAt;
+window.LOGO_SIZE = [LOGO.w + 2 * PAD, LOGO.h + 2 * PAD];
+window.__ready = true;
+
+if (!Q.has('render')) {
+  const t0 = performance.now();
+  const tick = now => { renderAt((now - t0) / 1000); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+} else renderAt(0);
+</script>
+</body>
+</html>
