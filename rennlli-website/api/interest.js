@@ -2,8 +2,10 @@
 // 1. Each signup is stored as one private JSON file in the "rennlli-interest" Vercel Blob store,
 //    keyed by a hash of the email, so signing up twice updates the same entry.
 // 2. Google Sheet: SHEET_WEBHOOK_URL (Apps Script web app, see sheet/rennlli-signups.gs) gets every signup.
-// 3. Email: with RESEND_API_KEY and MAIL_FROM set, the Arabic/English "you're on the list" email
-//    (api/_email.js) is sent once per address. Optional REPLY_TO. UNSUB_SECRET signs unsubscribe links.
+// 3. Email: with RESEND_API_KEY and MAIL_FROM set, the Arabic/English "thanks, here's a gift" email
+//    (api/_email.js: 3 free months at launch, 3 more for sharing the card with 30 people) is sent once
+//    per address, in the language the visitor used on the site (record.lang).
+//    Optional REPLY_TO. UNSUB_SECRET signs unsubscribe links.
 import { idFor, readRecord, writeRecord, toSheet, unsubUrl, SITE } from './_shared.js';
 import { welcomeEmail } from './_email.js';
 
@@ -19,7 +21,7 @@ async function sendWelcome(record, id) {
   const key = process.env.RESEND_API_KEY, from = process.env.MAIL_FROM;
   if (!key || !from || !process.env.UNSUB_SECRET) return false;
   const unsub = unsubUrl(id);
-  const { subject, html, text } = welcomeEmail({ name: record.name, unsubscribeUrl: unsub, site: SITE });
+  const { subject, html, text } = welcomeEmail({ name: record.name, lang: record.lang, unsubscribeUrl: unsub, site: SITE });
   const payload = {
     from, to: [record.email], subject, html, text,
     headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
