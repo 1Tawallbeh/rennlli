@@ -18,7 +18,7 @@ R = importlib.util.module_from_spec(spec); spec.loader.exec_module(R)
 INK, PAPER, SAND, CARD, UMBER, SPARK, F, ASSETS, url = R.INK, R.PAPER, R.SAND, R.CARD, R.UMBER, R.SPARK, R.F, R.ASSETS, R.url
 MUTED = '#8F7661'
 API = R.REPO / 'rennlli-website' / 'api' / '_fun.js'
-INSTAGRAM = 'https://www.instagram.com/rennlli/'
+INSTAGRAM = 'https://www.instagram.com/rennlli.app/'
 
 # blocks: ('p', text) paragraph · ('b', text) bold line · ('n', text) small note · ('ol', [..]) numbered steps
 #         ('ul', [..]) steps that start with their own emoji · ('sign', [..]) signature lines · ('poem', [..]) sung lines
@@ -45,42 +45,42 @@ EMAILS = [
   dict(key='notseen', title='لا تعمل حالك مش شايفنا', kicker='👀 وين الحماس؟', cta='insta', link=INSTAGRAM,
        subject='لا تعمل حالك مش شايفنا 😂',
        blocks=[('p', 'يعني صرت من رنلّي وبدك تسكت؟ 👀'), ('p', 'وين الحماس؟ وين الفشخرة؟ وين الستوري؟ 😂'), ('p', 'يلا ورجينا إبداعك:'),
-               ('ol', ['خذ Screenshot للإيميل.', 'نزّله على Instagram Story.', 'اعملنا Tag @Rennlli.']),
+               ('ol', ['خذ Screenshot للإيميل.', 'نزّله على Instagram Story.', 'اعملنا Tag @rennlli.app.']),
                ('p', 'بدنا نشوف مين من عيلتنا بفشخر فينا!'), ('b', 'وإذا ما عملت منشن... بنزعل، بس مش كثير. 🤎')]),
   dict(key='jealous', title='خليهم يغاروا شوي', kicker='😎 للناس الراقية', cta='insta', link=INSTAGRAM,
        subject='خليهم يغاروا شوي 👀🤎',
        blocks=[('p', 'يا مرحبا بالناس الراقية! 😎'), ('p', 'رسميًا صرت من عيلة رنلّي!'), ('p', 'بس بيني وبينك... مش حلو تحتفظ بهالخبر لحالك.'),
-               ('ul', ['📸 صوّر الإيميل.', '📲 نزّله على الستوري.', '🤎 واعملنا منشن @Rennlli.']),
+               ('ul', ['📸 صوّر الإيميل.', '📲 نزّله على الستوري.', '🤎 واعملنا منشن @rennlli.app.']),
                ('p', 'وخلي أصحابك يسألوا: شو رنلّي؟ ومن وين طلعتلنا؟'), ('b', 'مش ذنبنا إنك سبقتهم! 😂'), ('sign', ['رنلّي بتحبك 🟤'])]),
   dict(key='bill', title='افتح، مش فاتورة كهربا', kicker='🎁 هدية من رنلّي', cta='insta', link=INSTAGRAM,
        subject='افتح، مش فاتورة كهربا! 😂',
        blocks=[('p', 'لا تخاف، ما عليك تدفع إشي!'), ('p', 'بالعكس، في هدية إلك من رنلّي. 🎁'), ('p', 'بس بدنا منك شوية حب:'),
-               ('ol', ['Follow لـ @Rennlli.', 'انشر هالإيميل على الستوري.', 'اعملنا Mention.']),
+               ('ol', ['Follow لـ @rennlli.app.', 'انشر هالإيميل على الستوري.', 'اعملنا Mention.']),
                ('b', 'أول مرة الإيميل بجيبلك إشي بدل ما يطلب منك مصاري! 😂🤎')]),
   dict(key='birthday', title='مش عيد ميلادك، بس مين مهتم؟', kicker='🎂 احتفال بدون مناسبة', cta='insta', link=INSTAGRAM,
        subject='مش عيد ميلادك، بس مين مهتم؟ 🎂😂',
        blocks=[('p', 'مين حكى لازم يكون عيد ميلادك عشان تاخد هدية؟'), ('p', 'إنت إنسان مهم، حتى لو التقويم مش معترف فيك. 😂'),
                ('p', 'رنلّي عندها إلك هدية، وبدنا بالمقابل شوية حب!'),
-               ('ol', ['Follow لـ @Rennlli.', 'شارك هالإيميل على الستوري.', 'اعملنا Mention.']),
+               ('ol', ['Follow لـ @rennlli.app.', 'شارك هالإيميل على الستوري.', 'اعملنا Mention.']),
                ('b', 'لا تنسى، إحنا بنحتفل فيك بدون مناسبة! 🤎🟤')]),
   dict(key='broke', title='وضعك المادي ما بسمح؟', kicker='💸 آخر الشهر', cta='insta', link=INSTAGRAM,
        subject='وضعك المادي ما بسمح؟ تعال هون 😂',
        blocks=[('p', 'عارفين إن آخر الشهر صعب...'), ('p', 'وعارفين إن كلمة Gift Card بتخليك تبتسم. 😂'), ('p', 'بس اليوم مش جايين نبيعك إشي!'),
                ('p', 'عنا هدية إلك من رنلّي. 🎁'),
-               ('ol', ['اعمل Follow لـ @Rennlli.', 'شارك هالإيميل على الستوري.', 'اعملنا Mention.']),
+               ('ol', ['اعمل Follow لـ @rennlli.app.', 'شارك هالإيميل على الستوري.', 'اعملنا Mention.']),
                ('b', 'اليوم إنت المستفيد، مش البطاقة البنكية! 🤎')]),
   dict(key='report', title='بلاغ رسمي: مش عاملنا Follow', kicker='🚨 بلاغ رسمي', cta='insta', link=INSTAGRAM,
        subject='بلاغ رسمي: إنت مش عاملنا Follow! 🚨',
        blocks=[('p', 'وصلنا تقرير خطير...'), ('p', 'في شخص صار من عيلة رنلّي، بس لسه مش عامل Follow! 😳'),
                ('b', 'المشتبه فيه: إنت.'), ('p', 'التهمة: تفويت محتوى حلو وهدية مستحقة. 😂'), ('p', 'الحل:'),
-               ('ol', ['Follow لـ @Rennlli.', 'انشر هالإيميل على الستوري.', 'اعملنا Mention.']),
+               ('ol', ['Follow لـ @rennlli.app.', 'انشر هالإيميل على الستوري.', 'اعملنا Mention.']),
                ('p', 'بعد تنفيذ المطلوب، بنحكيلك كيف تستلم هديتك! 🎁'), ('b', 'القضية بتنتهي لما نشوف المنشن. 🤎')]),
   dict(key='pamper', title='ألو؟ معك قسم الدلال', kicker='📞 قسم الدلال', cta='insta', link=INSTAGRAM,
        subject='ألو؟ معك قسم الدلال 📞🤎',
        blocks=[('p', 'ألووو؟ أستاذنا معك؟ 👀'), ('p', 'معك قسم الدلال في رنلّي، بنحكي معك بخصوص موضوع مهم جدًا...'),
                ('p', 'لاحظنا إنك صرت من عيلتنا، ولسه ما دلّعناك بهدية! وهاي ثغرة لازم نسكّرها فورًا. 😂'),
                ('b', 'عشان هيك، قررنا نخصصلك هدية من رنلّي! 🎁'), ('p', 'بس قبل ما نبعتها، بدنا منك 3 شغلات:'),
-               ('ol', ['اعمل Follow لـ @Rennlli.', 'صوّر هالإيميل وانشره على الستوري.', 'اعملنا Mention عشان نقدر نوصلّك هديتك.']),
+               ('ol', ['اعمل Follow لـ @rennlli.app.', 'صوّر هالإيميل وانشره على الستوري.', 'اعملنا Mention عشان نقدر نوصلّك هديتك.']),
                ('poem', ['🎶 يا حلو يا حلو، اعمل فولو...', 'والهدية من رنلّي بتوصلك عالطول! 😂']),
                ('b', 'خلص، هيك بنكون دلّعناك ودلّعتنا معك!'), ('sign', ['مع محبة كبيرة،', 'قسم الدلال – رنلّي 🤎🟤']),
                ('n', 'ملاحظة: المكالمة مسجلة لأغراض الدلال فقط. 😂')]),
@@ -88,13 +88,13 @@ EMAILS = [
        subject='🚨 إشعار مخالفة: مستوى الدلال منخفض!',
        blocks=[('p', 'السيد المحترم،'), ('p', 'بعد مراجعة ملفك في رنلّي، تبيّن أنك لم تحصل على جرعتك الكافية من الدلال!'),
                ('p', 'وهذا مخالف لقوانين قسم الدلال. 😂'), ('b', 'وعليه، تقرر منحك هدية فورية بشرط:'),
-               ('ol', ['Follow لـ @Rennlli.', 'مشاركة هذا الإيميل على الستوري.', 'Mention لحسابنا.']),
+               ('ol', ['Follow لـ @rennlli.app.', 'مشاركة هذا الإيميل على الستوري.', 'Mention لحسابنا.']),
                ('b', 'يرجى تنفيذ العقوبة فورًا، وشكرًا لتعاونك! 🤎'), ('sign', ['قسم الدلال – رنلّي'])]),
   dict(key='relation', title='قسم العلاقات... مش ارتباط', kicker='🤎 قسم العلاقات', cta='insta', link=INSTAGRAM,
        subject='معك قسم العلاقات... لا تخاف مش ارتباط 😂',
        blocks=[('p', 'أهلًا يا صاحب العلاقات الحلوة!'), ('p', 'إحنا في رنلّي بنهتم بعلاقاتك، بس اليوم جايين نحكي عن علاقتنا إحنا فيك. 👀'),
                ('p', 'بدنا نضل على تواصل، ونحب نشوفك معنا على Instagram!'),
-               ('ol', ['اعمل Follow لـ @Rennlli.', 'شارك هالإيميل على الستوري.', 'اعملنا Mention.']),
+               ('ol', ['اعمل Follow لـ @rennlli.app.', 'شارك هالإيميل على الستوري.', 'اعملنا Mention.']),
                ('p', 'وعشان العلاقة تضل حلوة، في إلك هدية منّا! 🎁'), ('b', 'علاقاتك المهنية بمكان واحد، ودلالك علينا. 🤎')]),
 ]
 
@@ -102,7 +102,7 @@ EMAILS = [
 def t(s):
     # escape, keep Latin words and the handle reading left to right inside Arabic lines
     s = html.escape(s)
-    return re.sub(r'(@?[A-Za-z][A-Za-z ]*[A-Za-z]|@[A-Za-z]+)', r'<bdi dir="ltr">\1</bdi>', s)
+    return re.sub(r'(@[A-Za-z][A-Za-z.]*[A-Za-z]|[A-Za-z][A-Za-z ]*[A-Za-z])', r'<bdi dir="ltr">\1</bdi>', s)
 
 
 def blocks_html(blocks):
@@ -142,7 +142,7 @@ def cta_html(e):
         return R.reserve_html('ar', F, SPARK, UMBER, INK)
     if e['cta'] == 'open':
         return btn('افتح رنلّي') + f'<div dir="ltr" style="padding-top:10px; font-size:15px; line-height:22px; font-weight:500; color:{UMBER};">rennlli.com</div>'
-    return btn('تابعنا على إنستغرام') + f'<div dir="ltr" style="padding-top:10px; font-size:17px; line-height:24px; font-weight:800; color:{INK};">@Rennlli</div>'
+    return btn('تابعنا على إنستغرام') + f'<div dir="ltr" style="padding-top:10px; font-size:17px; line-height:24px; font-weight:800; color:{INK};">@rennlli.app</div>'
 
 
 def card_html(e):

@@ -120,7 +120,7 @@ function section(mode, l, body, link, img) {
 // the phone's language first, then the other. Above each, the greeting line written in the admin page ("مرحبا محمد،").
 const PICS = { welcome: { ar: [600, 1089], en: [600, 1085] }, gift: { ar: [600, 1235], en: [600, 1249] }, activated: { ar: [600, 1247], en: [600, 1338] } };
 for (const [k, f] of Object.entries(FUN)) PICS[k] = { ar: f.size };
-const PIC_V = 7;
+const PIC_V = 8;
 function pictureLetter({ mode, lang, subject, bodies, link, unsubscribeUrl }) {
   const order = [lang, lang === 'en' ? 'ar' : 'en'].filter((l) => PICS[mode][l] && bodies[l]);
   const blocks = order.map((l) => {
