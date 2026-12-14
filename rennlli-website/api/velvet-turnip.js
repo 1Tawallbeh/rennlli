@@ -9,11 +9,12 @@
 //   POST ?a=send-activation  the "card activated" email to cards with an email that never got it (10 per call)
 //   POST ?a=upload           { data: <png|jpeg data URL> } a picture for an email -> { url } (public, /api/mail-image)
 //   POST ?a=preview          { compose, lang } the email as it will look -> { subject, html }
-//   POST ?a=compose-send     { ids, compose, batch } the composed email to these subscribers (10 per call; the page repeats)
+//   POST ?a=compose-send     { to, compose, lang, batch } the composed email to these people (10 per call; the page repeats).
+//                            to: [{ t: 'i', id, card? }] a subscriber, [{ t: 'c', id }] a card owner, [{ t: 'e', email }] any address
 //   POST ?a=delete           { interest: <id>, card: <id> } deletes a subscriber and/or a card for good (either or both)
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { list } from '@vercel/blob';
-import { readRecord, writeRecord, unsubUrl, toSheet, SITE, mailLang } from './_shared.js';
+import { readRecord, writeRecord, unsubUrl, toSheet, SITE, mailLang, idFor } from './_shared.js';
 import { readJSON, readBin, saveCard, getCard, removePrefix, releaseSlug, writeBin, randomHex, dataUrlBuffer } from './_store.js';
 import { forgetSerial } from './_wallet-sync.js';
 import { welcomeEmail, activationEmail, composeEmail, TEMPLATES, sendMail, mailReady } from './_email.js';
@@ -147,27 +148,58 @@ async function upload(data) {
   await writeBin(`mailimg/${id}`, buf, type);
   return `${SITE}/api/mail-image?id=${id}`;
 }
-async function composeSend(ids, compose, batch) {
+const EMAIL_RE = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,190}\.[a-z]{2,}$/i;
+const cardEmail = (card) => String((card && card.contacts && card.contacts.email && card.contacts.email.value) || '').trim();
+// who one entry is: their address, name, phone language, subscriber record (for the unsubscribe link) and card (for its link)
+async function resolveTo(r, fallbackLang) {
+  const t = r && r.t;
+  let rec = null, recId = null, card = null, email = '', name = '', lang = null;
+  if (t === 'i' && /^[a-f0-9]{32}$/.test(String(r.id))) {
+    recId = r.id; rec = await readRecord(recId);
+    if (!rec) return null;
+    email = rec.email;
+    if (/^[a-f0-9]{32}$/.test(String(r.card || ''))) card = await getCard(r.card);
+  } else if (t === 'c' && /^[a-f0-9]{32}$/.test(String(r.id))) {
+    card = await getCard(r.id);
+    email = cardEmail(card);
+    if (!email) return null;
+  } else if (t === 'e' && EMAIL_RE.test(String(r.email || '').trim())) {
+    email = String(r.email).trim();
+  } else return null;
+  // anyone who also registered interest: use that record (and respect it if they unsubscribed)
+  if (!rec) { recId = idFor(email); rec = await readRecord(recId); if (!rec) recId = null; }
+  name = (card && card.name) || (rec && rec.name) || '';
+  lang = rec ? mailLang(rec) : card ? mailLang(card) : (fallbackLang === 'en' ? 'en' : 'ar');
+  return { email, name, lang, rec, recId, card };
+}
+async function composeSend(to, compose, fallbackLang, batch) {
   if (!mailReady() || !process.env.UNSUB_SECRET) return { error: 'mail' };
   const c = cleanCompose(compose);
   if (c.mode === 'custom' && !c.image && !c.body.ar && !c.body.en) return { error: 'empty' };
   const b = /^[a-z0-9]{6,32}$/.test(String(batch || '')) ? batch : randomHex(6);
   let sent = 0, failed = 0, skipped = 0;
-  for (const id of (Array.isArray(ids) ? ids : []).filter((x) => /^[a-f0-9]{32}$/.test(String(x))).slice(0, BATCH)) {
-    const rec = await readRecord(id);
-    if (!rec || rec.status === 'unsubscribed') { skipped++; continue; }
-    const unsub = unsubUrl(id);
-    const { subject, html, text } = composeEmail(c, { name: rec.name, lang: mailLang(rec), unsubscribeUrl: unsub, site: SITE });
+  const seen = new Set();
+  for (const r of (Array.isArray(to) ? to : []).slice(0, BATCH)) {
+    const p = await resolveTo(r, fallbackLang);
+    if (!p || seen.has(p.email.toLowerCase()) || (p.rec && p.rec.status === 'unsubscribed')) { skipped++; continue; }
+    seen.add(p.email.toLowerCase());
+    // the card email links to the person's own card unless another link was written
+    const link = c.link || (p.card && p.card.slug && (c.mode === 'activated' || c.mode === 'custom') ? `${SITE}/${p.card.slug}` : '');
+    const { subject, html, text } = composeEmail({ ...c, link }, { name: p.name, lang: p.lang, unsubscribeUrl: p.recId ? unsubUrl(p.recId) : '', site: SITE });
     let ok = false;
     try {
-      ok = await sendMail({ to: rec.email, subject, html, text, tag: `admin_${c.mode}`, idempotencyKey: `compose-${b}-${id}` });
+      ok = await sendMail({ to: p.email, subject, html, text, tag: `admin_${c.mode}`, idempotencyKey: `compose-${b}-${idFor(p.email).slice(0, 16)}` });
     } catch (e) { console.error('turnip: compose send failed', e && e.message); }
     if (ok) {
       const now = new Date().toISOString();
-      rec.lastEmail = { at: now, subject, mode: c.mode };
-      if (c.mode === 'welcome' && !rec.emailedAt) rec.emailedAt = now;
-      if (c.mode === 'gift' && !rec.giftAt) rec.giftAt = now;
-      await writeRecord(id, rec); sent++;
+      if (p.rec) {
+        p.rec.lastEmail = { at: now, subject, mode: c.mode };
+        if (c.mode === 'welcome' && !p.rec.emailedAt) p.rec.emailedAt = now;
+        if (c.mode === 'gift' && !p.rec.giftAt) p.rec.giftAt = now;
+        await writeRecord(p.recId, p.rec);
+      }
+      if (p.card && c.mode === 'activated' && !p.card.activationEmailedAt) { p.card.activationEmailedAt = now; await saveCard(p.card); }
+      sent++;
     } else failed++;
     await sleep(550);
   }
@@ -251,7 +283,7 @@ export default async function handler(req, res) {
   }
   if (a === 'compose-send' && req.method === 'POST') {
     const b = body(req);
-    const r = await composeSend(b.ids, b.compose, b.batch);
+    const r = await composeSend(b.to, b.compose, b.lang, b.batch);
     return res.status(r.error ? (r.error === 'mail' ? 503 : 400) : 200).json({ ok: !r.error, ...r });
   }
   if (a === 'delete' && req.method === 'POST') {

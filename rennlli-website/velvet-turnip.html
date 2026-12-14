@@ -84,6 +84,10 @@
   .cmp { display: grid; gap: 14px; }
   .cmp .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .cmp .selN { font-weight: 800; font-size: 15px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--card); border-radius: 999px; padding: 3px 6px 3px 12px; font-size: 13px; }
+  .chip small { color: var(--mute); }
+  .chip button { border: 0; background: var(--line); border-radius: 50%; width: 20px; height: 20px; cursor: pointer; line-height: 20px; padding: 0; }
   .seg { display: inline-flex; border: 1px solid var(--card); border-radius: 10px; overflow: hidden; }
   .seg button { border: 0; background: #fff; padding: 7px 14px; cursor: pointer; font-weight: 700; color: var(--umber); }
   .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
@@ -155,11 +159,18 @@
       <div class="cmp">
         <div class="top">
           <span class="selN" id="selN">ما اخترت حدا</span>
-          <button class="btn s" type="button" id="selAll">اختار الكل</button>
+          <button class="btn s" type="button" id="selAll">كل المهتمين</button>
           <button class="btn s" type="button" id="selNoW">اللي ما وصلهم الترحيب</button>
           <button class="btn s" type="button" id="selNoG">اللي ما وصلتهم الهدية</button>
+          <button class="btn s" type="button" id="selCards">كل أصحاب البطاقات</button>
           <button class="btn s" type="button" id="selNone">ولا حدا</button>
         </div>
+        <div class="top">
+          <input type="email" id="addE" dir="ltr" placeholder="name@example.com" style="flex:1;min-width:220px;border:1px solid var(--card);border-radius:10px;padding:8px 10px;background:#fff;" aria-label="ضيف إيميل">
+          <button class="btn s" type="button" id="addB">ضيف الإيميل</button>
+          <span class="hint" id="addMsg">اكتب أي إيميل (أو كم إيميل مفصولين بفاصلة)، أو علّم عالمربعات بجدول المهتمين وجدول البطاقات تحت. الإيميل اللي مش مسجّل عنا بيوصله بلغة المعاينة أول.</span>
+        </div>
+        <div class="chips" id="chips"></div>
         <div class="top">
           <span>الإيميل:</span>
           <div class="seg" id="mode" role="group" aria-label="الإيميل">
@@ -359,14 +370,14 @@
     i: [
       ['', '', function (r) {
         var cb = el('input', { type: 'checkbox', 'aria-label': 'اختار ' + r.name });
-        cb.checked = SEL.has(r.id); cb.disabled = r.status === 'unsubscribed';
-        cb.addEventListener('change', function () { if (cb.checked) SEL.add(r.id); else SEL.delete(r.id); selChanged(); });
+        cb.checked = SEL.has(ek(r.email)); cb.disabled = r.status === 'unsubscribed';
+        cb.addEventListener('change', function () { if (cb.checked) pickI(r); else SEL.delete(ek(r.email)); selChanged(); });
         return cb;
       }, function () {
         var cb = el('input', { type: 'checkbox', 'aria-label': 'اختار الكل' });
         var vis = rowsFor().filter(function (r) { return r.status !== 'unsubscribed'; });
-        cb.checked = vis.length > 0 && vis.every(function (r) { return SEL.has(r.id); });
-        cb.addEventListener('change', function () { vis.forEach(function (r) { if (cb.checked) SEL.add(r.id); else SEL.delete(r.id); }); selChanged(); table(); });
+        cb.checked = vis.length > 0 && vis.every(function (r) { return SEL.has(ek(r.email)); });
+        cb.addEventListener('change', function () { vis.forEach(function (r) { if (cb.checked) pickI(r); else SEL.delete(ek(r.email)); }); selChanged(); table(); });
         return cb;
       }],
       ['الاسم', 'name'], ['الإيميل', 'email', function (r) { return link('mailto:' + r.email, r.email); }],
@@ -381,6 +392,19 @@
       ['', '', function (r) { return delBtn(r._card || null, r); }],
     ],
     c: [
+      ['', '', function (c) {
+        var cb = el('input', { type: 'checkbox', 'aria-label': 'اختار ' + c.name });
+        cb.checked = !!c.email && SEL.has(ek(c.email)); cb.disabled = !c.email || cardOff(c);
+        if (!c.email) cb.title = 'ما في إيميل بالبطاقة';
+        cb.addEventListener('change', function () { if (cb.checked) pickC(c); else SEL.delete(ek(c.email)); selChanged(); });
+        return cb;
+      }, function () {
+        var cb = el('input', { type: 'checkbox', 'aria-label': 'اختار الكل' });
+        var vis = rowsFor().filter(function (c) { return c.email && !cardOff(c); });
+        cb.checked = vis.length > 0 && vis.every(function (c) { return SEL.has(ek(c.email)); });
+        cb.addEventListener('change', function () { vis.forEach(function (c) { if (cb.checked) pickC(c); else SEL.delete(ek(c.email)); }); selChanged(); table(); });
+        return cb;
+      }],
       ['', 'hasPhoto', function (c) { return c.hasPhoto ? el('img', { cls: 'ph', src: API + '?a=photo&id=' + c.id, alt: '', loading: 'lazy' }) : el('span', { cls: 'ph' }); }],
       ['الاسم', 'name', function (c) { return el('span', null, [el('b', { text: c.name }), c.name2 ? el('div', { cls: 'muted', text: c.name2 }) : null]); }],
       ['الرابط', 'slug', function (c) { return link(c.url, 'rennlli.com/' + c.slug); }],
@@ -446,21 +470,51 @@
   $('q').addEventListener('input', function () { if (D) table(); });
 
   // ---------- compose: pick people, edit the email, preview, send ----------
-  var SEL = new Set(), MODE = 'welcome', PVL = 'ar', IMG = null, pvT;
-  function byId(id) { return D && D.interest.find(function (r) { return r.id === id; }); }
+  // who gets the email, by address (one entry per person, wherever they were picked from)
+  var SEL = new Map(), MODE = 'welcome', PVL = 'ar', IMG = null, pvT;
+  var EMAIL_RE = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,190}\.[a-z]{2,}$/i;
+  function ek(e) { return String(e || '').trim().toLowerCase(); }
+  function recOf(email) { return D && D.interest.find(function (r) { return ek(r.email) === ek(email); }); }
+  function cardOff(c) { return !!(c._interest && c._interest.status === 'unsubscribed'); }
+  function pickI(r) { if (r.status === 'unsubscribed') return; SEL.set(ek(r.email), { email: r.email, name: r.name, from: 'مهتم', to: { t: 'i', id: r.id, card: r._card ? r._card.id : undefined } }); }
+  function pickC(c) {
+    if (!c.email || cardOff(c)) return;
+    if (c._interest) return pickI(c._interest);
+    SEL.set(ek(c.email), { email: c.email, name: c.name, from: 'بطاقة', to: { t: 'c', id: c.id } });
+  }
+  function pickE(email) {
+    var r = recOf(email); if (r) return pickI(r);
+    var c = D && D.cards.find(function (x) { return ek(x.email) === ek(email); }); if (c) return pickC(c);
+    SEL.set(ek(email), { email: email, name: '', from: 'إيميل', to: { t: 'e', email: email } });
+  }
   function selChanged() {
-    if (D) Array.from(SEL).forEach(function (id) { var r = byId(id); if (!r || r.status === 'unsubscribed') SEL.delete(id); });
     var n = SEL.size;
     $('selN').textContent = n ? 'مختار ' + fmtN(n) + (n === 1 ? ' شخص' : ' أشخاص') : 'ما اخترت حدا';
     $('send').textContent = n ? 'ابعت لـ ' + fmtN(n) : 'ابعت';
     $('send').disabled = !n || !D || !D.mail.ready || !D.mail.unsub;
+    var box = $('chips'); box.textContent = '';
+    Array.from(SEL.values()).forEach(function (p) {
+      var x = el('button', { type: 'button', 'aria-label': 'شيل ' + p.email, text: '×' });
+      x.addEventListener('click', function () { SEL.delete(ek(p.email)); selChanged(); table(); });
+      box.appendChild(el('span', { cls: 'chip' }, [el('span', { text: p.name || p.email }), p.name ? el('small', { cls: 'ltr', text: p.email }) : null, el('small', { text: '· ' + p.from }), x]));
+    });
     preview();
   }
-  function selWhere(f) { SEL.clear(); D.interest.forEach(function (r) { if (r.status !== 'unsubscribed' && f(r)) SEL.add(r.id); }); selChanged(); if (tab === 'i') table(); }
+  function selWhere(f) { SEL.clear(); D.interest.forEach(function (r) { if (r.status !== 'unsubscribed' && f(r)) pickI(r); }); selChanged(); table(); }
   $('selAll').addEventListener('click', function () { selWhere(function () { return true; }); });
   $('selNoW').addEventListener('click', function () { selWhere(function (r) { return !r.emailedAt; }); });
   $('selNoG').addEventListener('click', function () { selWhere(function (r) { return !r.giftAt; }); });
   $('selNone').addEventListener('click', function () { selWhere(function () { return false; }); });
+  $('selCards').addEventListener('click', function () { SEL.clear(); D.cards.forEach(pickC); selChanged(); table(); });
+  function addTyped() {
+    var raw = $('addE').value.split(/[\s,;،]+/).filter(Boolean), bad = [];
+    raw.forEach(function (e) { if (EMAIL_RE.test(e)) pickE(e); else bad.push(e); });
+    $('addE').value = bad.join(', ');
+    $('addMsg').textContent = bad.length ? 'هاد مش إيميل صحيح: ' + bad.join('، ') : 'انضاف ✓';
+    selChanged(); table();
+  }
+  $('addB').addEventListener('click', addTyped);
+  $('addE').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addTyped(); } });
 
   function setMode(m) {
     MODE = m;
@@ -468,7 +522,9 @@
     var d = (D && D.mail.defaults[m]) || { subject: {}, link: '/' }, site = (D && D.mail.site) || 'https://rennlli.com';
     $('sAr').value = d.subject.ar || ''; $('sEn').value = d.subject.en || '';
     $('tAr').value = (d.body && d.body.ar) || ''; $('tEn').value = (d.body && d.body.en) || '';
-    $('lnk').value = site + d.link;
+    // the card email links to each person's own card unless a link is written here
+    $('lnk').value = m === 'activated' ? '' : site + d.link;
+    $('lnk').placeholder = m === 'activated' ? 'فاضي = رابط بطاقة كل شخص' : '';
     preview();
   }
   document.querySelectorAll('#mode button').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.m); }); });
@@ -483,7 +539,7 @@
     clearTimeout(pvT);
     pvT = setTimeout(function () {
       if (!D) return;
-      var first = Array.from(SEL).map(byId).filter(Boolean)[0];
+      var first = Array.from(SEL.values()).filter(function (p) { return p.name; })[0];
       call('preview', 'POST', { compose: compose(), lang: PVL, name: first ? first.name : (PVL === 'en' ? 'Sara' : 'سارة') }).then(function (j) {
         if (!j.ok) return; $('pvS').textContent = j.subject; $('pvF').srcdoc = j.html;
       });
@@ -510,10 +566,10 @@
   $('imgX').addEventListener('click', function () { IMG = null; $('imgT').hidden = true; $('imgX').hidden = true; $('imgMsg').textContent = 'PNG أو JPG، بتطلع تحت سطر الترحيب.'; preview(true); });
 
   $('send').addEventListener('click', function () {
-    var ids = Array.from(SEL), c = compose();
+    var ids = Array.from(SEL.values()), c = compose();
     if (!ids.length) return;
     if (!c.image && !c.body.ar.trim() && !c.body.en.trim()) { alert('الإيميل الجديد فاضي: ارفع صورة أو اكتب نص.'); return; }
-    var names = ids.slice(0, 5).map(function (id) { var r = byId(id); return r ? r.name + ' (' + r.email + ')' : ''; }).join('\n') + (ids.length > 5 ? '\n… و' + (ids.length - 5) + ' كمان' : '');
+    var names = ids.slice(0, 5).map(function (p) { return (p.name ? p.name + ' ' : '') + '(' + p.email + ')'; }).join('\n') + (ids.length > 5 ? '\n… و' + (ids.length - 5) + ' كمان' : '');
     var label = { welcome: 'إيميل الترحيب', gift: 'إيميل الهدية', activated: 'إيميل تفعيل البطاقة', custom: 'الإيميل الجديد' }[MODE];
     if (!confirm('رح نبعت ' + label + ' لـ ' + ids.length + ':\n' + names + '\n\nأكمل؟')) return;
     var btn = $('send'), batch = Math.random().toString(36).slice(2, 12), sent = 0, bad = 0, skip = 0, i = 0;
@@ -521,8 +577,8 @@
     (function step() {
       $('sendMsg').textContent = 'ببعت… ' + sent + ' من ' + ids.length;
       var part = ids.slice(i, i + 10); i += 10;
-      if (!part.length) { $('sendMsg').textContent = 'خلص: ' + sent + ' وصلوا' + (bad ? '، ' + bad + ' ما زبطوا (شوف Resend ← Logs)' : '') + (skip ? '، ' + skip + ' تخطّيناهم (ألغوا اشتراكهم)' : ''); SEL.clear(); load(); return; }
-      call('compose-send', 'POST', { ids: part, compose: c, batch: batch }).then(function (j) {
+      if (!part.length) { $('sendMsg').textContent = 'خلص: ' + sent + ' وصلوا' + (bad ? '، ' + bad + ' ما زبطوا (شوف Resend ← Logs)' : '') + (skip ? '، ' + skip + ' تخطّيناهم (ألغوا اشتراكهم أو مكرّرين)' : ''); SEL.clear(); load(); return; }
+      call('compose-send', 'POST', { to: part.map(function (p) { return p.to; }), compose: c, lang: PVL, batch: batch }).then(function (j) {
         if (!j.ok) { $('sendMsg').textContent = 'وقف الإرسال: ' + (j.error === 'mail' ? 'مفاتيح Resend مش مضبوطة' : j.error === 'empty' ? 'الإيميل فاضي' : 'خطأ'); btn.disabled = false; return; }
         sent += j.sent; bad += j.failed; skip += j.skipped; step();
       }).catch(function () { $('sendMsg').textContent = 'انقطع الاتصال بعد ' + sent + '. جرّب كمان مرة.'; btn.disabled = false; });
