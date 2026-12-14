@@ -5,6 +5,7 @@
 //   GET  ?a=data             every interest signup and every published card, with counts
 //   GET  ?a=photo&id=<card>  a card's profile photo (also hidden ones)
 //   POST ?a=send-welcome     the welcome email to signups who never got it (10 per call; the page repeats)
+//                            { id } sends it to that one signup now, even if they had it before (a test or a resend)
 //   POST ?a=send-activation  the "card activated" email to cards with an email that never got it (10 per call)
 //   POST ?a=delete           { interest: <id>, card: <id> } deletes a subscriber and/or a card for good (either or both)
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
@@ -80,10 +81,17 @@ async function data() {
 }
 
 const BATCH = 10;
-async function sendWelcomes() {
+async function sendWelcomes(one) {
   if (!mailReady() || !process.env.UNSUB_SECRET) return { error: 'mail' };
-  const todo = (await interestAll()).filter((r) => r.status !== 'unsubscribed' && !r.emailedAt)
-    .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  let todo;
+  if (one) {
+    const rec = /^[a-f0-9]{32}$/.test(String(one)) ? await readRecord(one) : null;
+    if (!rec) return { error: 'missing' };
+    todo = [{ id: one, ...rec }];
+  } else {
+    todo = (await interestAll()).filter((r) => r.status !== 'unsubscribed' && !r.emailedAt)
+      .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  }
   let sent = 0, failed = 0;
   for (const r of todo.slice(0, BATCH)) {
     const { id, ...rec } = r;
@@ -91,11 +99,11 @@ async function sendWelcomes() {
     const { subject, html, text } = welcomeEmail({ lang: rec.lang, unsubscribeUrl: unsub, site: SITE });
     let ok = false;
     try {
-      ok = await sendMail({ to: rec.email, subject, html, text, tag: 'interest_welcome', idempotencyKey: `welcome-${id}`,
+      ok = await sendMail({ to: rec.email, subject, html, text, tag: 'interest_welcome', idempotencyKey: one ? `welcome-${id}-${Date.now()}` : `welcome-${id}`,
         headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } });
     } catch (e) { console.error('turnip: welcome failed', e && e.message); }
     if (ok) { rec.emailedAt = new Date().toISOString(); await writeRecord(id, rec); sent++; } else failed++;
-    await sleep(550); // Resend allows about 2 emails a second
+    if (!one) await sleep(550); // Resend allows about 2 emails a second
   }
   return { sent, failed, left: Math.max(0, todo.length - sent - failed) };
 }
@@ -179,7 +187,7 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'private, max-age=3600');
     return res.status(200).send(buf);
   }
-  if (a === 'send-welcome' && req.method === 'POST') { const r = await sendWelcomes(); return res.status(r.error ? 503 : 200).json({ ok: !r.error, ...r }); }
+  if (a === 'send-welcome' && req.method === 'POST') { const r = await sendWelcomes(body(req).id); return res.status(r.error === 'missing' ? 404 : r.error ? 503 : 200).json({ ok: !r.error, ...r }); }
   if (a === 'send-activation' && req.method === 'POST') { const r = await sendActivations(); return res.status(r.error ? 503 : 200).json({ ok: !r.error, ...r }); }
   if (a === 'delete' && req.method === 'POST') {
     const b = body(req);

@@ -289,7 +289,7 @@
       ['جرّب', 'tried', function (r) { return (r.tried || []).join(' + ') || '—'; }], ['المصدر', 'source'],
       ['سجّل', 'createdAt', function (r) { return el('span', { cls: 'ltr', text: fmtD(r.createdAt) }); }],
       ['الحالة', 'status', function (r) { return r.status === 'unsubscribed' ? el('span', { cls: 'pill off', text: 'ألغى' }) : el('span', { cls: 'pill on', text: 'مشترك' }); }],
-      ['إيميل الترحيب', 'emailedAt', function (r) { return yes(r.emailedAt, fmtD(r.emailedAt)); }],
+      ['إيميل الترحيب', 'emailedAt', function (r) { return el('span', null, [yes(r.emailedAt, fmtD(r.emailedAt)), ' ', sendOne(r)]); }],
       ['عمل بطاقة', 'cardSlug', function (r) { return r.cardSlug ? link('/' + r.cardSlug, '/' + r.cardSlug) : yes(false); }],
       ['', '', function (r) { return delBtn(r._card || null, r); }],
     ],
@@ -312,6 +312,20 @@
       ['', '', function (c) { return delBtn(c, c._interest); }],
     ],
   };
+  // the welcome email to this one person, now (also again, e.g. as a test)
+  function sendOne(r) {
+    var b = el('button', { cls: 'del', type: 'button', text: r.emailedAt ? 'ابعت مرة ثانية' : 'ابعت', style: 'color:var(--ink);border-color:var(--card)' });
+    if (r.status === 'unsubscribed' || !D.mail.ready || !D.mail.unsub) b.disabled = true;
+    b.addEventListener('click', function () {
+      if (!confirm('نبعت إيميل الترحيب لـ ' + r.email + ' هلأ؟')) return;
+      b.disabled = true; b.textContent = '…';
+      call('send-welcome', 'POST', { id: r.id }).then(function (j) {
+        if (j.ok && j.sent) { b.textContent = 'انبعت ✓'; setTimeout(load, 1500); }
+        else { alert(j.error === 'mail' ? 'مفاتيح Resend مش مضبوطة.' : 'ما زبط الإرسال. شوف Resend ← Logs.'); b.disabled = false; b.textContent = 'ابعت'; }
+      }).catch(function () { alert('انقطع الاتصال.'); b.disabled = false; b.textContent = 'ابعت'; });
+    });
+    return b;
+  }
   // delete for good: the subscriber (signup + email + sheet row) and their card, whichever exist
   function delBtn(card, rec) {
     var b = el('button', { cls: 'del', type: 'button', text: 'حذف' });
