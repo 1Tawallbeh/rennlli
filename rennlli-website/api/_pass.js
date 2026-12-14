@@ -57,6 +57,19 @@ const L = (lang, ar, en) => (lang === 'en' ? en : ar);
 const urlOf = (v) => (/^https?:\/\//i.test(v) ? v : `https://${v}`);
 const liUrl = (v) => urlOf(/linkedin\.com/i.test(v) ? v : `linkedin.com/${String(v).replace(/^\/+/, '')}`);
 
+const qe = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
+function qrVcard(p) {
+  const c = p.contacts, L2 = ['BEGIN:VCARD', 'VERSION:3.0', `N:${qe(p.name)};;;;`, `FN:${qe(p.name)}`];
+  if (p.company) L2.push(`ORG:${qe(p.company)}`);
+  if (p.title) L2.push(`TITLE:${qe(p.title)}`);
+  if (c.phone) L2.push(`TEL;TYPE=CELL:${c.phone.replace(/[^\d+]/g, '')}`);
+  if (c.email) L2.push(`EMAIL;TYPE=INTERNET:${c.email}`);
+  if (c.website) L2.push(`URL:${urlOf(c.website)}`);
+  if (c.linkedin) L2.push(`URL;TYPE=LinkedIn:${liUrl(c.linkedin)}`);
+  L2.push('END:VCARD');
+  return L2.join('\r\n');
+}
+
 // pass.json for a card; used for the signed pass and for the setup-pending preview
 export function passJson(card, cfg) {
   const p = publicView(card), lang = card.lang, col = COLOR[card.color || ''] || COLOR[''], c = p.contacts;
@@ -70,7 +83,7 @@ export function passJson(card, cfg) {
   if (c.email) back.push({ key: 'b-email', label: L(lang, 'الإيميل', 'Email'), value: c.email, dataDetectorTypes: ['PKDataDetectorTypeLink'] });
   if (c.website) back.push({ key: 'b-web', label: L(lang, 'الموقع', 'Website'), value: urlOf(c.website), attributedValue: `<a href="${urlOf(c.website)}">${c.website}</a>` });
   if (c.linkedin) back.push({ key: 'b-li', label: 'LinkedIn', value: liUrl(c.linkedin), attributedValue: `<a href="${liUrl(c.linkedin)}">${c.linkedin.replace(/^https?:\/\/(www\.)?/, '')}</a>` });
-  back.push({ key: 'about', label: 'Rennlli · رنلّي', value: L(lang, 'بطاقة أعمال رقمية بالعربي والإنجليزي. صوّر الرمز لتفتح صفحتي وتحفظ رقمي.', 'A digital business card in Arabic and English. Scan the code to open my page and save my number.') });
+  back.push({ key: 'about', label: 'Rennlli · رنلّي', value: L(lang, 'بطاقة أعمال رقمية بالعربي والإنجليزي. صوّر الرمز لتحفظ رقمي.', 'A digital business card in Arabic and English. Scan the code to save my number.') });
 
   const pass = {
     formatVersion: 1,
@@ -93,7 +106,8 @@ export function passJson(card, cfg) {
       auxiliaryFields: aux,
       backFields: back,
     },
-    barcodes: [{ format: 'PKBarcodeFormatQR', message: p.url, messageEncoding: 'iso-8859-1', altText: p.url.replace(/^https:\/\//, '') }],
+    // the QR holds the contact itself (public details only): scanning saves it with no internet or website in between
+    barcodes: [{ format: 'PKBarcodeFormatQR', message: qrVcard(p), messageEncoding: 'utf-8', altText: L(lang, 'صوّر لحفظ رقمي', 'Scan to save my number') }],
   };
   if (!pass.authenticationToken || !cfg) { delete pass.authenticationToken; delete pass.webServiceURL; }
   return pass;

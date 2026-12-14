@@ -51,15 +51,17 @@
   // ---------- vCard + real QR codes ----------
   function ve(v){ return String(v||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1'); }
   // photo is only added to the downloaded .vcf file (a QR code can't hold an image)
-  function vcard(photoB64){
+  // pub: only the details ticked as public (what the card's QR holds)
+  function vcard(photoB64,pub){
+    var ok=function(k){ return !pub || VIS[k]!==false; };
     var L=['BEGIN:VCARD','VERSION:3.0','N:'+ve(tr(D.name))+';;;;','FN:'+ve(tr(D.name)||tr(D.name2))];
     if(photoB64){ var line='PHOTO;ENCODING=b;TYPE=JPEG:'+photoB64, out=line.slice(0,75); for(var i=75;i<line.length;i+=74) out+='\r\n '+line.slice(i,i+74); L.push(out); }
     if(tr(D.company)) L.push('ORG:'+ve(D.company));
     if(tr(D.title)) L.push('TITLE:'+ve(D.title));
-    if(tr(D.phone)) L.push('TEL;TYPE=CELL:'+tr(D.phone).replace(/[^\d+]/g,''));
-    if(tr(D.email)) L.push('EMAIL;TYPE=INTERNET:'+tr(D.email));
-    if(webUrl()) L.push('URL:'+webUrl());
-    if(liPath()) L.push('URL;TYPE=LinkedIn:https://www.linkedin.com/'+liPath());
+    if(tr(D.phone)&&ok('phone')) L.push('TEL;TYPE=CELL:'+tr(D.phone).replace(/[^\d+]/g,''));
+    if(tr(D.email)&&ok('email')) L.push('EMAIL;TYPE=INTERNET:'+tr(D.email));
+    if(webUrl()&&ok('website')) L.push('URL:'+webUrl());
+    if(liPath()&&ok('linkedin')) L.push('URL;TYPE=LinkedIn:https://www.linkedin.com/'+liPath());
     L.push('END:VCARD');
     return L.join('\r\n');
   }
@@ -71,9 +73,9 @@
     var g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,N,N); g.fillStyle='#2F2629';
     for(var r=0;r<n;r++) for(var c=0;c<n;c++) if(q.isDark(r,c)) g.fillRect(c+margin,r+margin,1,1);
   }
-  // What the card's QR holds. Once the card is published it opens the public page, whose "Save contact"
-  // gives a contact with the owner's photo (a QR code itself can't hold an image). Until then: the contact itself.
-  function qrText(){ return PUB?PUB.url:vcard(); }
+  // What the card's QR holds: the contact itself (public details only), so scanning saves it straight away,
+  // with no internet and no website in between.
+  function qrText(){ return vcard(null,true); }
   function drawQRs(){
     if(!hasQR) return; var q=qrMatrix(qrText());
     all('canvas[data-qr]').forEach(function(cv){ paintQR(cv,q,1); });
@@ -109,6 +111,8 @@
     });
   });
 
+  // the full Rennlli logo at the bottom centre of the digital card: Arabic logo on an Arabic card, light on the dark panel
+  function logoSrc(dir){ return '/assets/logo-h-'+(dir==='rtl'?'ar':'en')+'-'+(D.color==='ink'?'reversed':'color')+'.svg'; }
   // ---------- render everything bound to the visitor's details ----------
   function render(){
     var c=C(), dir=cardDir();
@@ -124,6 +128,7 @@
       el.classList.remove('sand','ink'); if(D.color) el.classList.add(D.color);
       el.classList.toggle('has-img',!!D.photo); el.setAttribute('dir',dir);
       var ph=el.querySelector('.photo'); if(ph) ph.style.backgroundImage=D.photo?'url("'+D.photo+'")':'';
+      var lg=el.querySelector('.ft .lg'); if(lg){ var src=logoSrc(dir); if(lg.getAttribute('src')!==src) lg.setAttribute('src',src); }
     });
     all('.cf').forEach(function(el){ el.setAttribute('dir',dir); });
     var th=$('phTh'); if(th){ th.style.backgroundImage=D.photo?'url("'+D.photo+'")':''; th.style.backgroundSize='cover'; th.style.backgroundPosition='center'; th.classList.toggle('has-img',!!D.photo); }
@@ -313,7 +318,7 @@
     words.forEach(function(w){ var t=cur?cur+' '+w:w; if(g.measureText(t).width<=max||!cur) cur=t; else { lines.push(cur); cur=w; } });
     if(cur) lines.push(cur); return lines;
   }
-  function photoCard(g,PW,PH,photo,mark){
+  function photoCard(g,PW,PH,photo,logo){
     var c=C(), col=PCOL[D.color]||PCOL[''], rtl=cardDir()==='rtl', u=PW/100;
     var X=function(x,w){ return rtl?x:PW-x-(w||0); }; // layout is drawn for Arabic; English mirrors it
     g.save(); g.beginPath(); if(g.roundRect) g.roundRect(0,0,PW,PH,PW*20/300); else g.rect(0,0,PW,PH); g.clip();
@@ -335,10 +340,6 @@
     if(rtl){ g.moveTo(cx,cy-r); g.arc(cx-r,cy-r,r,0,Math.PI/2,false); g.lineTo(cx,cy); }
     else { g.moveTo(cx,cy-r); g.arc(cx+r,cy-r,r,Math.PI,Math.PI/2,true); g.lineTo(cx,cy); }
     g.closePath(); g.fill();
-    // mark chip on the photo
-    var cw=13*u, cxp=X(PW-6*u-cw,cw), cyp=PH*.05;
-    g.fillStyle='rgba(247,242,235,.9)'; rr(g,cxp,cyp,cw,cw,cw*.28);
-    var mw=cw*.74, mh=mw*613.5/773.5; g.drawImage(mark,cxp+(cw-mw)/2,cyp+(cw-mh)/2,mw,mh);
     // text block
     var padX=7*u, x0=rtl?PW-padX:padX, top=PH-lipH+7*u, bottom=PH-6*u, align=rtl?'right':'left';
     g.direction=rtl?'rtl':'ltr'; g.textAlign=align; g.textBaseline='top';
@@ -347,10 +348,12 @@
     ns+=2; g.fillStyle=col.txt; lines.slice(0,2).forEach(function(l,i){ g.fillText(l,x0,top+i*ns*1.02); });
     var y=top+Math.max(2,lines.length)*ns*1.02+3*u;
     var rs=4.4*u; g.font='500 '+rs+'px '+FONT; g.fillStyle=col.sub;
-    var role=[c.title,c.company].filter(Boolean).join(' · '); if(role) g.fillText(clip(g,role,PW-2*padX),x0,y);
-    // footer: company · card number, with a rule above
+    var role=[c.title,c.company].filter(Boolean).map(function(t){ return '\u2068'+t+'\u2069'; }).join(' · '); // each part keeps its own direction if(role) g.fillText(clip(g,role,PW-2*padX),x0,y);
+    // footer: company · Rennlli logo in the middle · card number, with a rule above
     var fs=3.4*u, fH=fs*1.5, fy=bottom-fH;
-    g.textBaseline='top'; g.font='700 '+(fs*1.12)+'px '+FONT; g.fillStyle=col.txt; g.textAlign=align; if(c.company) g.fillText(clip(g,c.company,PW*.5),x0,fy);
+    var lh2=fs*3, lw2=lh2*logo.naturalWidth/logo.naturalHeight; g.drawImage(logo,(PW-lw2)/2,fy+fs*.62-lh2/2,lw2,lh2);
+    g.textBaseline='top'; g.font='700 '+(fs*1.12)+'px '+FONT; g.fillStyle=col.txt; g.textAlign=align;
+    if(c.company){ g.direction=AR.test(c.company)?'rtl':'ltr'; g.fillText(clip(g,c.company,(PW-lw2)/2-padX-3*u),x0,fy); }
     g.font='400 '+fs+'px '+FONT; g.fillStyle=col.sub; g.direction='ltr'; g.textAlign=rtl?'left':'right'; g.fillText('RN-0428',rtl?padX:PW-padX,fy+fs*.1);
     var ruleY=fy-3.5*u; g.globalAlpha=.35; g.fillStyle=col.sub; g.fillRect(padX,ruleY,PW-2*padX,Math.max(1,u*.15)); g.globalAlpha=1;
     // contact lines, sitting just above the rule
@@ -368,7 +371,7 @@
     b.disabled=true; tried.digital=true;
     var PW=1080, PH=Math.round(PW*86/54);
     var photoP=D.photo?img(D.photo).then(function(i){ i.nat=true; return i; }):portraitImg(PW,Math.round(PH*.66));
-    Promise.all([document.fonts.load('800 40px "Rennlli Baloo"'),document.fonts.load('500 40px "Rennlli Baloo"'),document.fonts.load('400 40px "Rennlli Baloo"'),photoP,img('assets/rennlli-mark-color.svg')])
+    Promise.all([document.fonts.load('800 40px "Rennlli Baloo"'),document.fonts.load('500 40px "Rennlli Baloo"'),document.fonts.load('400 40px "Rennlli Baloo"'),photoP,img(logoSrc(cardDir()))])
     .then(function(r){
       var cv=document.createElement('canvas'); cv.width=PW; cv.height=PH; photoCard(cv.getContext('2d'),PW,PH,r[3],r[4]);
       cv.toBlob(function(blob){

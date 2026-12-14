@@ -7,6 +7,8 @@ const ve = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').r
 const urlOf = (v) => (/^https?:\/\//i.test(v) ? v : `https://${v}`);
 const liUrl = (v) => urlOf(/linkedin\.com/i.test(v) ? v : `linkedin.com/${String(v).replace(/^\/+/, '')}`);
 const AR = /[\u0600-\u06FF]/;
+// "share your details back" form under the card: off for now (the endpoint stays; set true to show it again)
+const SHOW_EXCHANGE = false;
 
 function vcard(p, photoB64, photoType = 'JPEG') {
   const L = ['BEGIN:VCARD', 'VERSION:3.0', `N:${ve(p.name)};;;;`, `FN:${ve(p.name)}`];
@@ -39,6 +41,8 @@ function page(p, slug) {
   if (p.contacts.website) rows.push(['website', T('الموقع', 'Website'), p.contacts.website.replace(/^https?:\/\//, ''), urlOf(p.contacts.website)]);
   if (p.contacts.linkedin) rows.push(['linkedin', 'LinkedIn', p.contacts.linkedin.replace(/^https?:\/\/(www\.)?/, ''), liUrl(p.contacts.linkedin)]);
   const cardDir = AR.test(p.name) ? 'rtl' : 'ltr';
+  // the full Rennlli logo, centred at the bottom: Arabic logo on an Arabic card, light on the dark panel
+  const logo = `/assets/logo-h-${cardDir === 'rtl' ? 'ar' : 'en'}-${p.color === 'ink' ? 'reversed' : 'color'}.svg`;
   const first = esc(String(p.name || '').trim().split(/\s+/)[0]);
   const photo = p.photo ? `${SITE}/api/profile?slug=${slug}&format=photo&v=${encodeURIComponent(p.updatedAt)}` : '';
   // the card shows phone and email like the digital card in the Rennlli app
@@ -67,8 +71,6 @@ main{width:100%;max-width:400px;display:grid;gap:14px}
   box-shadow:0 1px 0 rgba(47,38,41,.08),0 34px 50px -26px rgba(0,0,0,.75);color:var(--txt);direction:rtl;container-type:inline-size;text-align:start;line-height:1.45;margin-bottom:6px}
 .pc .photo{position:absolute;inset:0 0 34% 0;background:#E6D5C2 center/cover no-repeat;display:grid;place-items:center}
 .pc .photo img{width:44%;height:auto;opacity:.9;margin-bottom:12%}
-.pc .chipm{position:absolute;top:5%;right:6%;width:13%;aspect-ratio:1;border-radius:28%;background:rgba(247,242,235,.88);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;z-index:2}
-.pc .chipm img{width:74%;height:auto}
 .pc .lip{position:absolute;right:0;bottom:0;width:66%;height:44%;background:var(--pnl);border-top-left-radius:22px;z-index:3}
 .pc .lip::before{content:"";position:absolute;left:-22px;bottom:77.27%;width:22px;height:22px;background:radial-gradient(circle at 0 0,transparent 21.5px,var(--pnl) 22px)}
 .pc .pnl{position:absolute;inset:auto 0 0 0;height:34%;background:var(--pnl);z-index:3}
@@ -80,12 +82,15 @@ main{width:100%;max-width:400px;display:grid;gap:14px}
 .pc .ct div{display:flex;align-items:center;gap:6px;min-width:0}
 .pc .ct svg{width:1.15em;height:1.15em;fill:none;stroke:var(--sub);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .pc .ct span{direction:ltr;unicode-bidi:isolate;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pc .ft{display:flex;justify-content:space-between;align-items:center;border-top:1px solid color-mix(in srgb,var(--sub) 35%,transparent);padding-top:3.5%;margin-top:3.5%;font-size:clamp(7px,3.4cqi,11px);color:var(--sub)}
-.pc .ft b{color:var(--txt);font-weight:700;font-size:1.12em}
+.pc .ft{display:grid;grid-template-columns:1fr auto 1fr;gap:4%;align-items:center;border-top:1px solid color-mix(in srgb,var(--sub) 35%,transparent);padding-top:3.5%;margin-top:3.5%;font-size:clamp(7px,3.4cqi,11px);color:var(--sub)}
+.pc .ft b{color:var(--txt);font-weight:700;font-size:1.12em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;text-align:start}
+.pc .ft .lg{height:3em;width:auto;display:block}
+.pc .ft .no{direction:ltr;unicode-bidi:isolate;justify-self:end}
+/* each piece of text keeps its own direction (an English title on an Arabic card, and the reverse) */
+.pc .nm,.pc .rl bdi{unicode-bidi:isolate}
 .pc[dir="ltr"]{direction:ltr}
 .pc[dir="ltr"] .lip{right:auto;left:0;border-top-left-radius:0;border-top-right-radius:22px}
 .pc[dir="ltr"] .lip::before{left:auto;right:-22px;background:radial-gradient(circle at 100% 0,transparent 21.5px,var(--pnl) 22px)}
-.pc[dir="ltr"] .chipm{right:auto;left:6%}
 .n2{text-align:center;color:var(--mute);font-size:14px;margin-top:-6px}
 .save,.btn{display:flex;justify-content:center;align-items:center;gap:8px;background:var(--fg);color:var(--ink);border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:16px;text-decoration:none;cursor:pointer;width:100%}
 .btn.ghost{background:none;color:var(--fg);border:1px solid var(--line)}
@@ -117,20 +122,19 @@ footer a{color:var(--card)}
 <body><main>
   <article class="pc" dir="${cardDir}" aria-label="${esc(p.name)}">
     <div class="photo"${photo ? ` style="background-image:url('${photo}')"` : ''}>${photo ? '' : '<img src="/assets/rennlli-mark-color.svg" alt="" width="140">'}</div>
-    ${photo ? '<div class="chipm"><img src="/assets/rennlli-mark-black.svg" alt=""></div>' : ''}
     <div class="pnl"></div><div class="lip"></div>
     <div class="body">
-      <h1 class="nm">${esc(p.name)}</h1>
-      ${p.title || p.company ? `<div class="rl">${esc(p.title)}${p.title && p.company ? ' · ' : ''}${p.company ? `<b>${esc(p.company)}</b>` : ''}</div>` : ''}
+      <h1 class="nm" dir="auto">${esc(p.name)}</h1>
+      ${p.title || p.company ? `<div class="rl">${p.title ? `<bdi>${esc(p.title)}</bdi>` : ''}${p.title && p.company ? ' · ' : ''}${p.company ? `<b><bdi>${esc(p.company)}</bdi></b>` : ''}</div>` : ''}
       <div class="ct">${ct}</div>
-      <div class="ft"><b>${esc(p.company || 'Rennlli')}</b><span dir="ltr">${esc(p.number)}</span></div>
+      <div class="ft"><b dir="auto">${esc(p.company)}</b><img class="lg" src="${logo}" alt="Rennlli"><span class="no">${esc(p.number)}</span></div>
     </div>
   </article>
   ${p.name2 ? `<div class="n2" dir="auto">${esc(p.name2)}</div>` : ''}
   <a class="save" href="/${slug}.vcf">${T('احفظ جهة الاتصال', 'Save contact')}</a>
   ${rows.length ? `<div class="rows">${rows.map(([k, l, v, h]) => `<a class="row" href="${esc(h)}"${k === 'website' || k === 'linkedin' ? ' target="_blank" rel="noopener"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg><span>${l}</span><em>${esc(v)}</em></a>`).join('')}</div>` : ''}
 
-  <section class="xc" id="exchange" aria-labelledby="xh">
+  ${SHOW_EXCHANGE ? `  <section class="xc" id="exchange" aria-labelledby="xh">
     <div id="xIntro">
       <h2 id="xh">${T(`بادل ${first} معلوماتك`, `Share your details with ${first}`)}</h2>
       <p>${T('اكتب معلوماتك وبتوصله فوراً، عشان يحفظ رقمك ويتابع معك.', 'Add your details and they reach them right away, so they can save your number and follow up.')}</p>
@@ -151,13 +155,14 @@ footer a{color:var(--card)}
       <button class="btn" type="submit" id="xBtn">${T('ابعت معلوماتي', 'Send my details')}</button>
     </form>
     <div class="done" id="xDone" hidden role="status"><i></i><b>${T(`وصلت معلوماتك لـ ${first}`, `${first} has your details`)}</b><p>${T('لا تنسى تحفظ جهة اتصاله فوق.', 'Don’t forget to save their contact above.')}</p></div>
-  </section>
+  </section>` : ''}
 
   <footer>${T('بطاقة أعمال على', 'A business card on')} <a href="${SITE}">rennlli.com</a> · <a href="${SITE}/#try">${T('اعمل بطاقتك', 'Make yours')}</a></footer>
 </main>
 <script>
 (function(){
-  var f=document.getElementById('xForm'), btn=document.getElementById('xBtn'), err=document.getElementById('xErr');
+  var f=document.getElementById('xForm'); if(!f) return;
+  var btn=document.getElementById('xBtn'), err=document.getElementById('xErr');
   var MSG=${JSON.stringify({
     name: T('اكتب اسمك.', 'Please add your name.'), contact: T('اكتب رقمك أو إيميلك عشان يقدر يتواصل معك.', 'Add your phone or email so they can reach you.'),
     phone: T('الرقم مش واضح، جرّب كمان مرة.', 'That phone number doesn’t look right.'), email: T('الإيميل مش واضح، جرّب كمان مرة.', 'That email doesn’t look right.'),
