@@ -164,11 +164,11 @@
     var drop=$('phDrop'); drop.classList.add('busy');
     var url=URL.createObjectURL(f), im=new Image();
     im.onload=function(){
-      var s=Math.min(1,MAXPX/Math.max(im.naturalWidth,im.naturalHeight)), w=Math.round(im.naturalWidth*s), h=Math.round(im.naturalHeight*s);
+      // the original (up to 1600 px) is kept on this page, so the photo can be adjusted again later
+      var s=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)), w=Math.round(im.naturalWidth*s), h=Math.round(im.naturalHeight*s);
       var cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(im,0,0,w,h);
-      D.photo=cv.toDataURL('image/jpeg',.88); photoDirty=true; URL.revokeObjectURL(url); drop.classList.remove('busy'); $('phIn').value='';
-      $('phDel').hidden=false; render(); showPSide('front');
-      if(PUB) savePhotoNow(); else toast(T('حطّينا صورتك على البطاقة.','Your photo is on the card.'));
+      var src=cv.toDataURL('image/jpeg',.9); URL.revokeObjectURL(url); drop.classList.remove('busy'); $('phIn').value='';
+      editPhoto(src,true);
     };
     im.onerror=function(){
       URL.revokeObjectURL(url); drop.classList.remove('busy'); $('phIn').value='';
@@ -177,8 +177,65 @@
     };
     im.src=url;
   }
+  // ---- photo editor: zoom, drag and rotate inside the card's photo frame (600 x 630, the photo area of the card) ----
+  var PE=null;
+  function editPhoto(src,isNew){
+    img(src).then(function(im){
+      if(!PE) PE=buildPhotoEditor();
+      PE.im=im; PE.src=src; PE.isNew=isNew; PE.rot=0; PE.z=1; PE.x=0; PE.y=0; PE.zoom.value=1;
+      PE.el.hidden=false; PE.draw(); setTimeout(function(){ PE.done.focus(); },30);
+    }).catch(function(){ toast(T('ما قدرنا نفتح هاي الصورة. جرّب صورة JPG أو PNG.','We couldn’t open that image. Try a JPG or PNG.')); });
+  }
+  function buildPhotoEditor(){
+    var el=document.createElement('div'); el.className='phed'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
+    el.innerHTML='<div class="phed-box" dir="'+(lang==='en'?'ltr':'rtl')+'"><h4></h4><p></p><div class="phed-frame"><canvas></canvas></div>'+
+      '<div class="phed-row"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M20 20l-4.5-4.5"/></svg><input type="range" min="1" max="4" step="0.01" value="1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M11 8v6M20 20l-4.5-4.5"/></svg></div>'+
+      '<div class="phed-acts"><button type="button" class="b s" data-a="rot"></button><button type="button" class="b s" data-a="reset"></button><span class="grow"></span><button type="button" class="b s" data-a="cancel"></button><button type="button" class="b p s" data-a="done"></button></div></div>';
+    document.body.appendChild(el);
+    el.querySelector('h4').textContent=T('ظبّط صورتك','Adjust your photo');
+    el.querySelector('p').textContent=T('اسحب الصورة لتحرّكها، وكبّر أو صغّر من الشريط. هيك رح تطلع على بطاقتك.','Drag to move, use the slider to zoom. This is how it shows on your card.');
+    var by=function(a){ return el.querySelector('[data-a="'+a+'"]'); };
+    by('rot').textContent=T('لفّ ↻','Rotate ↻'); by('reset').textContent=T('رجّعها','Reset'); by('cancel').textContent=T('إلغاء','Cancel'); by('done').textContent=T('تمام','Done');
+    var frame=el.querySelector('.phed-frame'), cv=el.querySelector('canvas'), zoom=el.querySelector('input'), FW=600, FH=630;
+    var P={el:el,zoom:zoom,done:by('done')};
+    function dims(){ var r=P.rot%180!==0; return {w:r?P.im.naturalHeight:P.im.naturalWidth, h:r?P.im.naturalWidth:P.im.naturalHeight}; }
+    function clamp(){ var d=dims(), sc=Math.max(FW/d.w,FH/d.h)*P.z, mx=Math.max(0,(d.w*sc-FW)/2), my=Math.max(0,(d.h*sc-FH)/2); P.x=Math.max(-mx,Math.min(mx,P.x)); P.y=Math.max(-my,Math.min(my,P.y)); return sc; }
+    function paint(ctx,W,H){
+      var sc=clamp(), k=W/FW; ctx.fillStyle='#E6D5C2'; ctx.fillRect(0,0,W,H);
+      ctx.save(); ctx.translate(W/2+P.x*k,H/2+P.y*k); ctx.rotate(P.rot*Math.PI/180); ctx.scale(sc*k,sc*k);
+      ctx.imageSmoothingQuality='high'; ctx.drawImage(P.im,-P.im.naturalWidth/2,-P.im.naturalHeight/2); ctx.restore();
+    }
+    P.draw=function(){ cv.width=FW; cv.height=FH; paint(cv.getContext('2d'),FW,FH); };
+    zoom.addEventListener('input',function(){ P.z=+zoom.value; P.draw(); });
+    frame.addEventListener('wheel',function(e){ e.preventDefault(); P.z=Math.max(1,Math.min(4,P.z*(e.deltaY<0?1.08:1/1.08))); zoom.value=P.z; P.draw(); },{passive:false});
+    // drag with one finger or the mouse; pinch with two fingers
+    var pts={}, last=null, pinch=null;
+    frame.addEventListener('pointerdown',function(e){ frame.setPointerCapture(e.pointerId); pts[e.pointerId]={x:e.clientX,y:e.clientY}; last=null; pinch=null; });
+    frame.addEventListener('pointermove',function(e){
+      if(!pts[e.pointerId]) return; pts[e.pointerId]={x:e.clientX,y:e.clientY};
+      var ids=Object.keys(pts), k=FW/frame.clientWidth;
+      if(ids.length===1){ if(last){ P.x+=(e.clientX-last.x)*k; P.y+=(e.clientY-last.y)*k; P.draw(); } last={x:e.clientX,y:e.clientY}; }
+      else if(ids.length===2){ var a=pts[ids[0]], b=pts[ids[1]], d=Math.hypot(a.x-b.x,a.y-b.y); if(pinch){ P.z=Math.max(1,Math.min(4,P.z*d/pinch)); zoom.value=P.z; P.draw(); } pinch=d; }
+    });
+    function up(e){ delete pts[e.pointerId]; last=null; pinch=null; }
+    frame.addEventListener('pointerup',up); frame.addEventListener('pointercancel',up);
+    by('rot').addEventListener('click',function(){ P.rot=(P.rot+90)%360; P.x=0; P.y=0; P.draw(); });
+    by('reset').addEventListener('click',function(){ P.rot=0; P.z=1; P.x=0; P.y=0; zoom.value=1; P.draw(); });
+    function close(){ el.hidden=true; }
+    by('cancel').addEventListener('click',close);
+    el.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
+    el.addEventListener('click',function(e){ if(e.target===el) close(); });
+    by('done').addEventListener('click',function(){
+      var out=document.createElement('canvas'); out.width=900; out.height=945; paint(out.getContext('2d'),900,945);
+      D.photo=out.toDataURL('image/jpeg',.88); D.photoSrc=P.src; photoDirty=true; close();
+      $('phDel').hidden=false; $('phEdit').hidden=false; render(); showPSide('front');
+      if(PUB) savePhotoNow(); else toast(P.isNew?T('حطّينا صورتك على البطاقة.','Your photo is on the card.'):T('ظبّطنا صورتك.','Photo adjusted.'));
+    });
+    return P;
+  }
+  $('phEdit').addEventListener('click',function(){ if(D.photo) editPhoto(D.photoSrc||D.photo,false); });
   $('phIn').addEventListener('change',function(e){ loadPhoto(e.target.files&&e.target.files[0]); });
-  $('phDel').addEventListener('click',function(){ D.photo=null; photoDirty=true; $('phIn').value=''; $('phDel').hidden=true; render(); if(PUB) savePhotoNow(); });
+  $('phDel').addEventListener('click',function(){ D.photo=null; D.photoSrc=null; photoDirty=true; $('phIn').value=''; $('phDel').hidden=true; $('phEdit').hidden=true; render(); if(PUB) savePhotoNow(); });
   ['phDrop','pflip'].forEach(function(id){
     var z=$(id);
     z.addEventListener('dragover',function(e){ if(e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types,'Files')>-1){ e.preventDefault(); z.classList.add('over'); } });
@@ -439,7 +496,14 @@
   var ERRS={name:['اكتب اسمك (حرفين على الأقل).','Type your name (at least 2 letters).'],phone:['رقم الهاتف مش مزبوط.','That phone number looks wrong.'],
     email:['الإيميل مش مزبوط.','That email looks wrong.'],website:['رابط الموقع مش مزبوط.','That website link looks wrong.'],
     linkedin:['رابط لينكدإن لازم يكون مثل in/your-name.','The LinkedIn link should look like in/your-name.'],slug:['هالرابط مأخوذ. جرّب غيره.','That link is taken. Try another.'],
-    photo:['ما زبط رفع الصورة. جرّب صورة ثانية.','The photo didn’t upload. Try another one.'],owner:['انتهت صلاحية رابط التعديل.','This edit link is no longer valid.']};
+    photo:['ما زبط رفع الصورة. جرّب صورة ثانية.','The photo didn’t upload. Try another one.'],owner:['انتهت صلاحية رابط التعديل.','This edit link is no longer valid.'],
+    'email-required':['ضيف إيميلك بخطوة معلومات التواصل، لازم نأكّده قبل النشر.','Add your email in the contact step; we confirm it before publishing.'],
+    'email-taken':['هالإيميل عليه بطاقة ثانية. إذا هي إلك، افتح صفحتها واكبس «عدّل بطاقتك».','This email already has a card. If it’s yours, open its page and tap “Edit your card”.'],
+    otp:['الرمز غلط. تأكد منه وجرّب كمان مرة.','That code is wrong. Check it and try again.'],
+    'otp-expired':['الرمز انتهى. اكبس «ابعت الرمز مرة ثانية».','That code has expired. Tap “Send the code again”.'],
+    'otp-tries':['جرّبت كثير. اطلب رمز جديد.','Too many tries. Ask for a new code.'],
+    'otp-wait':['استنى شوي قبل ما نبعت رمز جديد.','Please wait a little before asking for a new code.'],
+    mail:['ما قدرنا نبعت الإيميل هلأ. جرّب كمان شوي.','We couldn’t send the email right now. Please try again shortly.']};
   function errText(code){ var e=ERRS[code]; return e?T(e[0],e[1]):T('صار خطأ. جرّب كمان شوي.','Something went wrong. Please try again shortly.'); }
   function showErr(msg){ var e=$('pubErr'); e.textContent=msg||''; e.hidden=!msg; }
 
@@ -488,7 +552,7 @@
     photoDirty=false;
     if(card.hasPhoto){
       return fetch('/api/cards?action=photo',{cache:'no-store',headers:{Authorization:'Bearer '+OWN_KEY}}).then(function(r){ return r.ok?r.blob():null; })
-        .then(function(b){ if(!b) return; return new Promise(function(res){ var fr=new FileReader(); fr.onload=function(){ D.photo=fr.result; $('phDel').hidden=false; res(); }; fr.readAsDataURL(b); }); })
+        .then(function(b){ if(!b) return; return new Promise(function(res){ var fr=new FileReader(); fr.onload=function(){ D.photo=fr.result; D.photoSrc=null; $('phDel').hidden=false; $('phEdit').hidden=false; res(); }; fr.readAsDataURL(b); }); })
         .catch(function(){});
     }
     return Promise.resolve();
@@ -496,29 +560,93 @@
   all('[data-vis]').forEach(function(x){ x.addEventListener('change',function(){ VIS[x.dataset.vis]=x.checked; render(); markDirty(); }); });
   $('p-slug').addEventListener('input',function(){ var v=this.value.toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,30); if(v!==this.value) this.value=v; render(); });
 
+  // ---- the link: checked as you type (free, taken, or not valid) ----
+  var slugT=null;
+  function checkSlug(){
+    var v=$('p-slug').value.trim(), m=$('slugMsg'); clearTimeout(slugT);
+    if(!v){ m.textContent=''; m.className='slugmsg'; return; }
+    slugT=setTimeout(function(){
+      api('GET','slug-check&slug='+encodeURIComponent(v)).then(function(j){
+        if($('p-slug').value.trim()!==v) return;
+        if(!j.valid){ m.textContent=T('الرابط لازم يكون حرفين إنجليزي أو أرقام على الأقل.','The link needs at least 2 English letters or numbers.'); m.className='slugmsg no'; }
+        else if(PUB && j.slug===PUB.slug){ m.textContent=T('هاد رابطك الحالي.','This is your current link.'); m.className='slugmsg'; }
+        else if(j.free){ m.textContent=T('✓ الرابط متاح','✓ This link is free'); m.className='slugmsg ok'; }
+        else { m.textContent=T('✗ هالرابط مأخوذ، جرّب غيره.','✗ That link is taken; try another.'); m.className='slugmsg no'; }
+      }).catch(function(){});
+    },350);
+  }
+  $('p-slug').addEventListener('input',checkSlug);
+
+  // ---- the email code: sent before publishing; changing the email asks for a new one ----
+  var OTP_FOR=null;
+  function pubLabel(){ $('pubBtn').textContent=OTP_FOR?T('أكّد وانشر','Confirm and publish'):T('ابعتلي رمز التأكيد','Send me the code'); }
+  function resetOtp(){ OTP_FOR=null; $('otpRow').hidden=true; $('p-otp').value=''; pubLabel(); }
+  document.addEventListener('input',function(e){ if(e.target.dataset && e.target.dataset.k==='email' && OTP_FOR && tr(D.email).toLowerCase()!==OTP_FOR) resetOtp(); });
+  function sendCode(email){
+    return api('POST','otp',{email:email,lang:lang,name:tr(D.name)}).then(function(j){
+      if(!j.ok){ showErr(errText(j.error)+(j.wait?T(' ('+j.wait+' ثانية)',' ('+j.wait+' s)'):'')); return false; }
+      OTP_FOR=email; $('otpRow').hidden=false; $('p-otp').value='';
+      $('otpTo').textContent=T('بعتنا الرمز على ','We sent the code to ')+email+T('. شيك الإيميل (وكمان الرسائل غير المرغوبة).','. Check your inbox (and spam).');
+      pubLabel(); setTimeout(function(){ $('p-otp').focus(); },50); return true;
+    });
+  }
+  $('otpAgain').addEventListener('click',function(){ var e=OTP_FOR||tr(D.email).toLowerCase(); showErr(''); if(e) sendCode(e).catch(function(){ showErr(errText('mail')); }); });
+  $('p-otp').addEventListener('input',function(){ var v=this.value.replace(/\D/g,'').slice(0,6); if(v!==this.value) this.value=v; if(v.length===6) $('pubBtn').click(); });
+  pubLabel();
+
   $('pubBtn').addEventListener('click',function(){
     var b=this; showErr(''); if(!valid(1)||!valid(2)) return;
-    b.disabled=true; b.textContent=T('عم ننشر…','Publishing…');
+    var email=tr(D.email).toLowerCase();
+    if(!email){ showErr(errText('email-required')); return; }
+    if(b.disabled) return;
+    b.disabled=true;
+    // step 1: the link must be free, then the code goes to the email
+    if(OTP_FOR!==email){
+      b.textContent=T('لحظة…','One moment…');
+      var v=$('p-slug').value.trim();
+      api('GET','slug-check&slug='+encodeURIComponent(v)).then(function(j){
+        if(v && (!j.valid||!j.free)){ showErr(errText('slug')); checkSlug(); return; }
+        return sendCode(email);
+      }).catch(function(){ showErr(T('في مشكلة بالاتصال. جرّب مرة ثانية.','Connection problem. Please try again.')); })
+      .then(function(){ b.disabled=false; pubLabel(); });
+      return;
+    }
+    // step 2: publish with the code
+    var code=$('p-otp').value.trim();
+    if(!/^\d{6}$/.test(code)){ b.disabled=false; showErr(T('اكتب الرمز (6 أرقام) اللي وصلك على إيميلك.','Type the 6-digit code from your email.')); $('p-otp').focus(); return; }
+    b.textContent=T('عم ننشر…','Publishing…');
     photoDirty=!!D.photo;
     photoPayload().then(function(photo){
-      var body=cardBody(); if(photo) body.photo=photo; body.company_site=$('p-site').value;
+      var body=cardBody(); if(photo) body.photo=photo; body.company_site=$('p-site').value; body.otp=code;
       return api('POST','',body);
     }).then(function(j){
       if(j.ok && j.ownerKey){
-        OWN_KEY=j.ownerKey; store('rn-owner',OWN_KEY); photoDirty=false; setPublished(j.card); tried.digital=true;
+        OWN_KEY=j.ownerKey; store('rn-owner',OWN_KEY); photoDirty=false; resetOtp(); setPublished(j.card); tried.digital=true;
         toast(T('نشرنا بطاقتك! احفظ رابط التعديل بمكان آمن.','Your card is live! Keep the edit link somewhere safe.'));
-      } else showErr(errText(j.error));
+      } else {
+        if(j.error==='otp-expired'||j.error==='otp-tries'||j.error==='email-taken') resetOtp();
+        if(j.error==='slug') checkSlug();
+        showErr(errText(j.error));
+      }
     }).catch(function(){ showErr(T('في مشكلة بالاتصال. جرّب مرة ثانية.','Connection problem. Please try again.')); })
-    .then(function(){ b.disabled=false; b.textContent=T('انشر بطاقتي','Publish my card'); });
+    .then(function(){ b.disabled=false; pubLabel(); });
   });
 
   // photoOnly: a new or removed photo on a published card is saved straight away (the rest of the card as last published)
-  function publishUpdate(photoOnly){
+  function publishUpdate(photoOnly,otp){
     var drop=$('phDrop'); if(photoOnly) drop.classList.add('busy');
     var sent=photoOnly?JSON.parse(synced.replace(/#p$/,'')):cardBody();
     return photoPayload().then(function(photo){
-      var body=JSON.parse(JSON.stringify(sent)); if(photo!==undefined) body.photo=photo; return api('PUT','',body);
+      var body=JSON.parse(JSON.stringify(sent)); if(photo!==undefined) body.photo=photo; if(otp) body.otp=otp; return api('PUT','',body);
     }).then(function(j){
+      // a new email on the card: confirm it with a code, then send the same changes again
+      if(!j.ok && j.error==='otp-needed' && j.email){
+        return api('POST','otp',{email:j.email,lang:lang,name:tr(D.name)}).then(function(o){
+          if(!o.ok){ toast(errText(o.error)); return; }
+          var code=window.prompt(T('غيّرت إيميل البطاقة. بعتنا رمز تأكيد على '+j.email+'، اكتبه هون:','You changed the card’s email. We sent a code to '+j.email+'; type it here:'));
+          if(code) return publishUpdate(photoOnly,code.replace(/\D/g,''));
+        });
+      }
       if(j.ok){
         photoDirty=false; setPublished(j.card);
         // text edits not published yet stay marked as unpublished

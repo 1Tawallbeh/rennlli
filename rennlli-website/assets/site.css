@@ -293,6 +293,11 @@ html[dir="ltr"] .hero-viz .pc.hv-pc{transform:rotate(-3deg)}
 .slugrow .inp{border:0;border-radius:0;height:34px;padding-inline:2px 10px;text-align:left}
 .slugrow .inp:focus{border:0;padding-inline:2px 10px;box-shadow:none}
 .slugrow:focus-within{box-shadow:0 0 0 2px var(--ink)}
+.slugmsg{font-size:12.5px;color:var(--clay-text);min-height:1em}
+.slugmsg.ok{color:#2E7D4F}.slugmsg.no{color:#B3261E}
+.otprow{display:flex;gap:8px;align-items:center}
+.otprow .inp{flex:1;letter-spacing:.4em;font-size:18px;text-align:center;height:40px;min-width:0}
+.otprow .b{white-space:nowrap}
 .vis{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px}
 .vis legend{font-size:12px;font-weight:600;margin-bottom:6px;padding:0}
 .vis label{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
@@ -354,3 +359,19 @@ html[dir="ltr"] .hero-viz .pc.hv-pc{transform:rotate(-3deg)}
   .hero .btns > .cta{grid-column:1 / -1}
   .hero-text{gap:18px}
 }
+
+/* photo editor: zoom, drag, rotate inside the card's photo frame */
+.phed{position:fixed;inset:0;z-index:100;background:rgba(20,17,18,.72);display:grid;place-items:center;padding:16px}
+.phed[hidden]{display:none}
+.phed-box{background:#FDFBF8;color:#2F2629;border-radius:18px;padding:18px;width:min(380px,100%);display:grid;gap:12px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}
+.phed-box h4{margin:0;font-size:17px;color:#2F2629;font-weight:700}
+.phed-box p{margin:0;font-size:12.5px;color:var(--clay-text)}
+.phed-frame{position:relative;width:100%;aspect-ratio:600/630;border-radius:14px;overflow:hidden;background:#E6D5C2;touch-action:none;cursor:grab}
+.phed-frame:active{cursor:grabbing}
+.phed-frame canvas{width:100%;height:100%;display:block}
+.phed-frame::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#fff3,#fff3) 33.33% 0/1px 100% no-repeat,linear-gradient(#fff3,#fff3) 66.66% 0/1px 100% no-repeat,linear-gradient(#fff3,#fff3) 0 33.33%/100% 1px no-repeat,linear-gradient(#fff3,#fff3) 0 66.66%/100% 1px no-repeat}
+.phed-row{display:flex;gap:10px;align-items:center}
+.phed-row input[type=range]{flex:1;accent-color:var(--ink)}
+.phed-row svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none}
+.phed-acts{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.phed-acts .grow{flex:1}

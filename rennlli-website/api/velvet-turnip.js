@@ -15,7 +15,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { list } from '@vercel/blob';
 import { readRecord, writeRecord, unsubUrl, toSheet, SITE, mailLang, idFor } from './_shared.js';
-import { readJSON, readBin, saveCard, getCard, removePrefix, releaseSlug, writeBin, randomHex, dataUrlBuffer } from './_store.js';
+import { readJSON, readBin, saveCard, getCard, removePrefix, releaseSlug, releaseEmail, writeBin, randomHex, dataUrlBuffer } from './_store.js';
 import { forgetSerial } from './_wallet-sync.js';
 import { welcomeEmail, activationEmail, composeEmail, TEMPLATES, sendMail, mailReady } from './_email.js';
 
@@ -223,6 +223,7 @@ async function remove({ interest, card }) {
     await removePrefix(`photos/${c.id}/`);
     await removePrefix(`exchanges/${c.id}/`);
     await releaseSlug(c.slug, c.id);
+    await releaseEmail(String((c.contacts && c.contacts.email && c.contacts.email.value) || ''), c.id);
     try { await forgetSerial(c.id); } catch (e) { console.error('turnip: wallet cleanup failed', e && e.message); }
     await removePrefix(`cards/${c.id}.json`);
     done.card = true;

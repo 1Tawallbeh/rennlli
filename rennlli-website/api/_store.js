@@ -96,6 +96,42 @@ export async function freeSlug(base, id) {
   const s = `card-${randomHex(4)}`; await claimSlug(s, id); return s;
 }
 
+// ---------- one card per email: emails/<key>.json = { id } ----------
+export const emailKey = (email) => createHash('sha256').update(String(email || '').trim().toLowerCase()).digest('hex').slice(0, 32);
+const cardEmailOf = (c) => String((c && c.contacts && c.contacts.email && c.contacts.email.value) || '').trim().toLowerCase();
+// cards made before this index existed are added to it once, on first use
+async function buildEmailIndex() {
+  if (await readJSON('emails/_built.json')) return;
+  for (const p of await listPaths('cards/')) {
+    const c = await readJSON(p);
+    const e = cardEmailOf(c);
+    if (c && e && !(await readJSON(`emails/${emailKey(e)}.json`))) await writeJSON(`emails/${emailKey(e)}.json`, { id: c.id });
+  }
+  await writeJSON('emails/_built.json', { at: new Date().toISOString() });
+}
+// the id of the card that uses this email, or null (an index entry whose card is gone or changed email is ignored)
+export async function emailOwner(email) {
+  const e = String(email || '').trim().toLowerCase(); if (!e) return null;
+  await buildEmailIndex();
+  const cur = await readJSON(`emails/${emailKey(e)}.json`);
+  if (!cur) return null;
+  const c = await getCard(cur.id);
+  return c && cardEmailOf(c) === e ? c.id : null;
+}
+export async function claimEmail(email, id) {
+  const e = String(email || '').trim().toLowerCase(), path = `emails/${emailKey(e)}.json`;
+  const owner = await emailOwner(e);
+  if (owner && owner !== id) return false;
+  await writeJSON(path, { id });
+  return true;
+}
+export async function releaseEmail(email, id) {
+  const e = String(email || '').trim().toLowerCase(); if (!e) return;
+  const path = `emails/${emailKey(e)}.json`, cur = await readJSON(path);
+  if (cur && cur.id === id) await removePrefix(path);
+}
+export const slugFree = async (slug, id) => { const cur = await readJSON(`slugs/${slug}.json`); return !cur || cur.id === id; };
+
 // ---------- owner keys: "<id>.<secret>"; only the hash of the secret is stored ----------
 export function newOwnerKey(id) { const secret = randomHex(24); return { key: `${id}.${secret}`, hash: sha256(secret) }; }
 export async function cardForOwner(req) {

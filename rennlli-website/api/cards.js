@@ -10,18 +10,27 @@
 //   GET    /api/cards?action=photo        owner: their own photo (also when it is hidden from the public page)
 //   POST   /api/cards?action=edit-link    public: { slug } emails the card's owner a link to edit it (valid 1 hour)
 //   POST   /api/cards?action=claim        public: { token } from that link -> a new owner key for this device
+//   POST   /api/cards?action=otp          { email } emails a 6-digit code to confirm the address (needed to publish, or to
+//                                         change a card's email; one card per email, so a used address is refused here)
+//   GET    /api/cards?action=slug-check&slug=  public: { valid, free } for the link field
+// Publishing needs: an email, its code (b.otp), and a free link (a taken link is refused, never swapped for another).
 import {
   SITE, randomHex, newOwnerKey, cardForOwner, saveCard, getCard, applyInput, ownerView, publicView, cleanSlug, validSlug,
   claimSlug, releaseSlug, freeSlug, writeBin, removePrefix, dataUrlBuffer, signLink, checkLink,
   cardBySlug, exchangeInput, writeJSON, readJSON, listPaths, readBin,
+  emailOwner, claimEmail, releaseEmail, slugFree,
 } from './_store.js';
+import { sendOtp, checkOtp } from './_otp.js';
 import { isConfigured, passJson } from './_pass.js';
 import { pushPassUpdate, forgetSerial } from './_wallet-sync.js';
 import { activationEmail, composeEmail, sendMail, mailReady } from './_email.js';
 import { phoneLang, mailLang } from './_shared.js';
 
 const ALLOWED = /(^|\.)rennlli\.com$|\.vercel\.app$|^localhost(:\d+)?$|^127\.0\.0\.1(:\d+)?$/;
-const ERR = { name: 400, phone: 400, email: 400, website: 400, linkedin: 400, slug: 409, photo: 400, contact: 400 };
+const ERR = { name: 400, phone: 400, email: 400, website: 400, linkedin: 400, slug: 409, photo: 400, contact: 400,
+  'email-required': 400, 'email-taken': 409, otp: 400, 'otp-needed': 400, 'otp-expired': 400, 'otp-tries': 429 };
+const EMAIL_OK = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[^\s@<>]{2,24}$/;
+const cardEmail = (c) => String((c && c.contacts && c.contacts.email && c.contacts.email.value) || '').trim().toLowerCase();
 const MAX_EXCHANGES = 500;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ve = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
@@ -161,6 +170,25 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, ownerKey: owner.key });
   }
 
+  // ---------- is this link free? (the link field checks as you type) ----------
+  if (action === 'slug-check' && req.method === 'GET') {
+    const s = cleanSlug(req.query.slug), owner = await cardForOwner(req);
+    const valid = validSlug(s);
+    return res.status(200).json({ ok: true, slug: s, valid, free: valid && (await slugFree(s, owner ? owner.id : null)) });
+  }
+
+  // ---------- a code to confirm the email (before publishing, or when an owner changes the card's email) ----------
+  if (action === 'otp' && req.method === 'POST') {
+    const b = body(req), email = String(b.email || '').trim().toLowerCase();
+    if (!EMAIL_OK.test(email)) return res.status(400).json({ ok: false, error: 'email' });
+    const owner = await cardForOwner(req);
+    const used = await emailOwner(email);
+    if (used && (!owner || used !== owner.id)) return res.status(409).json({ ok: false, error: 'email-taken' });
+    const r = await sendOtp(email, { lang: b.lang === 'en' ? 'en' : (phoneLang(req) || 'ar'), name: String(b.name || '').slice(0, 40) });
+    if (r.error) return res.status(r.error === 'otp-wait' ? 429 : 503).json({ ok: false, error: r.error, wait: r.wait });
+    return res.status(200).json({ ok: true });
+  }
+
   // ---------- publish ----------
   if (req.method === 'POST' && !action) {
     const b = body(req);
@@ -170,11 +198,23 @@ export default async function handler(req, res) {
     const card = { id, ownerKeyHash: owner.hash, passAuthToken: randomHex(24), createdAt: now, updatedAt: now, version: 1, hasPhoto: false };
     const err = applyInput(card, b);
     if (err) return res.status(ERR[err] || 400).json({ ok: false, error: err });
+    // one card per email, confirmed with a code
+    const email = cardEmail(card);
+    if (!email) return res.status(400).json({ ok: false, error: 'email-required' });
+    if (await emailOwner(email)) return res.status(409).json({ ok: false, error: 'email-taken' });
+    // the link asked for, or one made from the name; a taken link is refused, never swapped
     const wanted = cleanSlug(b.slug) || cleanSlug(b.name2) || cleanSlug(b.name);
-    card.slug = await freeSlug(wanted, id);
+    if (!validSlug(wanted) || !(await slugFree(wanted, id))) return res.status(409).json({ ok: false, error: 'slug' });
+    if (!b.otp) return res.status(400).json({ ok: false, error: 'otp-needed' });
+    const oerr = await checkOtp(email, b.otp);
+    if (oerr) return res.status(ERR[oerr]).json({ ok: false, error: oerr });
+    if (!(await claimSlug(wanted, id))) return res.status(409).json({ ok: false, error: 'slug' });
+    if (!(await claimEmail(email, id))) { await releaseSlug(wanted, id); return res.status(409).json({ ok: false, error: 'email-taken' }); }
+    card.slug = wanted;
+    card.emailVerifiedAt = now;
     card.deviceLang = phoneLang(req);
     const perr = await savePhoto(card, b.photo || undefined);
-    if (perr) { await releaseSlug(card.slug, id); return res.status(400).json({ ok: false, error: perr }); }
+    if (perr) { await releaseSlug(card.slug, id); await releaseEmail(email, id); return res.status(400).json({ ok: false, error: perr }); }
     await saveCard(card);
     await mailActivated(card);
     return res.status(201).json({ ok: true, card: ownerView(card), ownerKey: owner.key, editUrl: `${SITE}/#edit=${owner.key}` });
@@ -201,8 +241,23 @@ export default async function handler(req, res) {
 
   if (req.method === 'PUT' && !action) {
     const b = body(req);
+    const oldEmail = cardEmail(card);
     const err = applyInput(card, b);
     if (err) return res.status(ERR[err] || 400).json({ ok: false, error: err });
+    // a new email needs its own code, and must not be another card's
+    const newEmail = cardEmail(card);
+    if (newEmail !== oldEmail) {
+      if (!newEmail) return res.status(400).json({ ok: false, error: 'email-required' });
+      const used = await emailOwner(newEmail);
+      if (used && used !== card.id) return res.status(409).json({ ok: false, error: 'email-taken' });
+      if (!b.otp) return res.status(400).json({ ok: false, error: 'otp-needed', email: newEmail });
+      const oerr = await checkOtp(newEmail, b.otp);
+      if (oerr) return res.status(ERR[oerr]).json({ ok: false, error: oerr });
+      if (!(await claimEmail(newEmail, card.id))) return res.status(409).json({ ok: false, error: 'email-taken' });
+      await releaseEmail(oldEmail, card.id);
+      card.emailVerifiedAt = new Date().toISOString();
+      card.activationEmailedAt = card.activationEmailedAt || null;
+    }
     if (b.slug !== undefined) {
       const s = cleanSlug(b.slug);
       if (s !== card.slug) {
@@ -225,6 +280,7 @@ export default async function handler(req, res) {
     await removePrefix(`photos/${card.id}/`);
     await removePrefix(`exchanges/${card.id}/`);
     await releaseSlug(card.slug, card.id);
+    await releaseEmail(cardEmail(card), card.id);
     await forgetSerial(card.id);
     await removePrefix(`cards/${card.id}.json`);
     return res.status(200).json({ ok: true });
