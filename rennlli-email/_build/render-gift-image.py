@@ -8,7 +8,7 @@ Same layout and copy as the HTML email (built from write-gift.py), but drawn by 
 real Rennlli font (Baloo Bhaijaan 2) and the vector logo, so it looks the same in every mail app.
 Needs Google Chrome and Pillow.
 """
-import base64, importlib.util, io, json, os, subprocess, tempfile
+import re, base64, importlib.util, io, json, os, subprocess, tempfile
 from pathlib import Path
 from PIL import Image
 
@@ -27,6 +27,23 @@ ASSETS = REPO / 'rennlli-website' / 'assets' / 'email'
 SUBJECTS = {'ar': f'شكراً لاهتمامك برنلّي، هديتك {G.MONTHS} أشهر مجاناً',
             'en': f'Thanks for your interest in Rennlli: {G.MONTHS} months free, on us'}
 LINK = f'{G.SITE}/#try'
+FOOT_LOGO = {'ar': REPO / 'rennlli-logo-vector/svg/rennlli-logo-horizontal-ar-600-reversed.svg',
+             'en': REPO / 'rennlli-logo-vector/svg/rennlli-logo-horizontal-600-reversed.svg'}
+# the reserve-your-link button: the link people make their card at
+RESERVE = {'ar': dict(cta='يلا احجز رابطك', arrow='&#8598;', path='اسمك'), 'en': dict(cta='Reserve your link', arrow='&#8599;', path='yourname')}
+
+
+def reserve_html(lang, F, SPARK, UMBER, INK):
+    r = RESERVE[lang]; d = 'rtl' if lang == 'ar' else 'ltr'
+    return (f'<span dir="{d}" style="display:inline-block; background:{SPARK}; color:#fff; font-family:{F}; font-size:18px; font-weight:800; '
+            f'line-height:54px; padding:0 34px; border-radius:14px;">{r["cta"]} &nbsp;{r["arrow"]}</span>'
+            f'<div dir="ltr" style="padding-top:10px; font-family:{F}; font-size:15px; line-height:22px; font-weight:500; color:{UMBER};">'
+            f'rennlli.com/<b style="color:{INK}; font-weight:800;">{r["path"]}</b></div>')
+
+
+def footer_logo(lang):
+    # the full logo in the picture's language, centred and a little bigger than before
+    return f'<img src="{FOOT_LOGO[lang].resolve().as_uri()}" alt="Rennlli" style="display:block; height:52px; width:auto; margin:0 auto;">'
 
 
 def url(p):
@@ -39,7 +56,11 @@ def card_html(lang):
     h = h.replace(f'bgcolor="{G.SAND}" style="background:{G.SAND};">\n<tr><td align="center" style="padding:24px 12px 32px;">',
                   'style="background:transparent;">\n<tr><td align="center" style="padding:0;">', 1)
     h = h.replace(f'{G.IMG}/doodle-ink.png', url(ASSETS / 'doodle-ink.png'))
-    h = h.replace(f'{G.IMG}/footer-logo.png', url(ASSETS / 'footer-logo.png'))
+    h, n1 = re.subn(r'<img[^>]*footer-logo\.png[^>]*>', footer_logo(lang), h, count=1)
+    # "reserve your link" under the last paragraph, before the sign-off row
+    btn = f'<tr><td align="center" style="padding:26px 44px 0;">{reserve_html(lang, G.AR if lang == "ar" else G.EN, G.SPARK, G.UMBER, G.INK)}</td></tr>\n'
+    h, n2 = re.subn(r'(<tr><td class="px"[^>]*padding:34px 44px 0;)', lambda m: btn + m.group(1), h, count=1)
+    assert n1 == 1 and n2 == 1, 'gift picture: footer logo or sign-off row not found'
     h = h.replace(f'<img src="{G.IMG}/logo-loop.gif" width="96" height="137" alt="رنلّي · Rennlli" style="display:block; width:96px; height:auto; border:0;">',
                   f'<img src="{url(LOGO[lang])}" alt="رنلّي · Rennlli" style="display:block; height:{150 if lang == "ar" else 122}px; width:auto; border:0; margin:0 auto;">')
     h = h.replace('{{hi_ar}}', 'مرحبا،').replace('{{hi_en}}', 'Hi,')

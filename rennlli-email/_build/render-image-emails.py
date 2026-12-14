@@ -28,6 +28,25 @@ LOGO = {'ar': REPO / 'rennlli-logo-vector/svg/rennlli-logo-vertical-ar-600-rever
         'en': REPO / 'rennlli-logo-vector/svg/rennlli-logo-vertical-600-reversed.svg'}
 ASSETS = REPO / 'rennlli-website' / 'assets' / 'email'
 F = "'Baloo Bhaijaan 2', Tahoma, Arial, sans-serif"
+FOOT_LOGO = {'ar': REPO / 'rennlli-logo-vector/svg/rennlli-logo-horizontal-ar-600-reversed.svg',
+             'en': REPO / 'rennlli-logo-vector/svg/rennlli-logo-horizontal-600-reversed.svg'}
+# the reserve-your-link button: the link people make their card at
+RESERVE = {'ar': dict(cta='يلا احجز رابطك', arrow='&#8598;', path='اسمك'), 'en': dict(cta='Reserve your link', arrow='&#8599;', path='yourname')}
+
+
+def reserve_html(lang, F, SPARK, UMBER, INK):
+    r = RESERVE[lang]; d = 'rtl' if lang == 'ar' else 'ltr'
+    return (f'<span dir="{d}" style="display:inline-block; background:{SPARK}; color:#fff; font-family:{F}; font-size:18px; font-weight:800; '
+            f'line-height:54px; padding:0 34px; border-radius:14px;">{r["cta"]} &nbsp;{r["arrow"]}</span>'
+            f'<div dir="ltr" style="padding-top:10px; font-family:{F}; font-size:15px; line-height:22px; font-weight:500; color:{UMBER};">'
+            f'rennlli.com/<b style="color:{INK}; font-weight:800;">{r["path"]}</b></div>')
+
+
+def footer_logo(lang):
+    # the full logo in the picture's language, centred and a little bigger than before
+    return f'<img src="{FOOT_LOGO[lang].resolve().as_uri()}" alt="Rennlli" style="display:block; height:52px; width:auto; margin:0 auto;">'
+
+
 
 ACTIVATED = {
     'ar': dict(
@@ -69,7 +88,7 @@ WELCOME = {
         steps=[('icon-card', 'بطاقة وحدة لكل شي', 'كل معلوماتك برابط واحد، بالعربي والإنجليزي.'),
                ('icon-qr', 'الـ QR بيحفظ رقمك', 'الناس بتمسح الكود وبتحفظ رقمك فوراً، حتى بدون إنترنت.'),
                ('icon-wallet', 'دايماً بجيبتك', 'على Apple Wallet، جاهزة بأي وقت.')],
-        after='وبهالوقت، جرّب النسخة التجريبية وصمّم بطاقتك من هلأ.',
+        after='وبهالوقت، احجز رابط بطاقتك قبل ما حدا ياخده.',
         cta='جرّب البطاقة', arrow='&#8598;',
         bye='تحياتي،', sign='محمد طوالبه - المؤسس',
     ),
@@ -80,7 +99,7 @@ WELCOME = {
         steps=[('icon-card', 'One card for everything', 'All your details in one link, in Arabic and English.'),
                ('icon-qr', 'A QR that saves your number', 'People scan it and save your number straight away, even offline.'),
                ('icon-wallet', 'Always in your pocket', 'In Apple Wallet, ready whenever you need it.')],
-        after='Meanwhile, try the demo and design your card today.',
+        after='Meanwhile, reserve your card link before someone else takes it.',
         cta='Try the card', arrow='&#8599;',
         bye='Best regards,', sign='Mohammad Tawallbeh - Founder',
     ),
@@ -138,13 +157,13 @@ table {{ border-collapse: collapse; }} img {{ border: 0; }} div {{ text-wrap: ba
     <div style="padding-top:24px; font-family:{F}; font-size:17px; line-height:29px; font-weight:500; color:{UMBER};">{c['after']}</div>
 
     <!-- looks like a button: the whole picture links to the person's card page -->
-    <div style="padding-top:22px;"><span dir="{d}" style="display:inline-block; background:{SPARK}; color:#fff; font-family:{F}; font-size:18px; font-weight:800; line-height:54px; padding:0 34px; border-radius:14px;">{c['cta']} &nbsp;{c['arrow']}</span></div>
+    <div style="padding-top:22px;">{reserve_html(lang, F, SPARK, UMBER, INK) if kind == 'welcome' else f'''<span dir="{d}" style="display:inline-block; background:{SPARK}; color:#fff; font-family:{F}; font-size:18px; font-weight:800; line-height:54px; padding:0 34px; border-radius:14px;">{c['cta']} &nbsp;{c['arrow']}</span>'''}</div>
 
     <div style="padding-top:34px; font-family:{F}; font-size:17px; line-height:26px; font-weight:500; color:{UMBER};">{c['bye']}</div>
     <div style="padding-top:2px; font-family:{F}; font-size:19px; line-height:28px; font-weight:800; color:{INK};">{c['sign']}</div>
   </td></tr>
   <tr><td align="center" style="background:{INK}; border-radius:0 0 20px 20px; padding:28px 28px 30px;">
-    <img src="{url(ASSETS / 'footer-logo.png')}" width="68" style="display:block; width:68px; height:auto; margin:0 auto;">
+    {footer_logo(lang)}
     <div style="padding-top:14px; font-family:{F}; font-size:12px; line-height:20px; color:#A8998C;">rennlli.com</div>
   </td></tr>
 </table></div></body></html>'''

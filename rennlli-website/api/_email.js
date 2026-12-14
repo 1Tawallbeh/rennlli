@@ -112,8 +112,8 @@ function section(mode, l, body, link, img) {
 }
 // The welcome, gift and activation emails are the designed pictures (rennlli-email/_build), one per language:
 // the phone's language first, then the other. Above each, the greeting line written in the admin page ("مرحبا محمد،").
-const PICS = { welcome: { ar: [600, 1037], en: [600, 1033] }, gift: { ar: [600, 1103], en: [600, 1117] }, activated: { ar: [600, 1227], en: [600, 1318] } };
-const PIC_V = 5;
+const PICS = { welcome: { ar: [600, 1089], en: [600, 1085] }, gift: { ar: [600, 1235], en: [600, 1249] }, activated: { ar: [600, 1247], en: [600, 1338] } };
+const PIC_V = 6;
 function pictureLetter({ mode, lang, subject, bodies, link, unsubscribeUrl }) {
   const order = [lang, lang === 'en' ? 'ar' : 'en'];
   const blocks = order.map((l) => {
