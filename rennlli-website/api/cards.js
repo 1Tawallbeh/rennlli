@@ -146,8 +146,8 @@ export default async function handler(req, res) {
     const T = {
       subject: { ar: 'رابط تعديل بطاقتك على رنلّي', en: 'Edit your Rennlli card' },
       body: {
-        ar: `مرحبا {name}،\n\nطلبت تعدّل بطاقتك rennlli.com/${card.slug}. اكبس هون وبتفتحلك جاهزة للتعديل:\n{link}\n\nالرابط شغّال لمدة ساعة. إذا ما طلبته إنت، تجاهل هالإيميل وما رح يتغيّر إشي.\n\nتحياتي،\nمحمد طوالبه\nمؤسس رنلّي`,
-        en: `Hi {name},\n\nYou asked to edit your card rennlli.com/${card.slug}. Tap here and it opens ready to edit:\n{link}\n\nThe link works for one hour. If you didn't ask for it, ignore this email and nothing changes.\n\nBest,\nMohammad Tawallbeh\nFounder, Rennlli`,
+        ar: `مرحبا {name}،\n\nطلبت تعدّل بطاقتك rennlli.com/${card.slug}. اكبس هون وبتفتحلك جاهزة للتعديل:\n{link}\n\nالرابط شغّال لمدة ساعة. إذا ما طلبته إنت، تجاهل هالإيميل وما رح يتغيّر إشي.\n\nتحياتي،\nفريق رنلّي 🤎`,
+        en: `Hi {name},\n\nYou asked to edit your card rennlli.com/${card.slug}. Tap here and it opens ready to edit:\n{link}\n\nThe link works for one hour. If you didn't ask for it, ignore this email and nothing changes.\n\nBest,\nThe Rennlli team`,
       },
     };
     const m = composeEmail({ mode: 'custom', ...T, link }, { name: card.name, lang: mailLang(card), link, site: SITE, plain: true });

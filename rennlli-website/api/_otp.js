@@ -22,8 +22,8 @@ export async function sendOtp(email, { lang, name } = {}) {
   const T = {
     subject: { ar: `رمز تأكيد رنلّي: ${code}`, en: `Your Rennlli code: ${code}` },
     body: {
-      ar: `مرحبا {name}،\n\nرمز تأكيد إيميلك على رنلّي:\n${code}\n\nاكتبه بصفحة بطاقتك عشان تكمّل. الرمز شغّال لمدة 10 دقايق.\n\nإذا ما طلبته إنت، تجاهل هالإيميل.\n\nتحياتي،\nمحمد طوالبه\nمؤسس رنلّي`,
-      en: `Hi {name},\n\nYour Rennlli email code:\n${code}\n\nType it on your card page to carry on. It works for 10 minutes.\n\nIf you didn't ask for it, ignore this email.\n\nBest,\nMohammad Tawallbeh\nFounder, Rennlli`,
+      ar: `مرحبا {name}،\n\nرمز تأكيد إيميلك على رنلّي:\n${code}\n\nاكتبه بصفحة بطاقتك عشان تكمّل. الرمز شغّال لمدة 10 دقايق.\n\nإذا ما طلبته إنت، تجاهل هالإيميل.\n\nتحياتي،\nفريق رنلّي 🤎`,
+      en: `Hi {name},\n\nYour Rennlli email code:\n${code}\n\nType it on your card page to carry on. It works for 10 minutes.\n\nIf you didn't ask for it, ignore this email.\n\nBest,\nThe Rennlli team`,
     },
   };
   const m = composeEmail({ mode: 'custom', ...T, link: SITE }, { name, lang, link: SITE, site: SITE, plain: true });

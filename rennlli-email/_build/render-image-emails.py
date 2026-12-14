@@ -61,7 +61,7 @@ ACTIVATED = {
         bonus_sub=f'شارك بطاقتك مع {G.SHARE_TARGET} شخص، وبنضيفلك {G.BONUS_MONTHS} أشهر مجاناً فوق هدية الإطلاق.',
         after='أي تعديل بتعمله على بطاقتك بيوصل فوراً لكل اللي معهم إياها.',
         cta='افتح بطاقتك', arrow='&#8598;',
-        bye='تحياتي،', sign='محمد طوالبه - المؤسس',
+        bye='تحياتي،', sign='فريق رنلّي 🤎',
     ),
     'en': dict(
         dir='ltr',
@@ -75,7 +75,7 @@ ACTIVATED = {
         bonus_sub=f'Share your card with {G.SHARE_TARGET} people and we add {G.BONUS_MONTHS} more months, free, on top of your launch gift.',
         after='Any change you make to your card reaches everyone who has it, straight away.',
         cta='Open your card', arrow='&#8599;',
-        bye='Best regards,', sign='Mohammad Tawallbeh - Founder',
+        bye='Best regards,', sign='The Rennlli team',
     ),
 }
 
@@ -90,7 +90,7 @@ WELCOME = {
                ('icon-wallet', 'دايماً بجيبتك', 'على Apple Wallet، جاهزة بأي وقت.')],
         after='وبهالوقت، احجز رابط بطاقتك قبل ما حدا ياخده.',
         cta='جرّب البطاقة', arrow='&#8598;',
-        bye='تحياتي،', sign='محمد طوالبه - المؤسس',
+        bye='تحياتي،', sign='فريق رنلّي 🤎',
     ),
     'en': dict(
         dir='ltr',
@@ -101,7 +101,7 @@ WELCOME = {
                ('icon-wallet', 'Always in your pocket', 'In Apple Wallet, ready whenever you need it.')],
         after='Meanwhile, reserve your card link before someone else takes it.',
         cta='Try the card', arrow='&#8599;',
-        bye='Best regards,', sign='Mohammad Tawallbeh - Founder',
+        bye='Best regards,', sign='The Rennlli team',
     ),
 }
 EMAILS = {'welcome': WELCOME, 'activated': ACTIVATED}

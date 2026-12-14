@@ -17,7 +17,7 @@ const L = (lang) => (lang === 'en' ? 'en' : 'ar');
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || '';
 
 // ---------- the texts ({name} = first name, {link} = the link; edit them here or per send in the admin page) ----------
-const SIGN = { ar: 'تحياتي،\nمحمد طوالبه\nمؤسس رنلّي', en: 'Best,\nMohammad Tawallbeh\nFounder, Rennlli' };
+const SIGN = { ar: 'تحياتي،\nفريق رنلّي 🤎', en: 'Best,\nThe Rennlli team' };
 export const TEMPLATES = {
   welcome: {
     link: '/#try',
@@ -122,7 +122,7 @@ function section(mode, l, body, link, img) {
 // the phone's language first, then the other. Above each, the greeting line written in the admin page ("مرحبا محمد،").
 const PICS = { welcome: { ar: [600, 1089], en: [600, 1085] }, gift: { ar: [600, 1235], en: [600, 1249] }, activated: { ar: [600, 1247], en: [600, 1338] } };
 for (const [k, f] of Object.entries(FUN)) PICS[k] = { ar: f.size };
-const PIC_V = 8;
+const PIC_V = 9;
 function pictureLetter({ mode, lang, subject, bodies, link, unsubscribeUrl }) {
   const order = [lang, lang === 'en' ? 'ar' : 'en'].filter((l) => PICS[mode][l] && bodies[l]);
   const blocks = order.map((l) => {
@@ -217,11 +217,11 @@ export function composeEmail(c, { name, lang, unsubscribeUrl, link, site = 'http
   return { lang: l, ...letter({ mode, lang: l, subject, bodies, link: href, img: c.image && c.image.url ? c.image : null, unsubscribeUrl }) };
 }
 
-// the automatic ones are plain letters; the admin page sends the picture versions
-export const welcomeEmail = ({ name, lang, unsubscribeUrl, site }) => composeEmail({ mode: 'welcome' }, { name, lang, unsubscribeUrl, site, plain: true });
+// the automatic ones are the designed pictures (the email code and the edit link are plain letters)
+export const welcomeEmail = ({ name, lang, unsubscribeUrl, site }) => composeEmail({ mode: 'welcome' }, { name, lang, unsubscribeUrl, site });
 export const giftEmail = ({ name, lang, unsubscribeUrl, site }) => composeEmail({ mode: 'gift' }, { name, lang, unsubscribeUrl, site });
-export const helloEmail = ({ name, lang, unsubscribeUrl, site }) => composeEmail({ mode: 'hello' }, { name, lang, unsubscribeUrl, site, plain: true });
-export const activationEmail = ({ name, lang, cardUrl }) => composeEmail({ mode: 'activated' }, { name, lang, link: cardUrl, plain: true });
+export const helloEmail = ({ name, lang, unsubscribeUrl, site }) => composeEmail({ mode: 'hello' }, { name, lang, unsubscribeUrl, site });
+export const activationEmail = ({ name, lang, cardUrl }) => composeEmail({ mode: 'activated' }, { name, lang, link: cardUrl });
 
 
 // ---------- sending ----------

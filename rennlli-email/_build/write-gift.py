@@ -44,7 +44,7 @@ COPY = {
         cta='جرّب النسخة التجريبية',
         arrow='&#8598;',
         bye='تحياتي،',
-        sign='محمد طوالبه - المؤسس',
+        sign='فريق رنلّي 🤎',
     ),
     'en': dict(
         dir='ltr', align='left', font=EN,
@@ -61,7 +61,7 @@ COPY = {
         cta='Try the demo',
         arrow='&#8599;',
         bye='Best regards,',
-        sign='Mohammad Tawallbeh - Founder',
+        sign='The Rennlli team',
     ),
 }
 
