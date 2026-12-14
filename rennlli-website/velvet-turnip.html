@@ -80,6 +80,26 @@
   td .ph { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--sand); display: block; }
   td .muted { color: var(--mute); }
   .count { color: var(--mute); font-size: 12px; }
+  /* compose */
+  .cmp { display: grid; gap: 14px; }
+  .cmp .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .cmp .selN { font-weight: 800; font-size: 15px; }
+  .seg { display: inline-flex; border: 1px solid var(--card); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; padding: 7px 14px; cursor: pointer; font-weight: 700; color: var(--umber); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .cmp .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .cmp label { display: grid; gap: 4px; font-size: 13px; color: var(--umber); font-weight: 700; }
+  .cmp input[type=text], .cmp input[type=url], .cmp textarea { border: 1px solid var(--card); border-radius: 10px; padding: 8px 10px; background: #fff; font-weight: 500; color: var(--ink); width: 100%; }
+  .cmp textarea { min-height: 70px; resize: vertical; font: inherit; font-weight: 500; }
+  .cmp .hint { color: var(--mute); font-size: 12px; font-weight: 500; }
+  .cmp .img { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .cmp .img img { height: 64px; border-radius: 8px; border: 1px solid var(--line); }
+  .pv { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+  .pv .bar { display: flex; gap: 10px; align-items: center; padding: 8px 10px; background: #fff; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .pv .subj { font-weight: 700; flex: 1; min-width: 200px; }
+  .pv iframe { width: 100%; height: 520px; border: 0; display: block; background: #fff; }
+  td input[type=checkbox], th input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--ink); cursor: pointer; }
+  @media (max-width: 700px) { .cmp .cols { grid-template-columns: 1fr; } }
   .del { border: 1px solid #E8C4BC; background: #fff; color: var(--bad); border-radius: 8px; padding: 2px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
   .del:hover { background: #F6E0DB; }
   .del:disabled { opacity: .5; cursor: default; }
@@ -126,6 +146,57 @@
           <div class="line">إيميل تفعيل البطاقة: <span class="pill n" id="ma"></span>
             <button class="btn o" id="sa" type="button">ابعت للي ما وصلهم</button></div>
           <div class="count" id="mmsg" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="compose">
+      <h2>ابعت إيميل <small>اختار المستلمين من جدول المهتمين تحت، وعدّل الإيميل، وشوف المعاينة قبل ما تبعت</small></h2>
+      <div class="cmp">
+        <div class="top">
+          <span class="selN" id="selN">ما اخترت حدا</span>
+          <button class="btn s" type="button" id="selAll">اختار الكل</button>
+          <button class="btn s" type="button" id="selNoW">اللي ما وصلهم الترحيب</button>
+          <button class="btn s" type="button" id="selNoG">اللي ما وصلتهم الهدية</button>
+          <button class="btn s" type="button" id="selNone">ولا حدا</button>
+        </div>
+        <div class="top">
+          <span>الإيميل:</span>
+          <div class="seg" id="mode" role="group" aria-label="الإيميل">
+            <button type="button" data-m="welcome" aria-pressed="true">الترحيب</button>
+            <button type="button" data-m="gift" aria-pressed="false">الهدية</button>
+            <button type="button" data-m="activated" aria-pressed="false">تفعيل البطاقة</button>
+            <button type="button" data-m="custom" aria-pressed="false">إيميل جديد</button>
+          </div>
+        </div>
+        <div class="cols">
+          <div class="cmp">
+            <label>العنوان بالعربي<input type="text" id="sAr" maxlength="200"></label>
+            <label>نص الإيميل بالعربي<textarea id="tAr" maxlength="5000" rows="12"></textarea></label>
+          </div>
+          <div class="cmp" dir="ltr">
+            <label style="text-align:left">Subject in English<input type="text" id="sEn" maxlength="200"></label>
+            <label style="text-align:left">Email text in English<textarea id="tEn" maxlength="5000" rows="12"></textarea></label>
+          </div>
+        </div>
+        <div class="hint">كل شخص بيوصله الإيميل بلغته (اللي سجّل فيها). اكتب <b dir="ltr">{name}</b> وبيصير اسم الشخص، و<b dir="ltr">{link}</b> مكان الرابط. الإيميل نص عادي زي رسالة شخصية، عشان يوصل على الصندوق الأساسي مش الترويجي.</div>
+        <label>الرابط<input type="url" id="lnk" dir="ltr" maxlength="500"></label>
+        <div class="img" id="imgRow">
+          <label class="btn s" style="display:inline-block;cursor:pointer">ضيف صورة (اختياري)<input type="file" id="imgF" accept="image/png,image/jpeg" hidden></label>
+          <img id="imgT" alt="" hidden>
+          <button class="btn s" type="button" id="imgX" hidden>شيل الصورة</button>
+          <span class="hint" id="imgMsg">PNG أو JPG. الصور الكبيرة ممكن تودّي الإيميل للترويجي.</span>
+        </div>
+        <div class="pv">
+          <div class="bar">
+            <div class="seg" id="pvL"><button type="button" data-l="ar" aria-pressed="true">عربي</button><button type="button" data-l="en" aria-pressed="false">English</button></div>
+            <span class="subj" id="pvS"></span>
+          </div>
+          <iframe id="pvF" title="معاينة الإيميل" sandbox></iframe>
+        </div>
+        <div class="top">
+          <button class="btn o" type="button" id="send" disabled>ابعت</button>
+          <span class="count" id="sendMsg" aria-live="polite"></span>
         </div>
       </div>
     </div>
@@ -185,6 +256,8 @@
       if (j._s === 503) return showLogin('بيانات الدخول مش مضبوطة على السيرفر.');
       if (!j.ok) { $('when').textContent = 'صار خطأ بالتحميل'; return; }
       D = j; prep(); $('login').hidden = true; $('app').hidden = false; render();
+      if (!$('sAr').value && !$('sEn').value) setMode(MODE);
+      selChanged();
       $('when').textContent = 'آخر تحديث ' + new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Amman', hour: '2-digit', minute: '2-digit' });
     }).catch(function () { $('when').textContent = 'ما في اتصال'; });
   }
@@ -284,12 +357,26 @@
   var yes = function (v, t) { return el('span', { cls: v ? '' : 'muted', text: v ? (t || '✓') : '—' }); };
   var COLS = {
     i: [
+      ['', '', function (r) {
+        var cb = el('input', { type: 'checkbox', 'aria-label': 'اختار ' + r.name });
+        cb.checked = SEL.has(r.id); cb.disabled = r.status === 'unsubscribed';
+        cb.addEventListener('change', function () { if (cb.checked) SEL.add(r.id); else SEL.delete(r.id); selChanged(); });
+        return cb;
+      }, function () {
+        var cb = el('input', { type: 'checkbox', 'aria-label': 'اختار الكل' });
+        var vis = rowsFor().filter(function (r) { return r.status !== 'unsubscribed'; });
+        cb.checked = vis.length > 0 && vis.every(function (r) { return SEL.has(r.id); });
+        cb.addEventListener('change', function () { vis.forEach(function (r) { if (cb.checked) SEL.add(r.id); else SEL.delete(r.id); }); selChanged(); table(); });
+        return cb;
+      }],
       ['الاسم', 'name'], ['الإيميل', 'email', function (r) { return link('mailto:' + r.email, r.email); }],
       ['اللغة', 'lang'], ['بدّه', 'card', function (r) { return ({ digital: 'رقمية', classic: 'كلاسيك', both: 'الثنتين' })[r.card] || r.card; }],
       ['جرّب', 'tried', function (r) { return (r.tried || []).join(' + ') || '—'; }], ['المصدر', 'source'],
       ['سجّل', 'createdAt', function (r) { return el('span', { cls: 'ltr', text: fmtD(r.createdAt) }); }],
       ['الحالة', 'status', function (r) { return r.status === 'unsubscribed' ? el('span', { cls: 'pill off', text: 'ألغى' }) : el('span', { cls: 'pill on', text: 'مشترك' }); }],
-      ['إيميل الترحيب', 'emailedAt', function (r) { return el('span', null, [yes(r.emailedAt, fmtD(r.emailedAt)), ' ', sendOne(r)]); }],
+      ['الترحيب', 'emailedAt', function (r) { return yes(r.emailedAt, fmtD(r.emailedAt)); }],
+      ['الهدية', 'giftAt', function (r) { return r.giftAt && new Date(r.giftAt) > new Date() ? el('span', { cls: 'pill n', text: 'مجدولة ' + fmtD(r.giftAt) }) : yes(r.giftAt, fmtD(r.giftAt)); }],
+      ['آخر إيميل', 'lastEmail', function (r) { return r.lastEmail ? el('span', { title: r.lastEmail.subject, text: fmtD(r.lastEmail.at) }) : yes(false); }],
       ['عمل بطاقة', 'cardSlug', function (r) { return r.cardSlug ? link('/' + r.cardSlug, '/' + r.cardSlug) : yes(false); }],
       ['', '', function (r) { return delBtn(r._card || null, r); }],
     ],
@@ -312,20 +399,6 @@
       ['', '', function (c) { return delBtn(c, c._interest); }],
     ],
   };
-  // the welcome email to this one person, now (also again, e.g. as a test)
-  function sendOne(r) {
-    var b = el('button', { cls: 'del', type: 'button', text: r.emailedAt ? 'ابعت مرة ثانية' : 'ابعت', style: 'color:var(--ink);border-color:var(--card)' });
-    if (r.status === 'unsubscribed' || !D.mail.ready || !D.mail.unsub) b.disabled = true;
-    b.addEventListener('click', function () {
-      if (!confirm('نبعت إيميل الترحيب لـ ' + r.email + ' هلأ؟')) return;
-      b.disabled = true; b.textContent = '…';
-      call('send-welcome', 'POST', { id: r.id }).then(function (j) {
-        if (j.ok && j.sent) { b.textContent = 'انبعت ✓'; setTimeout(load, 1500); }
-        else { alert(j.error === 'mail' ? 'مفاتيح Resend مش مضبوطة.' : 'ما زبط الإرسال. شوف Resend ← Logs.'); b.disabled = false; b.textContent = 'ابعت'; }
-      }).catch(function () { alert('انقطع الاتصال.'); b.disabled = false; b.textContent = 'ابعت'; });
-    });
-    return b;
-  }
   // delete for good: the subscriber (signup + email + sheet row) and their card, whichever exist
   function delBtn(card, rec) {
     var b = el('button', { cls: 'del', type: 'button', text: 'حذف' });
@@ -354,7 +427,7 @@
   function table() {
     var cols = COLS[tab], list = rowsFor(), th = el('tr');
     cols.forEach(function (c) {
-      var h = el('th', { text: c[0] + (sortKey === c[1] ? (sortDir > 0 ? ' ▲' : ' ▼') : '') });
+      var h = c[3] ? el('th', null, [c[3]()]) : el('th', { text: c[0] + (sortKey === c[1] ? (sortDir > 0 ? ' ▲' : ' ▼') : '') });
       if (c[1]) h.addEventListener('click', function () { if (sortKey === c[1]) sortDir = -sortDir; else { sortKey = c[1]; sortDir = -1; } table(); });
       th.appendChild(h);
     });
@@ -371,6 +444,90 @@
     });
   });
   $('q').addEventListener('input', function () { if (D) table(); });
+
+  // ---------- compose: pick people, edit the email, preview, send ----------
+  var SEL = new Set(), MODE = 'welcome', PVL = 'ar', IMG = null, pvT;
+  function byId(id) { return D && D.interest.find(function (r) { return r.id === id; }); }
+  function selChanged() {
+    if (D) Array.from(SEL).forEach(function (id) { var r = byId(id); if (!r || r.status === 'unsubscribed') SEL.delete(id); });
+    var n = SEL.size;
+    $('selN').textContent = n ? 'مختار ' + fmtN(n) + (n === 1 ? ' شخص' : ' أشخاص') : 'ما اخترت حدا';
+    $('send').textContent = n ? 'ابعت لـ ' + fmtN(n) : 'ابعت';
+    $('send').disabled = !n || !D || !D.mail.ready || !D.mail.unsub;
+    preview();
+  }
+  function selWhere(f) { SEL.clear(); D.interest.forEach(function (r) { if (r.status !== 'unsubscribed' && f(r)) SEL.add(r.id); }); selChanged(); if (tab === 'i') table(); }
+  $('selAll').addEventListener('click', function () { selWhere(function () { return true; }); });
+  $('selNoW').addEventListener('click', function () { selWhere(function (r) { return !r.emailedAt; }); });
+  $('selNoG').addEventListener('click', function () { selWhere(function (r) { return !r.giftAt; }); });
+  $('selNone').addEventListener('click', function () { selWhere(function () { return false; }); });
+
+  function setMode(m) {
+    MODE = m;
+    document.querySelectorAll('#mode button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.m === m)); });
+    var d = (D && D.mail.defaults[m]) || { subject: {}, link: '/' }, site = (D && D.mail.site) || 'https://rennlli.com';
+    $('sAr').value = d.subject.ar || ''; $('sEn').value = d.subject.en || '';
+    $('tAr').value = (d.body && d.body.ar) || ''; $('tEn').value = (d.body && d.body.en) || '';
+    $('lnk').value = site + d.link;
+    preview();
+  }
+  document.querySelectorAll('#mode button').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.m); }); });
+  document.querySelectorAll('#pvL button').forEach(function (b) {
+    b.addEventListener('click', function () { PVL = b.dataset.l; document.querySelectorAll('#pvL button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); preview(true); });
+  });
+  ['sAr', 'sEn', 'tAr', 'tEn', 'lnk'].forEach(function (id) { $(id).addEventListener('input', function () { preview(); }); });
+  function compose() {
+    return { mode: MODE, subject: { ar: $('sAr').value, en: $('sEn').value }, body: { ar: $('tAr').value, en: $('tEn').value }, link: $('lnk').value.trim(), image: IMG };
+  }
+  function preview(now) {
+    clearTimeout(pvT);
+    pvT = setTimeout(function () {
+      if (!D) return;
+      var first = Array.from(SEL).map(byId).filter(Boolean)[0];
+      call('preview', 'POST', { compose: compose(), lang: PVL, name: first ? first.name : (PVL === 'en' ? 'Sara' : 'سارة') }).then(function (j) {
+        if (!j.ok) return; $('pvS').textContent = j.subject; $('pvF').srcdoc = j.html;
+      });
+    }, now ? 0 : 400);
+  }
+  // the picture: made smaller in the browser if it's big, then stored on the server
+  $('imgF').addEventListener('change', function () {
+    var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+    $('imgMsg').textContent = 'برفع…';
+    var im = new Image(), u = URL.createObjectURL(f);
+    im.onload = function () {
+      var w = Math.min(1200, im.naturalWidth), h = Math.round(im.naturalHeight * w / im.naturalWidth);
+      var cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(im, 0, 0, w, h);
+      var png = f.type === 'image/png' && f.size < 1.5e6, data = cv.toDataURL(png ? 'image/png' : 'image/jpeg', .86);
+      URL.revokeObjectURL(u);
+      call('upload', 'POST', { data: data }).then(function (j) {
+        if (!j.ok) { $('imgMsg').textContent = 'ما زبط الرفع. جرّب صورة أصغر.'; return; }
+        IMG = { url: j.url, w: w, h: h }; $('imgT').src = data; $('imgT').hidden = false; $('imgX').hidden = false; $('imgMsg').textContent = 'تم ✓'; preview(true);
+      }).catch(function () { $('imgMsg').textContent = 'انقطع الاتصال.'; });
+    };
+    im.onerror = function () { $('imgMsg').textContent = 'هاي مش صورة PNG أو JPG.'; };
+    im.src = u;
+  });
+  $('imgX').addEventListener('click', function () { IMG = null; $('imgT').hidden = true; $('imgX').hidden = true; $('imgMsg').textContent = 'PNG أو JPG. الصور الكبيرة ممكن تودّي الإيميل للترويجي.'; preview(true); });
+
+  $('send').addEventListener('click', function () {
+    var ids = Array.from(SEL), c = compose();
+    if (!ids.length) return;
+    if (!c.image && !c.body.ar.trim() && !c.body.en.trim()) { alert('الإيميل الجديد فاضي: ارفع صورة أو اكتب نص.'); return; }
+    var names = ids.slice(0, 5).map(function (id) { var r = byId(id); return r ? r.name + ' (' + r.email + ')' : ''; }).join('\n') + (ids.length > 5 ? '\n… و' + (ids.length - 5) + ' كمان' : '');
+    var label = { welcome: 'إيميل الترحيب', gift: 'إيميل الهدية', activated: 'إيميل تفعيل البطاقة', custom: 'الإيميل الجديد' }[MODE];
+    if (!confirm('رح نبعت ' + label + ' لـ ' + ids.length + ':\n' + names + '\n\nأكمل؟')) return;
+    var btn = $('send'), batch = Math.random().toString(36).slice(2, 12), sent = 0, bad = 0, skip = 0, i = 0;
+    btn.disabled = true;
+    (function step() {
+      $('sendMsg').textContent = 'ببعت… ' + sent + ' من ' + ids.length;
+      var part = ids.slice(i, i + 10); i += 10;
+      if (!part.length) { $('sendMsg').textContent = 'خلص: ' + sent + ' وصلوا' + (bad ? '، ' + bad + ' ما زبطوا (شوف Resend ← Logs)' : '') + (skip ? '، ' + skip + ' تخطّيناهم (ألغوا اشتراكهم)' : ''); SEL.clear(); load(); return; }
+      call('compose-send', 'POST', { ids: part, compose: c, batch: batch }).then(function (j) {
+        if (!j.ok) { $('sendMsg').textContent = 'وقف الإرسال: ' + (j.error === 'mail' ? 'مفاتيح Resend مش مضبوطة' : j.error === 'empty' ? 'الإيميل فاضي' : 'خطأ'); btn.disabled = false; return; }
+        sent += j.sent; bad += j.failed; skip += j.skipped; step();
+      }).catch(function () { $('sendMsg').textContent = 'انقطع الاتصال بعد ' + sent + '. جرّب كمان مرة.'; btn.disabled = false; });
+    })();
+  });
 
   // ---------- CSV ----------
   $('csv').addEventListener('click', function () {

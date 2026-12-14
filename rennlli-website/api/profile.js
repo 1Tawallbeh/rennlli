@@ -1,4 +1,6 @@
-// Public Rennlli profile: rennlli.com/<slug> (page), /<slug>.vcf (contact), /api/profile?slug=&format=photo.
+// Public Rennlli profile: rennlli.com/<slug> (page), /<slug>.vcf (contact), /api/profile?slug=&format=photo,
+// /api/profile?slug=&format=manifest (so the card can be added to a phone's home screen like an app).
+// Under the card: the QR (the contact itself, works offline), share, and add to home screen.
 // This is what the QR on the card and the Wallet pass opens. Only fields the owner marked public appear here.
 import { cardBySlug, slugIdHint, publicView, readBin, SITE } from './_store.js';
 
@@ -57,7 +59,10 @@ function page(p, slug) {
 <meta name="robots" content="noindex"><meta name="theme-color" content="#141112">
 <meta property="og:title" content="${esc(p.name)} · Rennlli"><meta property="og:url" content="${p.url}">
 ${photo ? `<meta property="og:image" content="${photo}">` : `<meta property="og:image" content="${SITE}/assets/og.png">`}
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/icon.png">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/app-180.png">
+<link rel="manifest" href="/api/profile?slug=${slug}&amp;format=manifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="${first || 'Rennlli'}">
 <link rel="preload" href="/assets/fonts/baloo-bhaijaan-2.woff2" as="font" type="font/woff2" crossorigin>
 ${photo ? `<link rel="preload" href="${photo}" as="image" fetchpriority="high">` : ''}
 <style>
@@ -115,6 +120,18 @@ html[dir=rtl] .f input[type=tel],html[dir=rtl] .f input[type=email]{text-align:r
 .done b{font-size:18px}
 .done i{width:10px;height:10px;border-radius:50%;background:var(--spark);justify-self:center;box-shadow:0 0 0 4px rgba(238,120,40,.2)}
 .btn[disabled]{opacity:.6;cursor:default}
+/* the QR (the contact itself, no internet needed), share, home screen */
+.qr{display:grid;gap:12px;justify-items:center;border:1px solid var(--line);border-radius:16px;background:var(--page-2);padding:18px 16px;text-align:center}
+.qbox{background:#fff;border-radius:14px;padding:12px;width:min(220px,70vw);aspect-ratio:1;cursor:zoom-in;border:0;display:block}
+.qbox svg{width:100%;height:100%;display:block}
+.qbox.big{position:fixed;inset:0;z-index:50;width:auto;height:auto;aspect-ratio:auto;border-radius:0;padding:max(8vmin,24px);cursor:zoom-out;display:grid;place-items:center}
+.qbox.big svg{width:min(76vmin,520px);height:auto}
+.qr p{margin:0;color:var(--fg-2);font-size:14px}
+.qr .two{width:100%}
+.qr .btn{font-size:15px;padding:12px 8px;white-space:nowrap}
+.qr .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.help{width:100%;text-align:start;background:var(--page);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--fg-2)}
+.help b{color:var(--fg)}
 footer{margin-top:22px;text-align:center;color:var(--mute);font-size:13px}
 footer a{color:var(--card)}
 @media (max-width:360px){.two{grid-template-columns:1fr}}
@@ -132,6 +149,15 @@ footer a{color:var(--card)}
   </article>
   ${p.name2 ? `<div class="n2" dir="auto">${esc(p.name2)}</div>` : ''}
   <a class="save" href="/${slug}.vcf">${T('احفظ جهة الاتصال', 'Save contact')}</a>
+  <section class="qr" aria-label="${T('رمز الـ QR', 'QR code')}">
+    <button class="qbox" id="qr" type="button" aria-label="${T('كبّر الكود', 'Enlarge the code')}"></button>
+    <p>${T('صوّر الكود وبيحفظ رقمي، حتى بدون إنترنت', 'Scan the code to save my number, even offline')}</p>
+    <div class="two">
+      <button class="btn ghost" id="shareB" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>${T('شارك البطاقة', 'Share card')}</span></button>
+      <button class="btn ghost" id="homeB" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 8v6M9 11h6"/></svg><span>${T('ضيفها على الشاشة', 'Add to home screen')}</span></button>
+    </div>
+    <div class="help" id="homeHelp" hidden role="status"></div>
+  </section>
   ${rows.length ? `<div class="rows">${rows.map(([k, l, v, h]) => `<a class="row" href="${esc(h)}"${k === 'website' || k === 'linkedin' ? ' target="_blank" rel="noopener"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg><span>${l}</span><em>${esc(v)}</em></a>`).join('')}</div>` : ''}
 
   ${SHOW_EXCHANGE ? `  <section class="xc" id="exchange" aria-labelledby="xh">
@@ -159,7 +185,35 @@ footer a{color:var(--card)}
 
   <footer>${T('بطاقة أعمال على', 'A business card on')} <a href="${SITE}">rennlli.com</a> · <a href="${SITE}/#try">${T('اعمل بطاقتك', 'Make yours')}</a></footer>
 </main>
+<script src="/assets/qrcode.js"></script>
 <script>
+(function(){
+  var VC=${JSON.stringify(vcard(p, '')).replace(/</g, '\u003c')}, URL0=${JSON.stringify(p.url)}, NAME=${JSON.stringify(p.name || 'Rennlli').replace(/</g, '\u003c')};
+  var M=${JSON.stringify({
+    copied: T('انسخ الرابط ✓', 'Link copied ✓'),
+    ios: T('من <b>Safari</b>: اكبس زر المشاركة <b>⬆︎</b> تحت، وبعدين <b>«إضافة إلى الشاشة الرئيسية»</b>.', 'In <b>Safari</b>: tap the <b>Share ⬆︎</b> button, then <b>“Add to Home Screen”</b>.'),
+    android: T('من قائمة المتصفح <b>⋮</b> فوق، اختار <b>«إضافة إلى الشاشة الرئيسية»</b>.', 'Open the browser menu <b>⋮</b> and choose <b>“Add to Home screen”</b>.'),
+    desktop: T('افتح الرابط من موبايلك وضيفها من هناك على الشاشة الرئيسية.', 'Open this link on your phone and add it to the home screen from there.'),
+  })};
+  var box=document.getElementById('qr');
+  try{ qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8']; var q=qrcode(0,'L'); q.addData(VC,'Byte'); q.make(); box.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true}); }
+  catch(e){ box.closest('.qr').querySelector('p').hidden=true; box.hidden=true; }
+  box.addEventListener('click',function(){ box.classList.toggle('big'); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') box.classList.remove('big'); });
+  var sb=document.getElementById('shareB');
+  sb.addEventListener('click',function(){
+    if(navigator.share){ navigator.share({title:NAME+' · Rennlli',url:URL0}).catch(function(){}); return; }
+    (navigator.clipboard?navigator.clipboard.writeText(URL0):Promise.reject()).then(function(){ sb.querySelector('span').textContent=M.copied; }).catch(function(){ prompt('',URL0); });
+  });
+  var hb=document.getElementById('homeB'), help=document.getElementById('homeHelp'), ask=null;
+  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone) hb.hidden=true;
+  addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); ask=e; });
+  hb.addEventListener('click',function(){
+    if(ask){ ask.prompt(); ask=null; return; }
+    var ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+    help.innerHTML=ios?M.ios:/Android/.test(ua)?M.android:M.desktop; help.hidden=!help.hidden;
+  });
+})();
 (function(){
   var f=document.getElementById('xForm'); if(!f) return;
   var btn=document.getElementById('xBtn'), err=document.getElementById('xErr');
@@ -219,6 +273,15 @@ export default async function handler(req, res) {
     // (private: never stored at the edge, so hiding or deleting the photo still applies at once for everyone else)
     if (String(req.query.v || '') === String(p.updatedAt || '')) res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
     return res.status(200).send(buf);
+  }
+  if (format === 'manifest') {
+    const first = String(p.name || '').trim().split(/\s+/)[0] || 'Rennlli';
+    res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+    return res.status(200).send(JSON.stringify({
+      name: `${p.name} · Rennlli`, short_name: first, id: `/${slug}`, start_url: `/${slug}`, scope: `/${slug}`,
+      display: 'standalone', background_color: '#141112', theme_color: '#141112', lang: p.lang, dir: p.lang === 'en' ? 'ltr' : 'rtl',
+      icons: [{ src: '/assets/app-192.png', sizes: '192x192', type: 'image/png' }, { src: '/assets/app-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
+    }));
   }
   if (format === 'vcf') {
     // the contact carries the owner's photo: the web JPEG if it is small enough, else the square Wallet thumbnail

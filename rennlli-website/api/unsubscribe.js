@@ -2,6 +2,7 @@
 // GET shows a small Arabic/English confirmation page with a button (so link scanners can't unsubscribe anyone);
 // POST does it. Mail apps' one-click unsubscribe (List-Unsubscribe-Post) also POSTs here.
 import { readRecord, writeRecord, toSheet, validToken, SITE } from './_shared.js';
+import { cancelMail } from './_email.js';
 
 function page(title, bodyHtml, status = 200) {
   return { status, html: `<!doctype html>
@@ -49,6 +50,8 @@ export default async function handler(req, res) {
   if (rec && rec.status !== 'unsubscribed') {
     rec.status = 'unsubscribed';
     rec.unsubscribedAt = new Date().toISOString();
+    // the gift email may still be waiting to go out: stop it
+    if (rec.giftId && rec.giftAt && new Date(rec.giftAt) > new Date()) { try { if (await cancelMail(rec.giftId)) rec.giftAt = null; } catch {} }
     try { await writeRecord(id, rec); } catch (e) { console.error('unsubscribe: store failed', e && e.message); return res.status(500).send('error'); }
     try { await toSheet(rec); } catch (e) { console.error('unsubscribe: sheet failed', e && e.message); }
   }

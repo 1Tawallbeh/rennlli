@@ -7,13 +7,16 @@
 //   POST ?a=send-welcome     the welcome email to signups who never got it (10 per call; the page repeats)
 //                            { id } sends it to that one signup now, even if they had it before (a test or a resend)
 //   POST ?a=send-activation  the "card activated" email to cards with an email that never got it (10 per call)
+//   POST ?a=upload           { data: <png|jpeg data URL> } a picture for an email -> { url } (public, /api/mail-image)
+//   POST ?a=preview          { compose, lang } the email as it will look -> { subject, html }
+//   POST ?a=compose-send     { ids, compose, batch } the composed email to these subscribers (10 per call; the page repeats)
 //   POST ?a=delete           { interest: <id>, card: <id> } deletes a subscriber and/or a card for good (either or both)
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { list } from '@vercel/blob';
 import { readRecord, writeRecord, unsubUrl, toSheet, SITE } from './_shared.js';
-import { readJSON, readBin, saveCard, getCard, removePrefix, releaseSlug } from './_store.js';
+import { readJSON, readBin, saveCard, getCard, removePrefix, releaseSlug, writeBin, randomHex, dataUrlBuffer } from './_store.js';
 import { forgetSerial } from './_wallet-sync.js';
-import { welcomeEmail, activationEmail, sendMail, mailReady } from './_email.js';
+import { welcomeEmail, activationEmail, composeEmail, TEMPLATES, sendMail, mailReady } from './_email.js';
 
 const COOKIE = 'vt';
 const TTL = 12 * 3600;
@@ -77,7 +80,7 @@ async function data() {
     createdAt: c.createdAt, updatedAt: c.updatedAt, version: c.version || 1,
     activationEmailedAt: c.activationEmailedAt || null, exchanges: ex[c.id] || 0, walletDevices: wallet[c.id] || 0,
   }));
-  return { interest, cards, mail: { ready: mailReady(), unsub: !!process.env.UNSUB_SECRET } };
+  return { interest, cards, mail: { ready: mailReady(), unsub: !!process.env.UNSUB_SECRET, defaults: TEMPLATES, site: SITE } };
 }
 
 const BATCH = 10;
@@ -96,11 +99,10 @@ async function sendWelcomes(one) {
   for (const r of todo.slice(0, BATCH)) {
     const { id, ...rec } = r;
     const unsub = unsubUrl(id);
-    const { subject, html, text } = welcomeEmail({ lang: rec.lang, unsubscribeUrl: unsub, site: SITE });
+    const { subject, html, text } = welcomeEmail({ name: rec.name, lang: rec.lang, unsubscribeUrl: unsub, site: SITE });
     let ok = false;
     try {
-      ok = await sendMail({ to: rec.email, subject, html, text, tag: 'interest_welcome', idempotencyKey: one ? `welcome-${id}-${Date.now()}` : `welcome-${id}`,
-        headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } });
+      ok = await sendMail({ to: rec.email, subject, html, text, tag: 'interest_welcome', idempotencyKey: one ? `welcome-${id}-${Date.now()}` : `welcome-${id}` });
     } catch (e) { console.error('turnip: welcome failed', e && e.message); }
     if (ok) { rec.emailedAt = new Date().toISOString(); await writeRecord(id, rec); sent++; } else failed++;
     if (!one) await sleep(550); // Resend allows about 2 emails a second
@@ -113,7 +115,7 @@ async function sendActivations() {
   const cards = (await pool(ids, 16, (id) => getCard(id))).filter((c) => c && !c.activationEmailedAt && c.contacts && c.contacts.email && c.contacts.email.value);
   let sent = 0, failed = 0;
   for (const c of cards.slice(0, BATCH)) {
-    const { subject, html, text } = activationEmail({ lang: c.lang, cardUrl: `${SITE}/${c.slug}` });
+    const { subject, html, text } = activationEmail({ name: c.name, lang: c.lang, cardUrl: `${SITE}/${c.slug}` });
     let ok = false;
     try { ok = await sendMail({ to: c.contacts.email.value, subject, html, text, tag: 'card_activated', idempotencyKey: `activated-${c.id}` }); }
     catch (e) { console.error('turnip: activation failed', e && e.message); }
@@ -121,6 +123,55 @@ async function sendActivations() {
     await sleep(550);
   }
   return { sent, failed, left: Math.max(0, cards.length - sent - failed) };
+}
+
+// ---------- emails written in the admin page ----------
+const clipT = (v, n) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, n);
+function cleanCompose(c) {
+  c = c || {};
+  const two = (o, n) => ({ ar: clipT(o && o.ar, n), en: clipT(o && o.en, n) });
+  const link = clipT(c.link, 500);
+  const img = c.image && String(c.image.url || '');
+  return {
+    mode: ['welcome', 'gift', 'activated', 'custom'].includes(c.mode) ? c.mode : 'custom',
+    subject: two(c.subject, 200), body: two(c.body, 5000),
+    link: /^https?:\/\/[^\s"<>]+$/i.test(link) ? link : '',
+    image: img && img.startsWith(`${SITE}/api/mail-image?id=`) ? { url: img, w: +c.image.w || 600, h: +c.image.h || 600 } : null,
+  };
+}
+async function upload(data) {
+  const type = String(data || '').startsWith('data:image/png') ? 'image/png' : 'image/jpeg';
+  const buf = dataUrlBuffer(data, type, 2.5 * 1024 * 1024);
+  if (!buf) return null;
+  const id = `${randomHex(12)}.${type === 'image/png' ? 'png' : 'jpg'}`;
+  await writeBin(`mailimg/${id}`, buf, type);
+  return `${SITE}/api/mail-image?id=${id}`;
+}
+async function composeSend(ids, compose, batch) {
+  if (!mailReady() || !process.env.UNSUB_SECRET) return { error: 'mail' };
+  const c = cleanCompose(compose);
+  if (c.mode === 'custom' && !c.image && !c.body.ar && !c.body.en) return { error: 'empty' };
+  const b = /^[a-z0-9]{6,32}$/.test(String(batch || '')) ? batch : randomHex(6);
+  let sent = 0, failed = 0, skipped = 0;
+  for (const id of (Array.isArray(ids) ? ids : []).filter((x) => /^[a-f0-9]{32}$/.test(String(x))).slice(0, BATCH)) {
+    const rec = await readRecord(id);
+    if (!rec || rec.status === 'unsubscribed') { skipped++; continue; }
+    const unsub = unsubUrl(id);
+    const { subject, html, text } = composeEmail(c, { name: rec.name, lang: rec.lang, unsubscribeUrl: unsub, site: SITE });
+    let ok = false;
+    try {
+      ok = await sendMail({ to: rec.email, subject, html, text, tag: `admin_${c.mode}`, idempotencyKey: `compose-${b}-${id}` });
+    } catch (e) { console.error('turnip: compose send failed', e && e.message); }
+    if (ok) {
+      const now = new Date().toISOString();
+      rec.lastEmail = { at: now, subject, mode: c.mode };
+      if (c.mode === 'welcome' && !rec.emailedAt) rec.emailedAt = now;
+      if (c.mode === 'gift' && !rec.giftAt) rec.giftAt = now;
+      await writeRecord(id, rec); sent++;
+    } else failed++;
+    await sleep(550);
+  }
+  return { sent, failed, skipped };
 }
 
 // for good: the signup (and its Google Sheet row), and/or the card with its page, photo, shared contacts and Wallet registrations
@@ -189,6 +240,20 @@ export default async function handler(req, res) {
   }
   if (a === 'send-welcome' && req.method === 'POST') { const r = await sendWelcomes(body(req).id); return res.status(r.error === 'missing' ? 404 : r.error ? 503 : 200).json({ ok: !r.error, ...r }); }
   if (a === 'send-activation' && req.method === 'POST') { const r = await sendActivations(); return res.status(r.error ? 503 : 200).json({ ok: !r.error, ...r }); }
+  if (a === 'upload' && req.method === 'POST') {
+    const url = await upload(body(req).data);
+    return res.status(url ? 200 : 400).json({ ok: !!url, url });
+  }
+  if (a === 'preview' && req.method === 'POST') {
+    const b = body(req);
+    const r = composeEmail(cleanCompose(b.compose), { name: b.name, lang: b.lang, unsubscribeUrl: `${SITE}/api/unsubscribe?e=preview`, site: SITE });
+    return res.status(200).json({ ok: true, subject: r.subject, html: r.html });
+  }
+  if (a === 'compose-send' && req.method === 'POST') {
+    const b = body(req);
+    const r = await composeSend(b.ids, b.compose, b.batch);
+    return res.status(r.error ? (r.error === 'mail' ? 503 : 400) : 200).json({ ok: !r.error, ...r });
+  }
   if (a === 'delete' && req.method === 'POST') {
     const b = body(req);
     const done = await remove({ interest: b.interest, card: b.card });

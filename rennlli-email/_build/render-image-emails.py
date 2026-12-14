@@ -1,11 +1,12 @@
-"""Rennlli "thanks for activating your card" email, drawn as one image per language.
+"""Rennlli picture emails, drawn as one image per language (1200 px wide, shown at 600 px).
 
-python _build/render-activated-image.py
-  -> activated-image-ar.png, activated-image-en.png      1200 px wide (2x), shown at 600 px
-  -> copies them to rennlli-website/assets/email/activated-ar.png / -en.png (what the site's email links to)
+python _build/render-image-emails.py        (run render-gift-image.py first if the gift copy changed)
+  -> welcome-image-ar/en.png     sent automatically when someone registers interest
+  -> activated-image-ar/en.png   sent automatically when someone publishes (activates) their card
+  and copies them, plus gift-image-ar/en.png (the gift email, sent 30 minutes after signing up),
+  to rennlli-website/assets/email/ as welcome-*, activated-*, gift-* (what the site's emails show).
+After changing a picture, bump IMG_VERSION in rennlli-website/api/_email.js.
 
-The website sends it when someone publishes (activates) their digital card and the card has an email
-(rennlli-website/api/_email.js, activationEmail). The whole picture links to the person's own card page.
 Same look as the gift email (render-gift-image.py): Chrome draws it with the real Rennlli font and vector logo.
 Needs Google Chrome and Pillow.
 """
@@ -28,7 +29,7 @@ LOGO = {'ar': REPO / 'rennlli-logo-vector/svg/rennlli-logo-vertical-ar-600-rever
 ASSETS = REPO / 'rennlli-website' / 'assets' / 'email'
 F = "'Baloo Bhaijaan 2', Tahoma, Arial, sans-serif"
 
-COPY = {
+ACTIVATED = {
     'ar': dict(
         dir='rtl',
         title='شكراً لأنك فعّلت بطاقتك على رنلّي',
@@ -60,12 +61,39 @@ COPY = {
 }
 
 
+WELCOME = {
+    'ar': dict(
+        dir='rtl',
+        title='أهلاً فيك برنلّي',
+        body='شكراً لأنك سجّلت اهتمامك. صرت من أوائل الناس على قائمتنا، وأول ما ينزل التطبيق رح تكون أول من يعرف.',
+        steps=[('icon-card', 'بطاقة وحدة لكل شي', 'كل معلوماتك برابط واحد، بالعربي والإنجليزي.'),
+               ('icon-qr', 'الـ QR بيحفظ رقمك', 'الناس بتمسح الكود وبتحفظ رقمك فوراً، حتى بدون إنترنت.'),
+               ('icon-wallet', 'دايماً بجيبتك', 'على Apple Wallet، جاهزة بأي وقت.')],
+        after='وبهالوقت، جرّب النسخة التجريبية وصمّم بطاقتك من هلأ.',
+        cta='جرّب البطاقة', arrow='&#8598;',
+        bye='تحياتي،', sign='محمد طوالبه - المؤسس',
+    ),
+    'en': dict(
+        dir='ltr',
+        title='Welcome to Rennlli',
+        body='Thank you for registering your interest. You are now one of the first on our list, and you will be the first to know when the app launches.',
+        steps=[('icon-card', 'One card for everything', 'All your details in one link, in Arabic and English.'),
+               ('icon-qr', 'A QR that saves your number', 'People scan it and save your number straight away, even offline.'),
+               ('icon-wallet', 'Always in your pocket', 'In Apple Wallet, ready whenever you need it.')],
+        after='Meanwhile, try the demo and design your card today.',
+        cta='Try the card', arrow='&#8599;',
+        bye='Best regards,', sign='Mohammad Tawallbeh - Founder',
+    ),
+}
+EMAILS = {'welcome': WELCOME, 'activated': ACTIVATED}
+
+
 def url(p):
     return Path(p).resolve().as_uri()
 
 
-def card_html(lang):
-    c = COPY[lang]
+def card_html(kind, lang):
+    c = EMAILS[kind][lang]
     d = c['dir']
     doodle = url(ASSETS / 'doodle-ink.png')
     steps = ''.join(f'''
@@ -97,15 +125,15 @@ table {{ border-collapse: collapse; }} img {{ border: 0; }} div {{ text-wrap: ba
       <table role="presentation" dir="{d}" width="100%" cellpadding="0" cellspacing="0" border="0">{steps}</table>
     </div>
 
-    <!-- the sharing bonus, from the signup gift -->
-    <div style="margin-top:14px; background:{SAND}; border-radius:20px; padding:26px 30px 26px;">
+    <!-- the sharing bonus, from the signup gift (activation email only) -->
+    {'' if 'tag' not in c else f"""<div style="margin-top:14px; background:{SAND}; border-radius:20px; padding:26px 30px 26px;">
       <span style="display:inline-block; background:{INK}; color:{PAPER}; font-family:{F}; font-size:13px; line-height:24px; font-weight:700; padding:0 12px; border-radius:12px;">{c['tag']}</span>
       <div dir="{d}" style="padding-top:8px; font-family:{F}; color:{INK};">
         <span dir="ltr" style="font-size:52px; line-height:64px; font-weight:800;">+{G.BONUS_MONTHS}</span>
         <span style="font-size:24px; line-height:34px; font-weight:800; padding:0 8px;">{c['bonus_label']}</span>
       </div>
       <div style="padding-top:4px; font-family:{F}; font-size:15px; line-height:24px; font-weight:500; color:{UMBER};">{c['bonus_sub']}</div>
-    </div>
+    </div>"""}
 
     <div style="padding-top:24px; font-family:{F}; font-size:17px; line-height:29px; font-weight:500; color:{UMBER};">{c['after']}</div>
 
@@ -122,10 +150,10 @@ table {{ border-collapse: collapse; }} img {{ border: 0; }} div {{ text-wrap: ba
 </table></div></body></html>'''
 
 
-def render(lang, out):
+def render(kind, lang, out):
     with tempfile.TemporaryDirectory() as tmp:
-        page = Path(tmp) / f'activated-{lang}.html'
-        page.write_text(card_html(lang), encoding='utf-8')
+        page = Path(tmp) / f'{kind}-{lang}.html'
+        page.write_text(card_html(kind, lang), encoding='utf-8')
         shot = Path(tmp) / 'shot.png'
         subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files',
                         '--force-device-scale-factor=2', '--window-size=600,2600', '--default-background-color=00000000',
@@ -138,13 +166,14 @@ def render(lang, out):
 
 
 if __name__ == '__main__':
-    for lang in ('ar', 'en'):
-        out = ROOT / f'activated-image-{lang}.png'
-        print(out.name, render(lang, out), f'{out.stat().st_size // 1024} KB')
-        shutil.copyfile(out, ASSETS / f'activated-{lang}.png')
-    # the signup (welcome) pictures from render-gift-image.py go live next to them
+    for kind in EMAILS:
+        for lang in ('ar', 'en'):
+            out = ROOT / f'{kind}-image-{lang}.png'
+            print(out.name, render(kind, lang, out), f'{out.stat().st_size // 1024} KB')
+            shutil.copyfile(out, ASSETS / f'{kind}-{lang}.png')
+    # the gift pictures from render-gift-image.py go live next to them
     for lang in ('ar', 'en'):
         src = ROOT / f'gift-image-{lang}.png'
         if src.exists():
-            shutil.copyfile(src, ASSETS / f'welcome-{lang}.png')
+            shutil.copyfile(src, ASSETS / f'gift-{lang}.png')
     print('copied to', ASSETS)

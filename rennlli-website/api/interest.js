@@ -2,12 +2,16 @@
 // 1. Each signup is stored as one private JSON file in the "rennlli-interest" Vercel Blob store,
 //    keyed by a hash of the email, so signing up twice updates the same entry.
 // 2. Google Sheet: SHEET_WEBHOOK_URL (Apps Script web app, see sheet/rennlli-signups.gs) gets every signup.
-// 3. Email: with RESEND_API_KEY, MAIL_FROM and UNSUB_SECRET set, the "thanks, here's a gift" picture email
-//    (api/_email.js: 3 free months at launch, 3 more for sharing the card with 30 people) is sent once
-//    per address, straight away, in the language the visitor used on the site (record.lang).
+// 3. Emails (RESEND_API_KEY, MAIL_FROM and UNSUB_SECRET set), once per address, in the visitor's language,
+//    greeting them by name (api/_email.js):
+//      welcome  straight away
+//      gift     3 free months at launch, 3 more for sharing the card with 30 people; scheduled with Resend
+//               GIFT_DELAY_MIN minutes later (cancelled if they unsubscribe before it goes)
 //    Optional REPLY_TO. UNSUB_SECRET signs unsubscribe links.
 import { idFor, readRecord, writeRecord, toSheet, unsubUrl, SITE } from './_shared.js';
-import { welcomeEmail, sendMail, mailReady } from './_email.js';
+import { welcomeEmail, giftEmail, sendMail, mailReady } from './_email.js';
+
+const GIFT_DELAY_MIN = 30; // the gift email follows the welcome email after this many minutes
 
 const EMAIL = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[^\s@<>]{2,24}$/;
 const CARDS = new Set(['digital', 'classic', 'both']);
@@ -17,14 +21,24 @@ function clean(v, max) {
   return String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 }
 
+// No List-Unsubscribe headers: those mark an email as a mailing (Gmail's Promotions tab). These two answer the
+// person's own signup; the unsubscribe link is still in the email itself.
+
 async function sendWelcome(record, id) {
   if (!mailReady() || !process.env.UNSUB_SECRET) return false;
   const unsub = unsubUrl(id);
-  const { subject, html, text } = welcomeEmail({ lang: record.lang, unsubscribeUrl: unsub, site: SITE });
-  return sendMail({
-    to: record.email, subject, html, text, tag: 'interest_welcome', idempotencyKey: `welcome-${id}`,
-    headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
-  });
+  const { subject, html, text } = welcomeEmail({ name: record.name, lang: record.lang, unsubscribeUrl: unsub, site: SITE });
+  return sendMail({ to: record.email, subject, html, text, tag: 'interest_welcome', idempotencyKey: `welcome-${id}` });
+}
+// returns the Resend id of the scheduled email (or true), false if it was not accepted
+async function scheduleGift(record, id) {
+  if (!mailReady() || !process.env.UNSUB_SECRET) return false;
+  const unsub = unsubUrl(id);
+  const { subject, html, text } = giftEmail({ name: record.name, lang: record.lang, unsubscribeUrl: unsub, site: SITE });
+  const base = { to: record.email, subject, html, text, tag: 'interest_gift' };
+  const at = new Date(Date.now() + GIFT_DELAY_MIN * 60000).toISOString();
+  return (await sendMail({ ...base, scheduledAt: at, idempotencyKey: `gift-${id}` }))
+    || sendMail({ ...base, idempotencyKey: `gift-now-${id}` }); // scheduling refused: send it now instead
 }
 
 export default async function handler(req, res) {
@@ -64,6 +78,9 @@ export default async function handler(req, res) {
     updatedAt: now,
     status: 'subscribed', // signing up again after unsubscribing re-subscribes
     emailedAt: (prev && prev.emailedAt) || null,
+    giftAt: (prev && prev.giftAt) || null,
+    ...(prev && prev.giftId ? { giftId: prev.giftId } : {}),
+    ...(prev && prev.lastEmail ? { lastEmail: prev.lastEmail } : {}),
   };
 
   try { await writeRecord(id, record); }
@@ -83,6 +100,16 @@ export default async function handler(req, res) {
     if (emailed) {
       record.emailedAt = new Date().toISOString();
       try { await writeRecord(id, record); } catch (e) { console.error('interest: could not mark emailed', e && e.message); }
+    }
+  }
+  // then the gift, once per address
+  if (record.emailedAt && !record.giftAt) {
+    let gift = false;
+    try { gift = await scheduleGift(record, id); } catch (e) { console.error('interest: gift failed', e && e.message); }
+    if (gift) {
+      record.giftAt = new Date(Date.now() + GIFT_DELAY_MIN * 60000).toISOString();
+      if (typeof gift === 'string') record.giftId = gift;
+      try { await writeRecord(id, record); } catch (e) { console.error('interest: could not mark gift', e && e.message); }
     }
   }
   return res.status(200).json({ ok: true, sheet, emailed });
