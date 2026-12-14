@@ -13,6 +13,8 @@ window.RN_EN = {
   "انشر التعديلات": "Publish changes",
   "اللي بادلوك معلوماتهم": "People who shared their details",
   "انسخ رابط التعديل": "Copy edit link",
+  "ضيفها على شاشة موبايلك": "Add it to your home screen",
+  "ⓘ رابط التعديل سرّي، احفظه بمكان آمن. ومن صفحة بطاقتك فيك تكبس «عدّل بطاقتك» وبيوصلك رابط التعديل على إيميل البطاقة.": "ⓘ The edit link is private; keep it safe. You can also tap “Edit your card” on your card page and the edit link is emailed to the card’s address.",
   "احذف بطاقتي": "Delete my card",
   "ⓘ رابط التعديل سرّي، وهو الطريقة الوحيدة لتعدّل بطاقتك من جهاز ثاني. احفظه بمكان آمن.": "ⓘ The edit link is private and the only way to edit your card from another device. Keep it somewhere safe.",
   "معاينة الباس · ما بينضاف للمحفظة من هون": "Pass preview · can’t be added to Wallet from here",

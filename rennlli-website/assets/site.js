@@ -573,15 +573,28 @@
 
   // start: wallet status, an edit link in the address, or a card this device already owns
   fetch('/api/cards?action=status').then(function(r){ return r.json(); }).then(function(j){ WALLET_READY=!!(j&&j.wallet); }).catch(function(){});
-  (function(){
-    var m=location.hash.match(/^#edit=([a-f0-9]{32}\.[a-f0-9]{48})$/);
+  (function start(m){
+    // an edit link from the card's email (#edit-token=…): swap it for this phone's own edit key, then go on as #edit=
+    var t=!m&&location.hash.match(/^#edit-token=([a-f0-9]{32}\.\d+\.[a-f0-9]{40})$/);
+    if(t){
+      try{ history.replaceState(null,'',location.pathname+location.search+'#try'); }catch(e){}
+      fetch('/api/cards?action=claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t[1]})})
+        .then(function(r){ return r.json(); })
+        .then(function(j){ if(j.ok&&j.ownerKey){ store('rn-owner',j.ownerKey); start([null,j.ownerKey]); } else toast(T('رابط التعديل انتهى. اطلب واحد جديد من صفحة بطاقتك.','This edit link has expired. Ask for a new one from your card page.')); })
+        .catch(function(){ toast(T('في مشكلة بالاتصال. جرّب مرة ثانية.','Connection problem. Please try again.')); });
+      return;
+    }
+    m=m||location.hash.match(/^#edit=([a-f0-9]{32}\.[a-f0-9]{48})$/);
     if(m){ store('rn-owner',m[1]); try{ history.replaceState(null,'',location.pathname+location.search+'#try'); }catch(e){} }
     OWN_KEY=stored('rn-owner'); if(!OWN_KEY) return;
     api('GET','').then(function(j){
       if(j.ok && j.card){ return loadCard(j.card).then(function(){ setPublished(j.card); if(m){ showTry('digital',true); go(3); toast(T('فتحنا بطاقتك المنشورة للتعديل.','Your published card is open for editing.')); } }); }
       if(j._status===401){ forgetOwner(); if(m) toast(errText('owner')); }
     }).catch(function(){});
-  })();
+  })(null);
+
+  // the card on this phone's home screen: opens the card page, which shows how (or asks, on Android)
+  $('homeLink').addEventListener('click',function(){ if(PUB) window.open(PUB.url+'#home','_blank','noopener'); });
 
   // ---------- register interest ----------
   var jCard='both';

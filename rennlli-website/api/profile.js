@@ -132,6 +132,9 @@ html[dir=rtl] .f input[type=tel],html[dir=rtl] .f input[type=email]{text-align:r
 .qr .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .help{width:100%;text-align:start;background:var(--page);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--fg-2)}
 .help b{color:var(--fg)}
+.own{display:grid;gap:8px;margin-top:6px}
+.own .btn{font-size:15px;padding:12px}
+.own .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 footer{margin-top:22px;text-align:center;color:var(--mute);font-size:13px}
 footer a{color:var(--card)}
 @media (max-width:360px){.two{grid-template-columns:1fr}}
@@ -183,6 +186,11 @@ footer a{color:var(--card)}
     <div class="done" id="xDone" hidden role="status"><i></i><b>${T(`وصلت معلوماتك لـ ${first}`, `${first} has your details`)}</b><p>${T('لا تنسى تحفظ جهة اتصاله فوق.', 'Don’t forget to save their contact above.')}</p></div>
   </section>` : ''}
 
+  <section class="own" aria-label="${T('لصاحب البطاقة', 'For the card owner')}">
+    <button class="btn ghost" id="editB" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg><span>${T('عدّل بطاقتك', 'Edit your card')}</span></button>
+    <div class="help" id="editMsg" hidden role="status"></div>
+  </section>
+
   <footer>${T('بطاقة أعمال على', 'A business card on')} <a href="${SITE}">rennlli.com</a> · <a href="${SITE}/#try">${T('اعمل بطاقتك', 'Make yours')}</a></footer>
 </main>
 <script src="/assets/qrcode.js"></script>
@@ -208,10 +216,38 @@ footer a{color:var(--card)}
   var hb=document.getElementById('homeB'), help=document.getElementById('homeHelp'), ask=null;
   if(matchMedia('(display-mode: standalone)').matches||navigator.standalone) hb.hidden=true;
   addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); ask=e; });
+  if(location.hash==='#home') setTimeout(function(){ hb.scrollIntoView({block:'center'}); hb.click(); },300);
   hb.addEventListener('click',function(){
     if(ask){ ask.prompt(); ask=null; return; }
     var ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
     help.innerHTML=ios?M.ios:/Android/.test(ua)?M.android:M.desktop; help.hidden=!help.hidden;
+  });
+})();
+// edit: on the phone that made the card it opens straight away; elsewhere the edit link goes to the card's email
+(function(){
+  var SLUG=${JSON.stringify(slug)}, b=document.getElementById('editB'), msg=document.getElementById('editMsg');
+  var E=${JSON.stringify({
+    busy: T('لحظة…', 'One moment…'),
+    sent: T('بعتنا رابط التعديل على إيميل البطاقة: ', 'We sent the edit link to the card’s email: '),
+    again: T('الرابط انبعت قبل شوي على: ', 'The link was sent a moment ago to: '),
+    after: T(' افتحه من هاد الموبايل، وشغّال لمدة ساعة.', ' Open it on this phone; it works for one hour.'),
+    noemail: T('ما في إيميل على هاي البطاقة. افتح رابط التعديل اللي نسخته لما نشرتها.', 'This card has no email. Use the edit link you copied when you published it.'),
+    fail: T('ما زبط هلأ. جرّب كمان شوي.', 'That didn’t work. Please try again shortly.'),
+  })};
+  function say(t){ msg.textContent=t; msg.hidden=false; }
+  function ask(){
+    fetch('/api/cards?action=edit-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:SLUG})})
+      .then(function(r){ return r.json().catch(function(){ return {}; }); })
+      .then(function(j){ if(j.ok) say((j.again?E.again:E.sent)+j.masked+'.'+E.after); else say(j.error==='noemail'?E.noemail:E.fail); })
+      .catch(function(){ say(E.fail); }).then(function(){ b.disabled=false; });
+  }
+  b.addEventListener('click',function(){
+    b.disabled=true; say(E.busy);
+    var key=null; try{ key=localStorage.getItem('rn-owner'); }catch(e){}
+    if(!key) return ask();
+    fetch('/api/cards',{headers:{Authorization:'Bearer '+key}}).then(function(r){ return r.json(); })
+      .then(function(j){ if(j.ok&&j.card&&j.card.slug===SLUG){ location.href='/#edit='+key; } else ask(); })
+      .catch(ask);
   });
 })();
 (function(){

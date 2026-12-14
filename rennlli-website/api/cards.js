@@ -8,14 +8,16 @@
 //   POST   /api/cards?action=exchange     public: a visitor shares their details back with a card owner { slug, name, phone, email, ... }
 //   GET    /api/cards?action=exchanges    owner: the details people shared back (newest first)
 //   GET    /api/cards?action=photo        owner: their own photo (also when it is hidden from the public page)
+//   POST   /api/cards?action=edit-link    public: { slug } emails the card's owner a link to edit it (valid 1 hour)
+//   POST   /api/cards?action=claim        public: { token } from that link -> a new owner key for this device
 import {
   SITE, randomHex, newOwnerKey, cardForOwner, saveCard, getCard, applyInput, ownerView, publicView, cleanSlug, validSlug,
-  claimSlug, releaseSlug, freeSlug, writeBin, removePrefix, dataUrlBuffer, signLink,
+  claimSlug, releaseSlug, freeSlug, writeBin, removePrefix, dataUrlBuffer, signLink, checkLink,
   cardBySlug, exchangeInput, writeJSON, readJSON, listPaths, readBin,
 } from './_store.js';
 import { isConfigured, passJson } from './_pass.js';
 import { pushPassUpdate, forgetSerial } from './_wallet-sync.js';
-import { activationEmail, sendMail, mailReady } from './_email.js';
+import { activationEmail, composeEmail, sendMail, mailReady } from './_email.js';
 import { phoneLang, mailLang } from './_shared.js';
 
 const ALLOWED = /(^|\.)rennlli\.com$|\.vercel\.app$|^localhost(:\d+)?$|^127\.0\.0\.1(:\d+)?$/;
@@ -117,6 +119,46 @@ export default async function handler(req, res) {
     await writeJSON(`${prefix}${id}.json`, { id, at, ...x });
     const emailed = await mailOwner(target, x, id);
     return res.status(201).json({ ok: true, emailed });
+  }
+
+  // ---------- edit from another phone: the edit link goes to the card's own email ----------
+  if (action === 'edit-link' && req.method === 'POST') {
+    const card = await cardBySlug(String(body(req).slug || '').toLowerCase());
+    if (!card) return res.status(404).json({ ok: false, error: 'card' });
+    const to = card.contacts && card.contacts.email && card.contacts.email.value;
+    if (!mailReady()) return res.status(503).json({ ok: false, error: 'mail' });
+    if (!to) return res.status(200).json({ ok: false, error: 'noemail' });
+    const masked = to.replace(/^(.)(.*)(@.*)$/, (m, a, b, c) => a + '•'.repeat(Math.min(6, Math.max(2, b.length))) + c);
+    // at most one email every 2 minutes per card (anyone can press the button)
+    if (card.editLinkAt && Date.now() - Date.parse(card.editLinkAt) < 120000) return res.status(200).json({ ok: true, masked, again: true });
+    const s = signLink(`edit.${card.id}`, 3600);
+    if (!s) return res.status(503).json({ ok: false, error: 'setup' });
+    const link = `${SITE}/#edit-token=${card.id}.${s.exp}.${s.sig}`;
+    const T = {
+      subject: { ar: 'رابط تعديل بطاقتك على رنلّي', en: 'Edit your Rennlli card' },
+      body: {
+        ar: `مرحبا {name}،\n\nطلبت تعدّل بطاقتك rennlli.com/${card.slug}. اكبس هون وبتفتحلك جاهزة للتعديل:\n{link}\n\nالرابط شغّال لمدة ساعة. إذا ما طلبته إنت، تجاهل هالإيميل وما رح يتغيّر إشي.\n\nتحياتي،\nمحمد طوالبه\nمؤسس رنلّي`,
+        en: `Hi {name},\n\nYou asked to edit your card rennlli.com/${card.slug}. Tap here and it opens ready to edit:\n{link}\n\nThe link works for one hour. If you didn't ask for it, ignore this email and nothing changes.\n\nBest,\nMohammad Tawallbeh\nFounder, Rennlli`,
+      },
+    };
+    const m = composeEmail({ mode: 'custom', ...T, link }, { name: card.name, lang: mailLang(card), link, site: SITE });
+    let sent = false;
+    try { sent = await sendMail({ to, subject: m.subject, html: m.html, text: m.text, lang: m.lang, tag: 'card_edit_link', idempotencyKey: `edit-${card.id}-${s.exp}` }); }
+    catch (e) { console.error('cards: edit link email failed', e && e.message); }
+    if (!sent) return res.status(502).json({ ok: false, error: 'mail' });
+    card.editLinkAt = new Date().toISOString();
+    await saveCard(card);
+    return res.status(200).json({ ok: true, masked });
+  }
+  if (action === 'claim' && req.method === 'POST') {
+    const m = String(body(req).token || '').match(/^([a-f0-9]{32})\.(\d+)\.([a-f0-9]{40})$/);
+    if (!m || !checkLink(`edit.${m[1]}`, m[2], m[3])) return res.status(401).json({ ok: false, error: 'token' });
+    const card = await getCard(m[1]);
+    if (!card) return res.status(404).json({ ok: false, error: 'card' });
+    const owner = newOwnerKey(card.id);
+    card.ownerKeyHashes = [...(card.ownerKeyHashes || []), owner.hash].slice(-5); // up to 5 extra phones
+    await saveCard(card);
+    return res.status(200).json({ ok: true, ownerKey: owner.key });
   }
 
   // ---------- publish ----------

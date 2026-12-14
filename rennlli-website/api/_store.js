@@ -104,8 +104,10 @@ export async function cardForOwner(req) {
   if (!m) return null;
   const card = await getCard(m[1]);
   if (!card) return null;
-  const a = Buffer.from(sha256(m[2])), b = Buffer.from(card.ownerKeyHash || '');
-  return a.length === b.length && timingSafeEqual(a, b) ? card : null;
+  // the key made when the card was published, or one made later from an emailed edit link (card.ownerKeyHashes)
+  const a = Buffer.from(sha256(m[2]));
+  const ok = [card.ownerKeyHash, ...(card.ownerKeyHashes || [])].some((h) => { const b = Buffer.from(h || ''); return a.length === b.length && timingSafeEqual(a, b); });
+  return ok ? card : null;
 }
 
 // ---------- short-lived signed links (pass download) ----------
@@ -174,7 +176,7 @@ export function publicView(card) {
 }
 // what the owner gets back (everything except secrets)
 export function ownerView(card) {
-  const { ownerKeyHash, passAuthToken, ...rest } = card;
+  const { ownerKeyHash, ownerKeyHashes, passAuthToken, ...rest } = card;
   return { ...rest, url: `${SITE}/${card.slug}` };
 }
 
