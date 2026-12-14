@@ -134,7 +134,7 @@ function cleanCompose(c) {
   const link = clipT(c.link, 500);
   const img = c.image && String(c.image.url || '');
   return {
-    mode: ['welcome', 'gift', 'activated', 'custom'].includes(c.mode) ? c.mode : 'custom',
+    mode: Object.prototype.hasOwnProperty.call(TEMPLATES, c.mode) ? c.mode : 'custom',
     subject: two(c.subject, 200), body: two(c.body, 5000),
     link: /^https?:\/\/[^\s"<>]+$/i.test(link) ? link : '',
     image: img && img.startsWith(`${SITE}/api/mail-image?id=`) ? { url: img, w: +c.image.w || 600, h: +c.image.h || 600 } : null,
@@ -195,7 +195,7 @@ async function composeSend(to, compose, fallbackLang, batch) {
       if (p.rec) {
         p.rec.lastEmail = { at: now, subject, mode: c.mode };
         if (c.mode === 'welcome' && !p.rec.emailedAt) p.rec.emailedAt = now;
-        if (c.mode === 'gift' && !p.rec.giftAt) p.rec.giftAt = now;
+        if ((c.mode === 'gift' || c.mode === 'hello') && !p.rec.giftAt) p.rec.giftAt = now;
         await writeRecord(p.recId, p.rec);
       }
       if (p.card && c.mode === 'activated' && !p.card.activationEmailedAt) { p.card.activationEmailedAt = now; await saveCard(p.card); }

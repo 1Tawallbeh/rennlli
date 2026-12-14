@@ -91,6 +91,12 @@
   .seg { display: inline-flex; border: 1px solid var(--card); border-radius: 10px; overflow: hidden; }
   .seg button { border: 0; background: #fff; padding: 7px 14px; cursor: pointer; font-weight: 700; color: var(--umber); }
   .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .tpls { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin: 8px 0 4px; }
+  .tpls button { border: 2px solid transparent; background: #fff; border-radius: 12px; padding: 6px; cursor: pointer; text-align: center; font: inherit; display: grid; gap: 6px; }
+  .tpls button[aria-pressed="true"] { border-color: var(--spark, #EE7828); box-shadow: 0 0 0 2px rgba(238,120,40,.2); }
+  .tpls .th { height: 130px; border-radius: 8px; background: var(--ink) center top / cover no-repeat; display: grid; place-items: center; color: var(--paper); font-size: 30px; }
+  .tpls b { font-size: 12.5px; line-height: 1.35; color: var(--ink); }
+  .tpls small { font-size: 11px; color: var(--umber); }
   .cmp .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .cmp label { display: grid; gap: 4px; font-size: 13px; color: var(--umber); font-weight: 700; }
   .cmp input[type=text], .cmp input[type=url], .cmp textarea { border: 1px solid var(--card); border-radius: 10px; padding: 8px 10px; background: #fff; font-weight: 500; color: var(--ink); width: 100%; }
@@ -172,15 +178,10 @@
         </div>
         <div class="chips" id="chips"></div>
         <div class="top">
-          <span>الإيميل:</span>
-          <div class="seg" id="mode" role="group" aria-label="الإيميل">
-            <button type="button" data-m="welcome" aria-pressed="true">الترحيب</button>
-            <button type="button" data-m="gift" aria-pressed="false">الهدية</button>
-            <button type="button" data-m="activated" aria-pressed="false">تفعيل البطاقة</button>
-            <button type="button" data-m="custom" aria-pressed="false">إيميل جديد</button>
-          </div>
+          <span>اختار الإيميل:</span>
           <span class="hint" id="modeHint"></span>
         </div>
+        <div class="tpls" id="mode" role="group" aria-label="الإيميل"></div>
         <div class="cols">
           <div class="cmp">
             <label>العنوان بالعربي<input type="text" id="sAr" maxlength="200"></label>
@@ -191,7 +192,7 @@
             <label style="text-align:left">Email text in English<textarea id="tEn" maxlength="5000" rows="12"></textarea></label>
           </div>
         </div>
-        <div class="hint">الإيميل بيوصل بالعربي والإنجليزي مع بعض، بتصميم رنلّي. العنوان (اللي بيطلع بالإشعار) وأول جزء بلغة موبايل الشخص. اكتب <b dir="ltr">{name}</b> وبيصير اسم الشخص، و<b dir="ltr">{link}</b> بيصير زر برتقالي.</div>
+        <div class="hint">الإيميل بيوصل بالعربي والإنجليزي مع بعض، بتصميم رنلّي. العنوان (اللي بيطلع بالإشعار) واسم المرسل دايماً بالعربي، وأول جزء من الإيميل بلغة موبايل الشخص. اكتب <b dir="ltr">{name}</b> وبيصير اسم الشخص، و<b dir="ltr">{link}</b> بيصير زر برتقالي.</div>
         <label>الرابط<input type="url" id="lnk" dir="ltr" maxlength="500"></label>
         <div class="img" id="imgRow">
           <label class="btn s" style="display:inline-block;cursor:pointer">ضيف صورة (اختياري)<input type="file" id="imgF" accept="image/png,image/jpeg" hidden></label>
@@ -518,18 +519,33 @@
   $('addE').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addTyped(); } });
 
   function setMode(m) {
-    MODE = m;
-    document.querySelectorAll('#mode button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.m === m)); });
+    MODE = m; buildTpls();
     var d = (D && D.mail.defaults[m]) || { subject: {}, link: '/' }, site = (D && D.mail.site) || 'https://rennlli.com';
     $('sAr').value = d.subject.ar || ''; $('sEn').value = d.subject.en || '';
     $('tAr').value = (d.body && d.body.ar) || ''; $('tEn').value = (d.body && d.body.en) || '';
     // the card email links to each person's own card unless a link is written here
-    $('lnk').value = m === 'activated' ? '' : site + d.link;
+    $('lnk').value = m === 'activated' ? '' : (/^https?:/i.test(d.link) ? d.link : site + d.link);
     $('lnk').placeholder = m === 'activated' ? 'فاضي = رابط بطاقة كل شخص' : '';
-    $('modeHint').textContent = m === 'custom' ? 'إيميل بتصميم رنلّي بالنص اللي بتكتبه.' : 'الإيميل هو الصورة المصمّمة (عربي وإنجليزي). من النص بيطلع بس أول سطر (الترحيب) فوق الصورة. إذا ضفت صورة، بيصير إيميل بتصميم رنلّي بنصّك.';
+    $('modeHint').textContent = m === 'custom' ? 'إيميل بتصميم رنلّي بالنص اللي بتكتبه.' : (d.arOnly ? 'الإيميل هو الصورة المصمّمة (عربي). ' : 'الإيميل هو الصورة المصمّمة (عربي وإنجليزي). ') + 'من النص بيطلع بس أول سطر (الترحيب) فوق الصورة. إذا ضفت صورة، بيصير إيميل بتصميم رنلّي بنصّك. العنوان واسم المرسل دايماً بالعربي.';
     preview();
   }
-  document.querySelectorAll('#mode button').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.m); }); });
+  // the template picker: every picture email, then a new one with your own text
+  function buildTpls() {
+    var box = $('mode'), T = (D && D.mail.defaults) || {};
+    if (!box.children.length) {
+      Object.keys(T).sort(function (a, b) { return (a === 'custom') - (b === 'custom'); }).forEach(function (k) {
+        var b = document.createElement('button'); b.type = 'button'; b.dataset.m = k;
+        var th = document.createElement('span'); th.className = 'th';
+        if (k === 'custom') th.textContent = '✍️'; else th.style.backgroundImage = 'url("/assets/email/' + k + '-ar.png?v=7")';
+        var t = document.createElement('b'); t.textContent = T[k].title || k;
+        var s = document.createElement('small'); s.textContent = T[k].subject && T[k].subject.ar || '';
+        b.appendChild(th); b.appendChild(t); if (k !== 'custom') b.appendChild(s);
+        b.addEventListener('click', function () { setMode(k); });
+        box.appendChild(b);
+      });
+    }
+    box.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.m === MODE)); });
+  }
   document.querySelectorAll('#pvL button').forEach(function (b) {
     b.addEventListener('click', function () { PVL = b.dataset.l; document.querySelectorAll('#pvL button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); preview(true); });
   });
@@ -572,7 +588,7 @@
     if (!ids.length) return;
     if (!c.image && !c.body.ar.trim() && !c.body.en.trim()) { alert('الإيميل الجديد فاضي: ارفع صورة أو اكتب نص.'); return; }
     var names = ids.slice(0, 5).map(function (p) { return (p.name ? p.name + ' ' : '') + '(' + p.email + ')'; }).join('\n') + (ids.length > 5 ? '\n… و' + (ids.length - 5) + ' كمان' : '');
-    var label = { welcome: 'إيميل الترحيب', gift: 'إيميل الهدية', activated: 'إيميل تفعيل البطاقة', custom: 'الإيميل الجديد' }[MODE];
+    var label = '«' + ((D.mail.defaults[MODE] && D.mail.defaults[MODE].title) || MODE) + '»';
     if (!confirm('رح نبعت ' + label + ' لـ ' + ids.length + ':\n' + names + '\n\nأكمل؟')) return;
     var btn = $('send'), batch = Math.random().toString(36).slice(2, 12), sent = 0, bad = 0, skip = 0, i = 0;
     btn.disabled = true;

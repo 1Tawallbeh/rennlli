@@ -5,13 +5,14 @@
 // 3. Emails (RESEND_API_KEY, MAIL_FROM and UNSUB_SECRET set), once per address, in the visitor's language,
 //    greeting them by name (api/_email.js):
 //      welcome  straight away
-//      gift     3 free months at launch, 3 more for sharing the card with 30 people; scheduled with Resend
-//               GIFT_DELAY_MIN minutes later (cancelled if they unsubscribe before it goes)
+//      hello    "ألووو؟ معك قسم العلاقات العامة جداً" picture email; scheduled with Resend GIFT_DELAY_MIN minutes
+//               later (cancelled if they unsubscribe before it goes). Stored as giftAt / giftId.
+//    The subject and the sender name are always Arabic.
 //    Optional REPLY_TO. UNSUB_SECRET signs unsubscribe links.
 import { idFor, readRecord, writeRecord, toSheet, unsubUrl, SITE, phoneLang, mailLang } from './_shared.js';
-import { welcomeEmail, giftEmail, sendMail, mailReady } from './_email.js';
+import { welcomeEmail, helloEmail, sendMail, mailReady } from './_email.js';
 
-const GIFT_DELAY_MIN = 30; // the gift email follows the welcome email after this many minutes
+const GIFT_DELAY_MIN = 30; // the hello email follows the welcome email after this many minutes
 
 const EMAIL = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[^\s@<>]{2,24}$/;
 const CARDS = new Set(['digital', 'classic', 'both']);
@@ -34,11 +35,11 @@ async function sendWelcome(record, id) {
 async function scheduleGift(record, id) {
   if (!mailReady() || !process.env.UNSUB_SECRET) return false;
   const unsub = unsubUrl(id);
-  const { subject, html, text, lang } = giftEmail({ name: record.name, lang: mailLang(record), unsubscribeUrl: unsub, site: SITE });
-  const base = { to: record.email, subject, html, text, lang, tag: 'interest_gift' };
+  const { subject, html, text, lang } = helloEmail({ name: record.name, lang: mailLang(record), unsubscribeUrl: unsub, site: SITE });
+  const base = { to: record.email, subject, html, text, lang, tag: 'interest_hello' };
   const at = new Date(Date.now() + GIFT_DELAY_MIN * 60000).toISOString();
-  return (await sendMail({ ...base, scheduledAt: at, idempotencyKey: `gift-${id}` }))
-    || sendMail({ ...base, idempotencyKey: `gift-now-${id}` }); // scheduling refused: send it now instead
+  return (await sendMail({ ...base, scheduledAt: at, idempotencyKey: `hello-${id}` }))
+    || sendMail({ ...base, idempotencyKey: `hello-now-${id}` }); // scheduling refused: send it now instead
 }
 
 export default async function handler(req, res) {

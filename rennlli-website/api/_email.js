@@ -10,6 +10,7 @@
 // Files in /api that start with "_" are not deployed as endpoints.
 import { OFFER } from './_gift-template.js';
 
+import { FUN } from './_fun.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const { months, bonusMonths, shareTarget } = OFFER;
 const L = (lang) => (lang === 'en' ? 'en' : 'ar');
@@ -44,6 +45,11 @@ export const TEMPLATES = {
   },
   custom: { link: '/', subject: { ar: '', en: '' }, body: { ar: `مرحبا {name}،\n\n\n\n${SIGN.ar}`, en: `Hi {name},\n\n\n\n${SIGN.en}` } },
 };
+// names shown in the admin page's template picker
+TEMPLATES.welcome.title = 'الترحيب (تلقائي)'; TEMPLATES.gift.title = 'الهدية'; TEMPLATES.activated.title = 'تفعيل البطاقة (تلقائي)'; TEMPLATES.custom.title = 'إيميل جديد بنصّك';
+// the playful Arabic picture emails (rennlli-email/_build/render-fun-emails.py); "hello" goes 30 minutes after the welcome
+for (const [k, f] of Object.entries(FUN)) TEMPLATES[k] = { link: f.link, title: f.title, arOnly: true, subject: { ar: f.subject, en: '' }, body: { ar: f.body, en: '' } };
+const abs = (site, link) => (/^https?:/i.test(link) ? link : site + link);
 
 // ---------- the look: the Rennlli theme (same colours, logo and doodle as the picture emails) ----------
 // Real HTML text with small pictures (logo, icons, doodle), so the name and the text can change per person and per send.
@@ -113,9 +119,10 @@ function section(mode, l, body, link, img) {
 // The welcome, gift and activation emails are the designed pictures (rennlli-email/_build), one per language:
 // the phone's language first, then the other. Above each, the greeting line written in the admin page ("مرحبا محمد،").
 const PICS = { welcome: { ar: [600, 1089], en: [600, 1085] }, gift: { ar: [600, 1235], en: [600, 1249] }, activated: { ar: [600, 1247], en: [600, 1338] } };
-const PIC_V = 6;
+for (const [k, f] of Object.entries(FUN)) PICS[k] = { ar: f.size };
+const PIC_V = 7;
 function pictureLetter({ mode, lang, subject, bodies, link, unsubscribeUrl }) {
-  const order = [lang, lang === 'en' ? 'ar' : 'en'];
+  const order = [lang, lang === 'en' ? 'ar' : 'en'].filter((l) => PICS[mode][l] && bodies[l]);
   const blocks = order.map((l) => {
     const dir = l === 'en' ? 'ltr' : 'rtl', [w, h] = PICS[mode][l];
     const hi = String(bodies[l] || '').split(/\n{2,}/)[0].trim();
@@ -167,8 +174,8 @@ ${unsub}
   return { subject, html, text };
 }
 
-// c = { mode: 'welcome' | 'gift' | 'activated' | 'custom', subject: { ar, en }, body: { ar, en }, link, image: { url, w, h } }
-// lang = the person's phone language: the subject is in it and its text comes first. Empty fields take the template's
+// c = { mode: a TEMPLATES key, subject: { ar, en }, body: { ar, en }, link, image: { url, w, h } }
+// The subject (what the notification shows) is always Arabic; lang = the person's phone language: its text comes first. Empty fields take the template's
 // text; in a new (custom) email a language left as the bare template is skipped. {name} = first name (or nothing).
 export function composeEmail(c, { name, lang, unsubscribeUrl, link, site = 'https://rennlli.com' }) {
   const l = L(lang), mode = TEMPLATES[c.mode] ? c.mode : 'custom', t = TEMPLATES[mode], f = firstName(name);
@@ -176,19 +183,20 @@ export function composeEmail(c, { name, lang, unsubscribeUrl, link, site = 'http
   // in the text the name is isolated, so an Arabic name in English text (or the reverse) keeps the comma in place
   const fillB = (s) => s.replace(/[ \u00a0]?\{name\}/g, (m) => (f ? m.replace('{name}', '\u2068' + f + '\u2069') : '')).trim();
   const pick = (o, x) => String((o && o[x]) || '').trim();
-  const subject = fill(pick(c.subject, l) || pick(t.subject, l) || pick(c.subject, l === 'en' ? 'ar' : 'en') || 'Rennlli');
+  const subject = fill(pick(c.subject, 'ar') || pick(t.subject, 'ar') || pick(c.subject, 'en') || pick(t.subject, 'en') || 'رنلّي');
   const bodies = {};
   for (const x of ['ar', 'en']) {
     const own = pick(c.body, x);
     if (mode === 'custom' && (!own || own === t.body[x].trim())) continue;
     bodies[x] = fillB(own || t.body[x]);
   }
-  const href = String(link || c.link || '').trim() || site + t.link;
+  const href = String(link || c.link || '').trim() || abs(site, t.link);
   return { lang: l, ...letter({ mode, lang: l, subject, bodies, link: href, img: c.image && c.image.url ? c.image : null, unsubscribeUrl }) };
 }
 
 export const welcomeEmail = ({ name, lang, unsubscribeUrl, site }) => composeEmail({ mode: 'welcome' }, { name, lang, unsubscribeUrl, site });
 export const giftEmail = ({ name, lang, unsubscribeUrl, site }) => composeEmail({ mode: 'gift' }, { name, lang, unsubscribeUrl, site });
+export const helloEmail = ({ name, lang, unsubscribeUrl, site }) => composeEmail({ mode: 'hello' }, { name, lang, unsubscribeUrl, site });
 export const activationEmail = ({ name, lang, cardUrl }) => composeEmail({ mode: 'activated' }, { name, lang, link: cardUrl });
 
 
@@ -198,12 +206,12 @@ export const mailReady = () => !!(process.env.RESEND_API_KEY && process.env.MAIL
 // one email through Resend; idempotencyKey stops a retry from sending it twice. true when Resend accepted it.
 // scheduledAt: an ISO time to send later (Resend keeps it until then). Returns the Resend email id (truthy) or false.
 // lang: the language of the subject; the sender name matches it, so the phone's notification reads in one language
-// the sender name follows the email's language; quoted because it has "!" and "'" in it
-const FROM_NAME = { ar: 'يا مرحبا من رنلّي !', en: "Knock knock! It's Rennlli !" };
-export function fromFor(lang) {
+// the sender name is always Arabic, like the subject (the notification); quoted because it has "!" in it
+const FROM_NAME = 'يا مرحبا من رنلّي !';
+export function fromFor() {
   const raw = String(process.env.MAIL_FROM || '');
   const m = raw.match(/<([^>]+)>/), addr = m ? m[1] : raw.trim();
-  return `"${FROM_NAME[L(lang || 'ar')]}" <${addr}>`;
+  return `"${FROM_NAME}" <${addr}>`;
 }
 export async function sendMail({ to, subject, html, text, headers, tag, idempotencyKey, replyTo, attachments, scheduledAt, lang }) {
   if (!mailReady()) return false;
