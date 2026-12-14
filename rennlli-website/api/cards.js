@@ -59,9 +59,9 @@ async function mailOwner(card, x, id) {
 async function mailActivated(card) {
   const to = card.contacts && card.contacts.email && card.contacts.email.value;
   if (card.activationEmailedAt || !to || !mailReady()) return false;
-  const { subject, html, text } = activationEmail({ name: card.name, lang: mailLang(card), cardUrl: `${SITE}/${card.slug}` });
+  const { subject, html, text, lang } = activationEmail({ name: card.name, lang: mailLang(card), cardUrl: `${SITE}/${card.slug}` });
   let ok = false;
-  try { ok = await sendMail({ to, subject, html, text, tag: 'card_activated', idempotencyKey: `activated-${card.id}` }); }
+  try { ok = await sendMail({ to, subject, html, text, lang, tag: 'card_activated', idempotencyKey: `activated-${card.id}` }); }
   catch (e) { console.error('cards: activation email failed', e && e.message); }
   if (ok) {
     card.activationEmailedAt = new Date().toISOString();

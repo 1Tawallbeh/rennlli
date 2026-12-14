@@ -179,6 +179,7 @@
             <button type="button" data-m="activated" aria-pressed="false">تفعيل البطاقة</button>
             <button type="button" data-m="custom" aria-pressed="false">إيميل جديد</button>
           </div>
+          <span class="hint" id="modeHint"></span>
         </div>
         <div class="cols">
           <div class="cmp">
@@ -525,6 +526,7 @@
     // the card email links to each person's own card unless a link is written here
     $('lnk').value = m === 'activated' ? '' : site + d.link;
     $('lnk').placeholder = m === 'activated' ? 'فاضي = رابط بطاقة كل شخص' : '';
+    $('modeHint').textContent = m === 'custom' ? 'إيميل بتصميم رنلّي بالنص اللي بتكتبه.' : 'الإيميل هو الصورة المصمّمة (عربي وإنجليزي). من النص بيطلع بس أول سطر (الترحيب) فوق الصورة. إذا ضفت صورة، بيصير إيميل بتصميم رنلّي بنصّك.';
     preview();
   }
   document.querySelectorAll('#mode button').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.m); }); });

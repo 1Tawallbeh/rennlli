@@ -100,10 +100,10 @@ async function sendWelcomes(one) {
   for (const r of todo.slice(0, BATCH)) {
     const { id, ...rec } = r;
     const unsub = unsubUrl(id);
-    const { subject, html, text } = welcomeEmail({ name: rec.name, lang: mailLang(rec), unsubscribeUrl: unsub, site: SITE });
+    const { subject, html, text, lang } = welcomeEmail({ name: rec.name, lang: mailLang(rec), unsubscribeUrl: unsub, site: SITE });
     let ok = false;
     try {
-      ok = await sendMail({ to: rec.email, subject, html, text, tag: 'interest_welcome', idempotencyKey: one ? `welcome-${id}-${Date.now()}` : `welcome-${id}` });
+      ok = await sendMail({ to: rec.email, subject, html, text, lang, tag: 'interest_welcome', idempotencyKey: one ? `welcome-${id}-${Date.now()}` : `welcome-${id}` });
     } catch (e) { console.error('turnip: welcome failed', e && e.message); }
     if (ok) { rec.emailedAt = new Date().toISOString(); await writeRecord(id, rec); sent++; } else failed++;
     if (!one) await sleep(550); // Resend allows about 2 emails a second
@@ -116,9 +116,9 @@ async function sendActivations() {
   const cards = (await pool(ids, 16, (id) => getCard(id))).filter((c) => c && !c.activationEmailedAt && c.contacts && c.contacts.email && c.contacts.email.value);
   let sent = 0, failed = 0;
   for (const c of cards.slice(0, BATCH)) {
-    const { subject, html, text } = activationEmail({ name: c.name, lang: mailLang(c), cardUrl: `${SITE}/${c.slug}` });
+    const { subject, html, text, lang } = activationEmail({ name: c.name, lang: mailLang(c), cardUrl: `${SITE}/${c.slug}` });
     let ok = false;
-    try { ok = await sendMail({ to: c.contacts.email.value, subject, html, text, tag: 'card_activated', idempotencyKey: `activated-${c.id}` }); }
+    try { ok = await sendMail({ to: c.contacts.email.value, subject, html, text, lang, tag: 'card_activated', idempotencyKey: `activated-${c.id}` }); }
     catch (e) { console.error('turnip: activation failed', e && e.message); }
     if (ok) { c.activationEmailedAt = new Date().toISOString(); await saveCard(c); sent++; } else failed++;
     await sleep(550);
@@ -185,10 +185,10 @@ async function composeSend(to, compose, fallbackLang, batch) {
     seen.add(p.email.toLowerCase());
     // the card email links to the person's own card unless another link was written
     const link = c.link || (p.card && p.card.slug && (c.mode === 'activated' || c.mode === 'custom') ? `${SITE}/${p.card.slug}` : '');
-    const { subject, html, text } = composeEmail({ ...c, link }, { name: p.name, lang: p.lang, unsubscribeUrl: p.recId ? unsubUrl(p.recId) : '', site: SITE });
+    const { subject, html, text, lang } = composeEmail({ ...c, link }, { name: p.name, lang: p.lang, unsubscribeUrl: p.recId ? unsubUrl(p.recId) : '', site: SITE });
     let ok = false;
     try {
-      ok = await sendMail({ to: p.email, subject, html, text, tag: `admin_${c.mode}`, idempotencyKey: `compose-${b}-${idFor(p.email).slice(0, 16)}` });
+      ok = await sendMail({ to: p.email, subject, html, text, lang, tag: `admin_${c.mode}`, idempotencyKey: `compose-${b}-${idFor(p.email).slice(0, 16)}` });
     } catch (e) { console.error('turnip: compose send failed', e && e.message); }
     if (ok) {
       const now = new Date().toISOString();

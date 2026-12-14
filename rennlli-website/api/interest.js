@@ -27,15 +27,15 @@ function clean(v, max) {
 async function sendWelcome(record, id) {
   if (!mailReady() || !process.env.UNSUB_SECRET) return false;
   const unsub = unsubUrl(id);
-  const { subject, html, text } = welcomeEmail({ name: record.name, lang: mailLang(record), unsubscribeUrl: unsub, site: SITE });
-  return sendMail({ to: record.email, subject, html, text, tag: 'interest_welcome', idempotencyKey: `welcome-${id}` });
+  const { subject, html, text, lang } = welcomeEmail({ name: record.name, lang: mailLang(record), unsubscribeUrl: unsub, site: SITE });
+  return sendMail({ to: record.email, subject, html, text, lang, tag: 'interest_welcome', idempotencyKey: `welcome-${id}` });
 }
 // returns the Resend id of the scheduled email (or true), false if it was not accepted
 async function scheduleGift(record, id) {
   if (!mailReady() || !process.env.UNSUB_SECRET) return false;
   const unsub = unsubUrl(id);
-  const { subject, html, text } = giftEmail({ name: record.name, lang: mailLang(record), unsubscribeUrl: unsub, site: SITE });
-  const base = { to: record.email, subject, html, text, tag: 'interest_gift' };
+  const { subject, html, text, lang } = giftEmail({ name: record.name, lang: mailLang(record), unsubscribeUrl: unsub, site: SITE });
+  const base = { to: record.email, subject, html, text, lang, tag: 'interest_gift' };
   const at = new Date(Date.now() + GIFT_DELAY_MIN * 60000).toISOString();
   return (await sendMail({ ...base, scheduledAt: at, idempotencyKey: `gift-${id}` }))
     || sendMail({ ...base, idempotencyKey: `gift-now-${id}` }); // scheduling refused: send it now instead

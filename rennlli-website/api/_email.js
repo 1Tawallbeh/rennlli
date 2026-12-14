@@ -110,7 +110,35 @@ function section(mode, l, body, link, img) {
     text: t.replace('{link}', link),
   };
 }
+// The welcome, gift and activation emails are the designed pictures (rennlli-email/_build), one per language:
+// the phone's language first, then the other. Above each, the greeting line written in the admin page ("مرحبا محمد،").
+const PICS = { welcome: { ar: [600, 1037], en: [600, 1033] }, gift: { ar: [600, 1103], en: [600, 1117] }, activated: { ar: [600, 1227], en: [600, 1318] } };
+const PIC_V = 5;
+function pictureLetter({ mode, lang, subject, bodies, link, unsubscribeUrl }) {
+  const order = [lang, lang === 'en' ? 'ar' : 'en'];
+  const blocks = order.map((l) => {
+    const dir = l === 'en' ? 'ltr' : 'rtl', [w, h] = PICS[mode][l];
+    const hi = String(bodies[l] || '').split(/\n{2,}/)[0].trim();
+    return `${hi ? `<table role="presentation" class="pic" width="600" align="center" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:100%;margin:0 auto;"><tr><td dir="${dir}" style="padding:0 6px 12px;text-align:${dir === 'rtl' ? 'right' : 'left'};font-family:${FONT};font-size:18px;line-height:28px;font-weight:bold;color:${C.ink};">${esc(hi).replace(/\n/g, '<br>')}</td></tr></table>` : ''}
+<a href="${esc(link)}" target="_blank" style="text-decoration:none;"><img class="pic" src="${IMG}/${mode}-${l}.png?v=${PIC_V}" width="${w}" height="${h}" alt="${esc(String(bodies[l] || '').replace(/\{link\}/g, '').replace(/\s+/g, ' ').trim().slice(0, 400))}" style="display:block;width:600px;max-width:100%;height:auto;border:0;border-radius:20px;margin:0 auto;color:${C.ink};font-family:${FONT};font-size:16px;"></a>`;
+  });
+  const html = `<!doctype html>
+<html lang="${lang}" dir="${lang === 'en' ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(subject)}</title>
+<style>body{margin:0;padding:0;-webkit-text-size-adjust:100%}img{border:0;outline:none;text-decoration:none}@media (max-width:620px){.pic{width:100%!important}}</style></head>
+<body style="margin:0;padding:0;background:${C.sand};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.sand}" style="background:${C.sand};"><tr><td align="center" style="padding:24px 12px 28px;">
+${blocks.join(`
+<div style="height:36px;line-height:36px;font-size:1px;">&nbsp;</div>
+`)}
+${unsubscribeUrl ? `<p style="margin:18px 0 0;font-family:${FONT};font-size:11px;line-height:16px;"><a href="${esc(unsubscribeUrl)}" style="color:${C.muted};text-decoration:underline;">إلغاء الاشتراك · Unsubscribe</a></p>` : ''}
+</td></tr></table>
+</body></html>`;
+  const text = order.map((l) => String(bodies[l] || '').replace('{link}', link)).join('\n\n———\n\n') + (unsubscribeUrl ? `\n\nإلغاء الاشتراك · Unsubscribe: ${unsubscribeUrl}` : '');
+  return { subject, html, text };
+}
+
 function letter({ mode, lang, subject, bodies, link, img, unsubscribeUrl }) {
+  if (PICS[mode] && !img) return pictureLetter({ mode, lang, subject, bodies, link, unsubscribeUrl });
   const order = [lang, lang === 'en' ? 'ar' : 'en'].filter((l) => bodies[l]);
   const parts = order.map((l, i) => section(mode, l, bodies[l], link, i === 0 ? img : null));
   const dir = lang === 'en' ? 'ltr' : 'rtl';
@@ -156,7 +184,7 @@ export function composeEmail(c, { name, lang, unsubscribeUrl, link, site = 'http
     bodies[x] = fillB(own || t.body[x]);
   }
   const href = String(link || c.link || '').trim() || site + t.link;
-  return letter({ mode, lang: l, subject, bodies, link: href, img: c.image && c.image.url ? c.image : null, unsubscribeUrl });
+  return { lang: l, ...letter({ mode, lang: l, subject, bodies, link: href, img: c.image && c.image.url ? c.image : null, unsubscribeUrl }) };
 }
 
 export const welcomeEmail = ({ name, lang, unsubscribeUrl, site }) => composeEmail({ mode: 'welcome' }, { name, lang, unsubscribeUrl, site });
@@ -169,9 +197,17 @@ export const mailReady = () => !!(process.env.RESEND_API_KEY && process.env.MAIL
 
 // one email through Resend; idempotencyKey stops a retry from sending it twice. true when Resend accepted it.
 // scheduledAt: an ISO time to send later (Resend keeps it until then). Returns the Resend email id (truthy) or false.
-export async function sendMail({ to, subject, html, text, headers, tag, idempotencyKey, replyTo, attachments, scheduledAt }) {
+// lang: the language of the subject; the sender name matches it, so the phone's notification reads in one language
+const FROM_NAME = { ar: 'محمد من رنلّي', en: 'Mohammad from Rennlli' };
+export function fromFor(lang) {
+  const raw = String(process.env.MAIL_FROM || '');
+  if (!lang) return raw;
+  const m = raw.match(/<([^>]+)>/), addr = m ? m[1] : raw.trim();
+  return `${FROM_NAME[L(lang)]} <${addr}>`;
+}
+export async function sendMail({ to, subject, html, text, headers, tag, idempotencyKey, replyTo, attachments, scheduledAt, lang }) {
   if (!mailReady()) return false;
-  const payload = { from: process.env.MAIL_FROM, to: [to], subject, html, text };
+  const payload = { from: fromFor(lang), to: [to], subject, html, text };
   if (headers) payload.headers = headers;
   if (tag) payload.tags = [{ name: 'type', value: tag }];
   if (attachments) payload.attachments = attachments;
