@@ -10,7 +10,8 @@
  *  4. Give that URL to whoever manages the site; it goes into Vercel as SHEET_WEBHOOK_URL.
  *
  * The site sends one JSON object per signup. The same email signing up again updates its row,
- * and an unsubscribe updates the Status column of that row.
+ * and an unsubscribe updates the Status column of that row. Deleting a subscriber from the private admin page
+ * sends { action: 'delete', email } and removes their row (older copies of this script mark it unsubscribed instead).
  *
  * Updating this script later: Deploy -> Manage deployments -> edit (pencil) -> Version: New version -> Deploy.
  * That keeps the same Web app URL.
@@ -29,6 +30,14 @@ function doPost(e) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json_({ ok: false, error: 'email' });
 
     var sh = sheet_();
+    if (d.action === 'delete') {
+      var n = sh.getLastRow();
+      if (n > 1) {
+        var all = sh.getRange(2, 3, n - 1, 1).getValues();
+        for (var j = all.length - 1; j >= 0; j--) if (String(all[j][0]).toLowerCase() === email) sh.deleteRow(j + 2);
+      }
+      return json_({ ok: true, deleted: true });
+    }
     if (sh.getRange(1, 8).getValue() === '') sh.getRange(1, 8).setValue(HEADERS[7]).setFontWeight('bold'); // sheets made before the Status column
     var row = [
       d.createdAt ? new Date(d.createdAt) : new Date(),

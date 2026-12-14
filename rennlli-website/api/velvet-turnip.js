@@ -6,10 +6,12 @@
 //   GET  ?a=photo&id=<card>  a card's profile photo (also hidden ones)
 //   POST ?a=send-welcome     the welcome email to signups who never got it (10 per call; the page repeats)
 //   POST ?a=send-activation  the "card activated" email to cards with an email that never got it (10 per call)
+//   POST ?a=delete           { interest: <id>, card: <id> } deletes a subscriber and/or a card for good (either or both)
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { list } from '@vercel/blob';
-import { readRecord, writeRecord, unsubUrl, SITE } from './_shared.js';
-import { readJSON, readBin, saveCard, getCard } from './_store.js';
+import { readRecord, writeRecord, unsubUrl, toSheet, SITE } from './_shared.js';
+import { readJSON, readBin, saveCard, getCard, removePrefix, releaseSlug } from './_store.js';
+import { forgetSerial } from './_wallet-sync.js';
 import { welcomeEmail, activationEmail, sendMail, mailReady } from './_email.js';
 
 const COOKIE = 'vt';
@@ -113,6 +115,30 @@ async function sendActivations() {
   return { sent, failed, left: Math.max(0, cards.length - sent - failed) };
 }
 
+// for good: the signup (and its Google Sheet row), and/or the card with its page, photo, shared contacts and Wallet registrations
+async function remove({ interest, card }) {
+  const done = { interest: false, card: false };
+  if (/^[a-f0-9]{32}$/.test(String(interest || ''))) {
+    const rec = await readRecord(interest);
+    if (rec) {
+      await removePrefix(`interest/${interest}.json`);
+      // a sheet script without delete support just marks the row unsubscribed
+      try { await toSheet({ ...rec, action: 'delete', status: 'unsubscribed' }); } catch (e) { console.error('turnip: sheet delete failed', e && e.message); }
+      done.interest = true;
+    }
+  }
+  const c = /^[a-f0-9]{32}$/.test(String(card || '')) ? await getCard(card) : null;
+  if (c) {
+    await removePrefix(`photos/${c.id}/`);
+    await removePrefix(`exchanges/${c.id}/`);
+    await releaseSlug(c.slug, c.id);
+    try { await forgetSerial(c.id); } catch (e) { console.error('turnip: wallet cleanup failed', e && e.message); }
+    await removePrefix(`cards/${c.id}.json`);
+    done.card = true;
+  }
+  return done;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -155,5 +181,10 @@ export default async function handler(req, res) {
   }
   if (a === 'send-welcome' && req.method === 'POST') { const r = await sendWelcomes(); return res.status(r.error ? 503 : 200).json({ ok: !r.error, ...r }); }
   if (a === 'send-activation' && req.method === 'POST') { const r = await sendActivations(); return res.status(r.error ? 503 : 200).json({ ok: !r.error, ...r }); }
+  if (a === 'delete' && req.method === 'POST') {
+    const b = body(req);
+    const done = await remove({ interest: b.interest, card: b.card });
+    return res.status(done.interest || done.card ? 200 : 404).json({ ok: done.interest || done.card, ...done });
+  }
   return res.status(404).json({ ok: false });
 }

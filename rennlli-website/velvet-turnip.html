@@ -80,6 +80,9 @@
   td .ph { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--sand); display: block; }
   td .muted { color: var(--mute); }
   .count { color: var(--mute); font-size: 12px; }
+  .del { border: 1px solid #E8C4BC; background: #fff; color: var(--bad); border-radius: 8px; padding: 2px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .del:hover { background: #F6E0DB; }
+  .del:disabled { opacity: .5; cursor: default; }
   @media (max-width: 600px) { main { padding: 12px; } .grid2 { grid-template-columns: 1fr; } .row { grid-template-columns: 90px 1fr 54px; } }
 </style>
 </head>
@@ -195,6 +198,7 @@
       c.website = (c.contacts.website && c.contacts.website.value) || '';
       c.linkedin = (c.contacts.linkedin && c.contacts.linkedin.value) || '';
       c.fromInterest = !!(c.email && byEmail[c.email]);
+      c._interest = c.fromInterest ? byEmail[c.email] : null;
       if (c.fromInterest) byEmail[c.email]._card = c;
     });
     D.interest.forEach(function (r) { r.hasCard = !!r._card; r.cardSlug = r._card ? r._card.slug : ''; });
@@ -287,6 +291,7 @@
       ['الحالة', 'status', function (r) { return r.status === 'unsubscribed' ? el('span', { cls: 'pill off', text: 'ألغى' }) : el('span', { cls: 'pill on', text: 'مشترك' }); }],
       ['إيميل الترحيب', 'emailedAt', function (r) { return yes(r.emailedAt, fmtD(r.emailedAt)); }],
       ['عمل بطاقة', 'cardSlug', function (r) { return r.cardSlug ? link('/' + r.cardSlug, '/' + r.cardSlug) : yes(false); }],
+      ['', '', function (r) { return delBtn(r._card || null, r); }],
     ],
     c: [
       ['', 'hasPhoto', function (c) { return c.hasPhoto ? el('img', { cls: 'ph', src: API + '?a=photo&id=' + c.id, alt: '', loading: 'lazy' }) : el('span', { cls: 'ph' }); }],
@@ -304,8 +309,25 @@
       ['مبادلات', 'exchanges'], ['Wallet', 'walletDevices'],
       ['إيميل التفعيل', 'activationEmailedAt', function (c) { return yes(c.activationEmailedAt, fmtD(c.activationEmailedAt)); }],
       ['من المهتمين', 'fromInterest', function (c) { return yes(c.fromInterest); }],
+      ['', '', function (c) { return delBtn(c, c._interest); }],
     ],
   };
+  // delete for good: the subscriber (signup + email + sheet row) and their card, whichever exist
+  function delBtn(card, rec) {
+    var b = el('button', { cls: 'del', type: 'button', text: 'حذف' });
+    b.addEventListener('click', function () {
+      var what = [];
+      if (rec) what.push('• المشترك: ' + rec.name + ' (' + rec.email + ')');
+      if (card) what.push('• البطاقة: rennlli.com/' + card.slug + (card.name ? ' (' + card.name + ')' : '') + ' مع صفحتها وصورتها والمعلومات اللي انبعتتله');
+      if (!confirm('رح ينحذف نهائياً:\n' + what.join('\n') + '\n\nما بنقدر نرجّعه. أكمل؟')) return;
+      b.disabled = true; b.textContent = '…';
+      call('delete', 'POST', { interest: rec ? rec.id : null, card: card ? card.id : null }).then(function (j) {
+        if (!j.ok) { alert('ما زبط الحذف. جرّب كمان مرة.'); b.disabled = false; b.textContent = 'حذف'; return; }
+        load();
+      }).catch(function () { alert('انقطع الاتصال.'); b.disabled = false; b.textContent = 'حذف'; });
+    });
+    return b;
+  }
   function rowsFor() {
     var list = (tab === 'i' ? D.interest : D.cards).slice(), q = $('q').value.trim().toLowerCase();
     if (q) list = list.filter(function (r) {
@@ -319,7 +341,7 @@
     var cols = COLS[tab], list = rowsFor(), th = el('tr');
     cols.forEach(function (c) {
       var h = el('th', { text: c[0] + (sortKey === c[1] ? (sortDir > 0 ? ' ▲' : ' ▼') : '') });
-      h.addEventListener('click', function () { if (sortKey === c[1]) sortDir = -sortDir; else { sortKey = c[1]; sortDir = -1; } table(); });
+      if (c[1]) h.addEventListener('click', function () { if (sortKey === c[1]) sortDir = -sortDir; else { sortKey = c[1]; sortDir = -1; } table(); });
       th.appendChild(h);
     });
     var tb = document.createDocumentFragment();
