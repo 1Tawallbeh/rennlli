@@ -16,6 +16,7 @@ import {
 import { isConfigured, passJson } from './_pass.js';
 import { pushPassUpdate, forgetSerial } from './_wallet-sync.js';
 import { activationEmail, sendMail, mailReady } from './_email.js';
+import { phoneLang, mailLang } from './_shared.js';
 
 const ALLOWED = /(^|\.)rennlli\.com$|\.vercel\.app$|^localhost(:\d+)?$|^127\.0\.0\.1(:\d+)?$/;
 const ERR = { name: 400, phone: 400, email: 400, website: 400, linkedin: 400, slug: 409, photo: 400, contact: 400 };
@@ -58,7 +59,7 @@ async function mailOwner(card, x, id) {
 async function mailActivated(card) {
   const to = card.contacts && card.contacts.email && card.contacts.email.value;
   if (card.activationEmailedAt || !to || !mailReady()) return false;
-  const { subject, html, text } = activationEmail({ name: card.name, lang: card.lang, cardUrl: `${SITE}/${card.slug}` });
+  const { subject, html, text } = activationEmail({ name: card.name, lang: mailLang(card), cardUrl: `${SITE}/${card.slug}` });
   let ok = false;
   try { ok = await sendMail({ to, subject, html, text, tag: 'card_activated', idempotencyKey: `activated-${card.id}` }); }
   catch (e) { console.error('cards: activation email failed', e && e.message); }
@@ -129,6 +130,7 @@ export default async function handler(req, res) {
     if (err) return res.status(ERR[err] || 400).json({ ok: false, error: err });
     const wanted = cleanSlug(b.slug) || cleanSlug(b.name2) || cleanSlug(b.name);
     card.slug = await freeSlug(wanted, id);
+    card.deviceLang = phoneLang(req);
     const perr = await savePhoto(card, b.photo || undefined);
     if (perr) { await releaseSlug(card.slug, id); return res.status(400).json({ ok: false, error: perr }); }
     await saveCard(card);
@@ -168,6 +170,7 @@ export default async function handler(req, res) {
     }
     const perr = await savePhoto(card, b.photo);
     if (perr) return res.status(400).json({ ok: false, error: perr });
+    if (!card.deviceLang) card.deviceLang = phoneLang(req);
     card.updatedAt = new Date().toISOString(); card.version = (card.version || 1) + 1;
     await saveCard(card);
     let pushed = 0;

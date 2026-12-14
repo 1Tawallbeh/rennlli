@@ -52,3 +52,11 @@ export async function toSheet(record) {
   const j = await r.json().catch(() => null);
   return !!(j && j.ok);
 }
+
+// The phone's (browser's) language, from the Accept-Language header: 'ar', 'en' or null.
+// Emails carry both languages; the subject (what the phone's notification shows) and the first part are in this one.
+export function phoneLang(req) {
+  const first = String((req && req.headers && req.headers['accept-language']) || '').split(',')[0].trim().toLowerCase();
+  return first.startsWith('ar') ? 'ar' : first.startsWith('en') ? 'en' : null;
+}
+export const mailLang = (r) => (r && (r.deviceLang || r.lang)) || 'ar';

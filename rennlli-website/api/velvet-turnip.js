@@ -13,7 +13,7 @@
 //   POST ?a=delete           { interest: <id>, card: <id> } deletes a subscriber and/or a card for good (either or both)
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { list } from '@vercel/blob';
-import { readRecord, writeRecord, unsubUrl, toSheet, SITE } from './_shared.js';
+import { readRecord, writeRecord, unsubUrl, toSheet, SITE, mailLang } from './_shared.js';
 import { readJSON, readBin, saveCard, getCard, removePrefix, releaseSlug, writeBin, randomHex, dataUrlBuffer } from './_store.js';
 import { forgetSerial } from './_wallet-sync.js';
 import { welcomeEmail, activationEmail, composeEmail, TEMPLATES, sendMail, mailReady } from './_email.js';
@@ -99,7 +99,7 @@ async function sendWelcomes(one) {
   for (const r of todo.slice(0, BATCH)) {
     const { id, ...rec } = r;
     const unsub = unsubUrl(id);
-    const { subject, html, text } = welcomeEmail({ name: rec.name, lang: rec.lang, unsubscribeUrl: unsub, site: SITE });
+    const { subject, html, text } = welcomeEmail({ name: rec.name, lang: mailLang(rec), unsubscribeUrl: unsub, site: SITE });
     let ok = false;
     try {
       ok = await sendMail({ to: rec.email, subject, html, text, tag: 'interest_welcome', idempotencyKey: one ? `welcome-${id}-${Date.now()}` : `welcome-${id}` });
@@ -115,7 +115,7 @@ async function sendActivations() {
   const cards = (await pool(ids, 16, (id) => getCard(id))).filter((c) => c && !c.activationEmailedAt && c.contacts && c.contacts.email && c.contacts.email.value);
   let sent = 0, failed = 0;
   for (const c of cards.slice(0, BATCH)) {
-    const { subject, html, text } = activationEmail({ name: c.name, lang: c.lang, cardUrl: `${SITE}/${c.slug}` });
+    const { subject, html, text } = activationEmail({ name: c.name, lang: mailLang(c), cardUrl: `${SITE}/${c.slug}` });
     let ok = false;
     try { ok = await sendMail({ to: c.contacts.email.value, subject, html, text, tag: 'card_activated', idempotencyKey: `activated-${c.id}` }); }
     catch (e) { console.error('turnip: activation failed', e && e.message); }
@@ -157,7 +157,7 @@ async function composeSend(ids, compose, batch) {
     const rec = await readRecord(id);
     if (!rec || rec.status === 'unsubscribed') { skipped++; continue; }
     const unsub = unsubUrl(id);
-    const { subject, html, text } = composeEmail(c, { name: rec.name, lang: rec.lang, unsubscribeUrl: unsub, site: SITE });
+    const { subject, html, text } = composeEmail(c, { name: rec.name, lang: mailLang(rec), unsubscribeUrl: unsub, site: SITE });
     let ok = false;
     try {
       ok = await sendMail({ to: rec.email, subject, html, text, tag: `admin_${c.mode}`, idempotencyKey: `compose-${b}-${id}` });

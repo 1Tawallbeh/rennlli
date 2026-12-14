@@ -8,7 +8,7 @@
 //      gift     3 free months at launch, 3 more for sharing the card with 30 people; scheduled with Resend
 //               GIFT_DELAY_MIN minutes later (cancelled if they unsubscribe before it goes)
 //    Optional REPLY_TO. UNSUB_SECRET signs unsubscribe links.
-import { idFor, readRecord, writeRecord, toSheet, unsubUrl, SITE } from './_shared.js';
+import { idFor, readRecord, writeRecord, toSheet, unsubUrl, SITE, phoneLang, mailLang } from './_shared.js';
 import { welcomeEmail, giftEmail, sendMail, mailReady } from './_email.js';
 
 const GIFT_DELAY_MIN = 30; // the gift email follows the welcome email after this many minutes
@@ -27,14 +27,14 @@ function clean(v, max) {
 async function sendWelcome(record, id) {
   if (!mailReady() || !process.env.UNSUB_SECRET) return false;
   const unsub = unsubUrl(id);
-  const { subject, html, text } = welcomeEmail({ name: record.name, lang: record.lang, unsubscribeUrl: unsub, site: SITE });
+  const { subject, html, text } = welcomeEmail({ name: record.name, lang: mailLang(record), unsubscribeUrl: unsub, site: SITE });
   return sendMail({ to: record.email, subject, html, text, tag: 'interest_welcome', idempotencyKey: `welcome-${id}` });
 }
 // returns the Resend id of the scheduled email (or true), false if it was not accepted
 async function scheduleGift(record, id) {
   if (!mailReady() || !process.env.UNSUB_SECRET) return false;
   const unsub = unsubUrl(id);
-  const { subject, html, text } = giftEmail({ name: record.name, lang: record.lang, unsubscribeUrl: unsub, site: SITE });
+  const { subject, html, text } = giftEmail({ name: record.name, lang: mailLang(record), unsubscribeUrl: unsub, site: SITE });
   const base = { to: record.email, subject, html, text, tag: 'interest_gift' };
   const at = new Date(Date.now() + GIFT_DELAY_MIN * 60000).toISOString();
   return (await sendMail({ ...base, scheduledAt: at, idempotencyKey: `gift-${id}` }))
@@ -73,6 +73,7 @@ export default async function handler(req, res) {
   const record = {
     email, name, card, tried,
     lang: body.lang === 'en' ? 'en' : 'ar',
+    deviceLang: phoneLang(req) || (prev && prev.deviceLang) || null,
     source: clean(body.source, 40) || 'landing',
     createdAt: (prev && prev.createdAt) || now,
     updatedAt: now,

@@ -97,7 +97,7 @@
   .pv { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
   .pv .bar { display: flex; gap: 10px; align-items: center; padding: 8px 10px; background: #fff; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .pv .subj { font-weight: 700; flex: 1; min-width: 200px; }
-  .pv iframe { width: 100%; height: 520px; border: 0; display: block; background: #fff; }
+  .pv iframe { width: 100%; height: 720px; border: 0; display: block; background: #E4D3C1; }
   td input[type=checkbox], th input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--ink); cursor: pointer; }
   @media (max-width: 700px) { .cmp .cols { grid-template-columns: 1fr; } }
   .del { border: 1px solid #E8C4BC; background: #fff; color: var(--bad); border-radius: 8px; padding: 2px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -172,24 +172,24 @@
         <div class="cols">
           <div class="cmp">
             <label>العنوان بالعربي<input type="text" id="sAr" maxlength="200"></label>
-            <label>نص الإيميل بالعربي<textarea id="tAr" maxlength="5000" rows="12"></textarea></label>
+            <label>نص الإيميل بالعربي (أول سطر هو الترحيب)<textarea id="tAr" maxlength="5000" rows="12"></textarea></label>
           </div>
           <div class="cmp" dir="ltr">
             <label style="text-align:left">Subject in English<input type="text" id="sEn" maxlength="200"></label>
             <label style="text-align:left">Email text in English<textarea id="tEn" maxlength="5000" rows="12"></textarea></label>
           </div>
         </div>
-        <div class="hint">كل شخص بيوصله الإيميل بلغته (اللي سجّل فيها). اكتب <b dir="ltr">{name}</b> وبيصير اسم الشخص، و<b dir="ltr">{link}</b> مكان الرابط. الإيميل نص عادي زي رسالة شخصية، عشان يوصل على الصندوق الأساسي مش الترويجي.</div>
+        <div class="hint">الإيميل بيوصل بالعربي والإنجليزي مع بعض، بتصميم رنلّي. العنوان (اللي بيطلع بالإشعار) وأول جزء بلغة موبايل الشخص. اكتب <b dir="ltr">{name}</b> وبيصير اسم الشخص، و<b dir="ltr">{link}</b> بيصير زر برتقالي.</div>
         <label>الرابط<input type="url" id="lnk" dir="ltr" maxlength="500"></label>
         <div class="img" id="imgRow">
           <label class="btn s" style="display:inline-block;cursor:pointer">ضيف صورة (اختياري)<input type="file" id="imgF" accept="image/png,image/jpeg" hidden></label>
           <img id="imgT" alt="" hidden>
           <button class="btn s" type="button" id="imgX" hidden>شيل الصورة</button>
-          <span class="hint" id="imgMsg">PNG أو JPG. الصور الكبيرة ممكن تودّي الإيميل للترويجي.</span>
+          <span class="hint" id="imgMsg">PNG أو JPG، بتطلع تحت سطر الترحيب.</span>
         </div>
         <div class="pv">
           <div class="bar">
-            <div class="seg" id="pvL"><button type="button" data-l="ar" aria-pressed="true">عربي</button><button type="button" data-l="en" aria-pressed="false">English</button></div>
+            <span class="hint">لغة الموبايل:</span><div class="seg" id="pvL"><button type="button" data-l="ar" aria-pressed="true">عربي</button><button type="button" data-l="en" aria-pressed="false">English</button></div>
             <span class="subj" id="pvS"></span>
           </div>
           <iframe id="pvF" title="معاينة الإيميل" sandbox></iframe>
@@ -370,7 +370,7 @@
         return cb;
       }],
       ['الاسم', 'name'], ['الإيميل', 'email', function (r) { return link('mailto:' + r.email, r.email); }],
-      ['اللغة', 'lang'], ['بدّه', 'card', function (r) { return ({ digital: 'رقمية', classic: 'كلاسيك', both: 'الثنتين' })[r.card] || r.card; }],
+      ['اللغة', 'lang', function (r) { return el('span', { title: 'لغة الموقع · لغة الموبايل', text: r.lang + (r.deviceLang && r.deviceLang !== r.lang ? ' · 📱' + r.deviceLang : '') }); }], ['بدّه', 'card', function (r) { return ({ digital: 'رقمية', classic: 'كلاسيك', both: 'الثنتين' })[r.card] || r.card; }],
       ['جرّب', 'tried', function (r) { return (r.tried || []).join(' + ') || '—'; }], ['المصدر', 'source'],
       ['سجّل', 'createdAt', function (r) { return el('span', { cls: 'ltr', text: fmtD(r.createdAt) }); }],
       ['الحالة', 'status', function (r) { return r.status === 'unsubscribed' ? el('span', { cls: 'pill off', text: 'ألغى' }) : el('span', { cls: 'pill on', text: 'مشترك' }); }],
@@ -507,7 +507,7 @@
     im.onerror = function () { $('imgMsg').textContent = 'هاي مش صورة PNG أو JPG.'; };
     im.src = u;
   });
-  $('imgX').addEventListener('click', function () { IMG = null; $('imgT').hidden = true; $('imgX').hidden = true; $('imgMsg').textContent = 'PNG أو JPG. الصور الكبيرة ممكن تودّي الإيميل للترويجي.'; preview(true); });
+  $('imgX').addEventListener('click', function () { IMG = null; $('imgT').hidden = true; $('imgX').hidden = true; $('imgMsg').textContent = 'PNG أو JPG، بتطلع تحت سطر الترحيب.'; preview(true); });
 
   $('send').addEventListener('click', function () {
     var ids = Array.from(SEL), c = compose();
