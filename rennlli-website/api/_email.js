@@ -198,12 +198,12 @@ export const mailReady = () => !!(process.env.RESEND_API_KEY && process.env.MAIL
 // one email through Resend; idempotencyKey stops a retry from sending it twice. true when Resend accepted it.
 // scheduledAt: an ISO time to send later (Resend keeps it until then). Returns the Resend email id (truthy) or false.
 // lang: the language of the subject; the sender name matches it, so the phone's notification reads in one language
-const FROM_NAME = { ar: 'محمد من رنلّي', en: 'Mohammad from Rennlli' };
+// the sender name follows the email's language; quoted because it has "!" and "'" in it
+const FROM_NAME = { ar: 'يا مرحبا من رنلّي !', en: "Knock knock! It's Rennlli !" };
 export function fromFor(lang) {
   const raw = String(process.env.MAIL_FROM || '');
-  if (!lang) return raw;
   const m = raw.match(/<([^>]+)>/), addr = m ? m[1] : raw.trim();
-  return `${FROM_NAME[L(lang)]} <${addr}>`;
+  return `"${FROM_NAME[L(lang || 'ar')]}" <${addr}>`;
 }
 export async function sendMail({ to, subject, html, text, headers, tag, idempotencyKey, replyTo, attachments, scheduledAt, lang }) {
   if (!mailReady()) return false;
