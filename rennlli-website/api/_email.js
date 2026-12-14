@@ -49,6 +49,8 @@ export const TEMPLATES = {
 TEMPLATES.welcome.title = 'الترحيب (تلقائي)'; TEMPLATES.gift.title = 'الهدية'; TEMPLATES.activated.title = 'تفعيل البطاقة (تلقائي)'; TEMPLATES.custom.title = 'إيميل جديد بنصّك';
 // the playful Arabic picture emails (rennlli-email/_build/render-fun-emails.py); "hello" goes 30 minutes after the welcome
 for (const [k, f] of Object.entries(FUN)) TEMPLATES[k] = { link: f.link, title: f.title, arOnly: true, subject: { ar: f.subject, en: '' }, body: { ar: f.body, en: '' } };
+// the plain-letter version has no button, so its link goes in as a last line
+TEMPLATES.hello.after = 'ملاحظة: احجز رابط بطاقتك قبل ما حدا ياخده 👇\n{link}';
 const abs = (site, link) => (/^https?:/i.test(link) ? link : site + link);
 
 // ---------- the look: the Rennlli theme (same colours, logo and doodle as the picture emails) ----------
@@ -144,6 +146,23 @@ ${unsubscribeUrl ? `<p style="margin:18px 0 0;font-family:${FONT};font-size:11px
   return { subject, html, text };
 }
 
+// ---------- the automatic emails: a plain personal letter (no pictures, no buttons, one link) ----------
+// Gmail puts designed picture emails under "Promotions"; a short text letter is what reaches "Primary".
+function plainLetter({ lang, subject, bodies, link, unsubscribeUrl }) {
+  const order = [lang, lang === 'en' ? 'ar' : 'en'].filter((l) => bodies[l]);
+  const linkify = (s) => esc(s).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:#1a5fb4;">${u}</a>`).replace(/\n/g, '<br>');
+  const part = (l) => `<div dir="${l === 'en' ? 'ltr' : 'rtl'}" style="text-align:${l === 'en' ? 'left' : 'right'};">${
+    String(bodies[l]).replace(/\{link\}/g, link).split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px;">${linkify(p)}</p>`).join('')}</div>`;
+  const unsub = unsubscribeUrl ? `<p style="margin:22px 0 0;font-size:12px;color:#888;" dir="rtl">ما بدك إيميلات منّا؟ <a href="${esc(unsubscribeUrl)}" style="color:#888;">إلغاء الاشتراك</a> · <a href="${esc(unsubscribeUrl)}" style="color:#888;">Unsubscribe</a></p>` : '';
+  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(subject)}</title></head>
+<body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.7;color:#222;">
+${order.map(part).join('<p style="margin:8px 0 22px;color:#bbb;text-align:center;">———</p>')}
+${unsub}
+</body></html>`;
+  const text = order.map((l) => String(bodies[l]).replace(/\{link\}/g, link)).join('\n\n———\n\n') + (unsubscribeUrl ? `\n\nإلغاء الاشتراك · Unsubscribe: ${unsubscribeUrl}` : '');
+  return { subject, html, text };
+}
+
 function letter({ mode, lang, subject, bodies, link, img, unsubscribeUrl }) {
   if (PICS[mode] && !img) return pictureLetter({ mode, lang, subject, bodies, link, unsubscribeUrl });
   const order = [lang, lang === 'en' ? 'ar' : 'en'].filter((l) => bodies[l]);
@@ -177,7 +196,7 @@ ${unsub}
 // c = { mode: a TEMPLATES key, subject: { ar, en }, body: { ar, en }, link, image: { url, w, h } }
 // The subject (what the notification shows) is always Arabic; lang = the person's phone language: its text comes first. Empty fields take the template's
 // text; in a new (custom) email a language left as the bare template is skipped. {name} = first name (or nothing).
-export function composeEmail(c, { name, lang, unsubscribeUrl, link, site = 'https://rennlli.com' }) {
+export function composeEmail(c, { name, lang, unsubscribeUrl, link, site = 'https://rennlli.com', plain = false }) {
   const l = L(lang), mode = TEMPLATES[c.mode] ? c.mode : 'custom', t = TEMPLATES[mode], f = firstName(name);
   const fill = (s) => s.replace(/[  ]?\{name\}/g, (m) => (f ? m.replace('{name}', f) : '')).trim();
   // in the text the name is isolated, so an Arabic name in English text (or the reverse) keeps the comma in place
@@ -189,15 +208,18 @@ export function composeEmail(c, { name, lang, unsubscribeUrl, link, site = 'http
     const own = pick(c.body, x);
     if (mode === 'custom' && (!own || own === t.body[x].trim())) continue;
     bodies[x] = fillB(own || t.body[x]);
+    if (plain && bodies[x] && !bodies[x].includes('{link}') && t.after && x === 'ar') bodies[x] += '\n\n' + t.after;
   }
   const href = String(link || c.link || '').trim() || abs(site, t.link);
+  if (plain) return { lang: l, ...plainLetter({ lang: l, subject, bodies, link: href, unsubscribeUrl }) };
   return { lang: l, ...letter({ mode, lang: l, subject, bodies, link: href, img: c.image && c.image.url ? c.image : null, unsubscribeUrl }) };
 }
 
-export const welcomeEmail = ({ name, lang, unsubscribeUrl, site }) => composeEmail({ mode: 'welcome' }, { name, lang, unsubscribeUrl, site });
+// the automatic ones are plain letters; the admin page sends the picture versions
+export const welcomeEmail = ({ name, lang, unsubscribeUrl, site }) => composeEmail({ mode: 'welcome' }, { name, lang, unsubscribeUrl, site, plain: true });
 export const giftEmail = ({ name, lang, unsubscribeUrl, site }) => composeEmail({ mode: 'gift' }, { name, lang, unsubscribeUrl, site });
-export const helloEmail = ({ name, lang, unsubscribeUrl, site }) => composeEmail({ mode: 'hello' }, { name, lang, unsubscribeUrl, site });
-export const activationEmail = ({ name, lang, cardUrl }) => composeEmail({ mode: 'activated' }, { name, lang, link: cardUrl });
+export const helloEmail = ({ name, lang, unsubscribeUrl, site }) => composeEmail({ mode: 'hello' }, { name, lang, unsubscribeUrl, site, plain: true });
+export const activationEmail = ({ name, lang, cardUrl }) => composeEmail({ mode: 'activated' }, { name, lang, link: cardUrl, plain: true });
 
 
 // ---------- sending ----------

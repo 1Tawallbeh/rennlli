@@ -26,7 +26,7 @@ export async function sendOtp(email, { lang, name } = {}) {
       en: `Hi {name},\n\nYour Rennlli email code:\n${code}\n\nType it on your card page to carry on. It works for 10 minutes.\n\nIf you didn't ask for it, ignore this email.\n\nBest,\nMohammad Tawallbeh\nFounder, Rennlli`,
     },
   };
-  const m = composeEmail({ mode: 'custom', ...T, link: SITE }, { name, lang, link: SITE, site: SITE });
+  const m = composeEmail({ mode: 'custom', ...T, link: SITE }, { name, lang, link: SITE, site: SITE, plain: true });
   const ok = await sendMail({ to: e, subject: m.subject, html: m.html, text: m.text, lang: m.lang, tag: 'card_otp', idempotencyKey: `otp-${key}-${now}` }).catch(() => false);
   if (!ok) return { error: 'mail' };
   await writeJSON(pathOf(e), { hash: hashOf(key, code), exp: now + TTL, tries: 0, sent: [...sent, now] });

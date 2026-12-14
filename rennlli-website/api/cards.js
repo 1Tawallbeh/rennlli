@@ -150,7 +150,7 @@ export default async function handler(req, res) {
         en: `Hi {name},\n\nYou asked to edit your card rennlli.com/${card.slug}. Tap here and it opens ready to edit:\n{link}\n\nThe link works for one hour. If you didn't ask for it, ignore this email and nothing changes.\n\nBest,\nMohammad Tawallbeh\nFounder, Rennlli`,
       },
     };
-    const m = composeEmail({ mode: 'custom', ...T, link }, { name: card.name, lang: mailLang(card), link, site: SITE });
+    const m = composeEmail({ mode: 'custom', ...T, link }, { name: card.name, lang: mailLang(card), link, site: SITE, plain: true });
     let sent = false;
     try { sent = await sendMail({ to, subject: m.subject, html: m.html, text: m.text, lang: m.lang, tag: 'card_edit_link', idempotencyKey: `edit-${card.id}-${s.exp}` }); }
     catch (e) { console.error('cards: edit link email failed', e && e.message); }
