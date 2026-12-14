@@ -22,8 +22,18 @@ INSTAGRAM = 'https://www.instagram.com/rennlli.app/'
 
 # blocks: ('p', text) paragraph · ('b', text) bold line · ('n', text) small note · ('ol', [..]) numbered steps
 #         ('ul', [..]) steps that start with their own emoji · ('sign', [..]) signature lines · ('poem', [..]) sung lines
-# cta: 'reserve' (make your card), 'open' (open Rennlli) or 'insta' (follow on Instagram)
+#         ('cta', None) puts the button there instead of at the end
+# cta: 'reserve' (make your card), 'open' (open Rennlli), 'join' (sign up) or 'insta' (follow on Instagram)
 EMAILS = [
+  dict(key='invite', title='دعوة للتسجيل', kicker='💌 دعوة شخصية', cta='join', link='/#interest',
+       subject='عنا إلك دعوة شخصية من رنلّي 💌',
+       blocks=[('p', 'ألووو؟ 📞'), ('p', 'معك قسم العلاقات العامة جداً من رنلّي!'), ('p', 'عنا إلك دعوة شخصية، ومش Spam زي ما ممكن تفكر. 😂'),
+               ('b', 'قررنا نوسّع دائرة معارفنا، ووقع الاختيار عليك!'), ('p', 'حابين ندعوك تنضم لعالم رنلّي، المكان اللي فيه:'),
+               ('ul', ['📇 كرتك الرقمي بدل ألف كرت ورقي.', '🤝 علاقاتك المهنية بمكان واحد.', '📲 مشاركة معلوماتك صارت أسهل من إنك تحكي: ابعثلي رقمك!']),
+               ('p', 'يعني باختصار...'), ('b', 'إنت عليك تتعرّف، تشارك، وتتواصل. واحكيله «رنلّي»'), ('cta', None),
+               ('p', 'وبالمناسبة، الدعوة مش محدودة الوقت...'), ('p', 'بس إحنا متحمسين، فلو تسجّل هسا بنكون ممنونين. 🥹'),
+               ('sign', ['مع فائق الدلال والاحترام،', 'قسم العلاقات العامة جداً', 'Rennlli 🤎']),
+               ('n', 'P.S. إذا سألوك مين عرّفك علينا، احكيلهم العلاقات العامة جداً. إحنا بنحب السمعة الحلوة. 😂')]),
   dict(key='hello', title='ألووو؟ (تلقائي بعد الترحيب)', kicker='📞 قسم العلاقات العامة جداً', cta='reserve', link='/#try',
        subject='ألو؟ معك قسم العلاقات العامة جداً 🤎',
        blocks=[('p', 'ألووو؟ 📞'), ('p', 'معك قسم العلاقات العامة جداً في رنلّي!'), ('p', 'بنحكي معك بخصوص موضوع مهم جداً...'),
@@ -102,13 +112,15 @@ EMAILS = [
 def t(s):
     # escape, keep Latin words and the handle reading left to right inside Arabic lines
     s = html.escape(s)
-    return re.sub(r'(@[A-Za-z][A-Za-z.]*[A-Za-z]|[A-Za-z][A-Za-z ]*[A-Za-z])', r'<bdi dir="ltr">\1</bdi>', s)
+    return re.sub(r'(P\.S\.|@[A-Za-z][A-Za-z.]*[A-Za-z]|[A-Za-z][A-Za-z ]*[A-Za-z])', r'<bdi dir="ltr">\1</bdi>', s)
 
 
-def blocks_html(blocks):
+def blocks_html(blocks, e=None):
     out = []
     for kind, v in blocks:
-        if kind == 'p':
+        if kind == 'cta':
+            out.append(f'<div style="padding-top:26px; padding-bottom:6px;">{cta_html(e)}</div>')
+        elif kind == 'p':
             out.append(f'<div style="padding-top:14px; font-size:19px; line-height:32px; font-weight:500; color:{UMBER};">{t(v)}</div>')
         elif kind == 'b':
             out.append(f'<div style="padding-top:18px; font-size:22px; line-height:34px; font-weight:800; color:{INK};">{t(v)}</div>')
@@ -140,6 +152,8 @@ def cta_html(e):
                          f'line-height:56px; padding:0 36px; border-radius:14px;">{label} &nbsp;&#8598;</span>')
     if e['cta'] == 'reserve':
         return R.reserve_html('ar', F, SPARK, UMBER, INK)
+    if e['cta'] == 'join':
+        return btn('انضم لرنلّي') + f'<div dir="ltr" style="padding-top:10px; font-size:15px; line-height:22px; font-weight:500; color:{UMBER};">rennlli.com</div>'
     if e['cta'] == 'open':
         return btn('افتح رنلّي') + f'<div dir="ltr" style="padding-top:10px; font-size:15px; line-height:22px; font-weight:500; color:{UMBER};">rennlli.com</div>'
     return btn('تابعنا على إنستغرام') + f'<div dir="ltr" style="padding-top:10px; font-size:17px; line-height:24px; font-weight:800; color:{INK};">@rennlli.app</div>'
@@ -162,8 +176,8 @@ body {{ font-family: {F}; }} table {{ border-collapse: collapse; }} img {{ borde
   <tr><td dir="rtl" style="background:{PAPER}; padding:40px 44px 40px; text-align:center;">
     <div style="font-size:29px; line-height:42px; font-weight:800; color:{INK};">{title}</div>
     <div style="width:56px; height:4px; border-radius:2px; background:{SPARK}; margin:18px auto 6px;"></div>
-    {blocks_html(e['blocks'])}
-    <div style="padding-top:30px;">{cta_html(e)}</div>
+    {blocks_html(e['blocks'], e)}
+    {'' if any(k == 'cta' for k, _ in e['blocks']) else f'<div style="padding-top:30px;">{cta_html(e)}</div>'}
   </td></tr>
   <tr><td align="center" style="background:{INK}; border-radius:0 0 20px 20px; padding:28px 28px 30px;">
     {R.footer_logo('ar')}
@@ -175,7 +189,8 @@ body {{ font-family: {F}; }} table {{ border-collapse: collapse; }} img {{ borde
 def plain(e):
     out = []
     for kind, v in e['blocks']:
-        if kind == 'ol': out.append('\n'.join(f'{i + 1}. {x}' for i, x in enumerate(v)))
+        if kind == 'cta': out.append('انضم من هون:\n{link}')
+        elif kind == 'ol': out.append('\n'.join(f'{i + 1}. {x}' for i, x in enumerate(v)))
         elif kind in ('ul', 'sign', 'poem'): out.append('\n'.join(v))
         else: out.append(v)
     return '\n\n'.join(out)

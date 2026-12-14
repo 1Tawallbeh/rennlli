@@ -536,7 +536,7 @@
       Object.keys(T).sort(function (a, b) { return (a === 'custom') - (b === 'custom'); }).forEach(function (k) {
         var b = document.createElement('button'); b.type = 'button'; b.dataset.m = k;
         var th = document.createElement('span'); th.className = 'th';
-        if (k === 'custom') th.textContent = '✍️'; else th.style.backgroundImage = 'url("/assets/email/' + k + '-ar.png?v=9")';
+        if (k === 'custom') th.textContent = '✍️'; else th.style.backgroundImage = 'url("/assets/email/' + k + '-ar.png?v=10")';
         var t = document.createElement('b'); t.textContent = T[k].title || k;
         var s = document.createElement('small'); s.textContent = T[k].subject && T[k].subject.ar || '';
         b.appendChild(th); b.appendChild(t); if (k !== 'custom') b.appendChild(s);
