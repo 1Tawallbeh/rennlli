@@ -3,6 +3,7 @@
 python _build/write-gift.py
   -> gift.html                       the template (send this one to everybody)
   -> preview-gift.html / -en.html    sample name and months, for checking in a browser
+  (then _build/render-gift-image.py draws it as one image per language + copy-gift.html, for copy and paste)
 
 Language:
   The email shows the recipient's language from {{lang}} ("ar" or "en"). Email apps cannot read the
@@ -83,18 +84,25 @@ def greeting(lang, v):
     return COPY[lang]['hi'].format(first_name='&#8296;' + v['first_name'] + '&#8297;')
 
 
-def section(lang, v):
-    """One language block. v = the template values (placeholders or sample)."""
+def section(lang, v, image=False):
+    """One language block. v = the template values (placeholders or sample).
+    image=True (the copy-and-paste picture): no greeting, no demo button, everything centred."""
     c = COPY[lang]
     d, a, f = c['dir'], c['align'], c['font']
+    if image:
+        a = 'center'
+    hi_row = '' if image else f'''<tr><td class="px" dir="{d}" align="{a}" style="padding:40px 44px 0; font-family:{f}; font-size:18px; line-height:28px; font-weight:700; color:{UMBER};">{greeting(lang, v)}</td></tr>'''
+    cta_row = '' if image else f'''<tr><td class="px" dir="{d}" align="{a}" style="padding:24px 44px 0;">
+            {button(c, v['cta_url'])}
+          </td></tr>'''
     tag = lambda text, bg, fg: (f'<span style="display:inline-block; background:{bg}; color:{fg}; font-family:{f}; font-size:13px; '
                                 f'line-height:24px; font-weight:700; padding:0 12px; border-radius:12px;">{text}</span>')
     return f'''
         <!-- ===== {'العربية' if lang == 'ar' else 'English'} ===== -->
         <div class="only-{lang}" id="{lang}" lang="{lang}" dir="{d}">
         <table role="presentation" dir="{d}" width="100%" cellpadding="0" cellspacing="0" border="0">
-          <tr><td class="px" dir="{d}" align="{a}" style="padding:40px 44px 0; font-family:{f}; font-size:18px; line-height:28px; font-weight:700; color:{UMBER};">{greeting(lang, v)}</td></tr>
-          <tr><td class="px h1" dir="{d}" align="{a}" style="padding:6px 44px 0; font-family:{f}; font-size:30px; line-height:42px; font-weight:800; color:{INK};">{c['title']}</td></tr>
+          {hi_row}
+          <tr><td class="px h1" dir="{d}" align="{a}" style="padding:{44 if image else 6}px 44px 0; font-family:{f}; font-size:30px; line-height:42px; font-weight:800; color:{INK};">{c['title']}</td></tr>
           <tr><td class="px" dir="{d}" align="{a}" style="padding:14px 44px 0; font-family:{f}; font-size:17px; line-height:29px; font-weight:500; color:{UMBER};">{c['body']}</td></tr>
 
           <!-- the gift: free months at launch -->
@@ -122,9 +130,7 @@ def section(lang, v):
           </td></tr>
 
           <tr><td class="px" dir="{d}" align="{a}" style="padding:24px 44px 0; font-family:{f}; font-size:17px; line-height:29px; font-weight:500; color:{UMBER};">{c['after']}</td></tr>
-          <tr><td class="px" dir="{d}" align="{a}" style="padding:24px 44px 0;">
-            {button(c, v['cta_url'])}
-          </td></tr>
+          {cta_row}
 
           <!-- sign-off -->
           <tr><td class="px" dir="{d}" align="{a}" style="padding:34px 44px 0; font-family:{f}; font-size:17px; line-height:26px; font-weight:500; color:{UMBER};">{c['bye']}</td></tr>
@@ -233,6 +239,34 @@ def email(v):
 </body>
 </html>
 """
+
+
+def copy_fragment(lang):
+    """One language of the email as a plain card (no switch, no unsubscribe): render-gift-image.py draws it."""
+    v = dict(hi={'ar': '{{hi_ar}}', 'en': '{{hi_en}}'}, cta_url=f'{SITE}/#try', unsubscribe_url='')
+    body = section(lang, v, image=True)
+    foot_ar = 'وصلك هاد الإيميل لأنك سجّلت اهتمامك برنلّي.'
+    foot_en = "You're getting this because you registered your interest in Rennlli."
+    foot = {'ar': foot_ar, 'en': f'<span dir="ltr">{foot_en}</span>'}[lang]
+    html = f'''<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{SAND}" style="background:{SAND};">
+<tr><td align="center" style="padding:24px 12px 32px;">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:600px;">
+    <tr><td align="center" bgcolor="{INK}" style="background:{INK} url('{IMG}/doodle-ink.png') repeat; border-radius:20px 20px 0 0; padding:36px 24px 30px;">
+      <img src="{IMG}/logo-loop.gif" width="96" height="137" alt="رنلّي · Rennlli" style="display:block; width:96px; height:auto; border:0;">
+    </td></tr>
+    <tr><td bgcolor="{PAPER}" style="background:{PAPER};">{body}</td></tr>
+    <tr><td align="center" bgcolor="{INK}" style="background:{INK}; border-radius:0 0 20px 20px; padding:28px 28px 30px;">
+      <img src="{IMG}/footer-logo.png" width="68" height="32" alt="رنلّي" style="display:block; width:68px; height:auto; border:0; margin:0 auto;">
+      <div style="padding-top:14px; font-family:{AR}; font-size:12px; line-height:20px; color:#A8998C;">{foot}</div>
+    </td></tr>
+  </table>
+</td></tr>
+</table>'''
+    import re
+    html = re.sub(r'<!--\[if mso\]>.*?<!\[endif\]-->\s*', '', html, flags=re.S)   # the Outlook button
+    html = html.replace('<!--[if !mso]><!-->', '').replace('<!--<![endif]-->', '')
+    html = re.sub(r'<!--.*?-->', '', html, flags=re.S)
+    return html.replace(f'class="only-{lang}" ', '')
 
 
 TEMPLATE = dict(lang='{{lang}}', first_name='{{first_name}}', cta_url='{{cta_url}}', unsubscribe_url='{{unsubscribe_url}}')

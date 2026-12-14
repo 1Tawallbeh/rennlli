@@ -14,7 +14,7 @@ for (const line of (existsSync(join(ROOT, '.env.local')) ? readFileSync(join(ROO
 process.env.SITE_URL = process.env.SITE_URL || `http://localhost:${PORT}`;
 process.env.LINK_SECRET = process.env.LINK_SECRET || 'local-dev-only-link-secret-0123456789abcdef';
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.json': 'application/json', '.woff': 'font/woff' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.json': 'application/json', '.woff': 'font/woff', '.woff2': 'font/woff2' };
 const vercel = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
 const rules = (vercel.rewrites || []).map((r) => {
   const names = [];

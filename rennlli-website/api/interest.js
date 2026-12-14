@@ -2,12 +2,12 @@
 // 1. Each signup is stored as one private JSON file in the "rennlli-interest" Vercel Blob store,
 //    keyed by a hash of the email, so signing up twice updates the same entry.
 // 2. Google Sheet: SHEET_WEBHOOK_URL (Apps Script web app, see sheet/rennlli-signups.gs) gets every signup.
-// 3. Email: with RESEND_API_KEY and MAIL_FROM set, the Arabic/English "thanks, here's a gift" email
+// 3. Email: with RESEND_API_KEY, MAIL_FROM and UNSUB_SECRET set, the "thanks, here's a gift" picture email
 //    (api/_email.js: 3 free months at launch, 3 more for sharing the card with 30 people) is sent once
-//    per address, in the language the visitor used on the site (record.lang).
+//    per address, straight away, in the language the visitor used on the site (record.lang).
 //    Optional REPLY_TO. UNSUB_SECRET signs unsubscribe links.
 import { idFor, readRecord, writeRecord, toSheet, unsubUrl, SITE } from './_shared.js';
-import { welcomeEmail } from './_email.js';
+import { welcomeEmail, sendMail, mailReady } from './_email.js';
 
 const EMAIL = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[^\s@<>]{2,24}$/;
 const CARDS = new Set(['digital', 'classic', 'both']);
@@ -18,24 +18,13 @@ function clean(v, max) {
 }
 
 async function sendWelcome(record, id) {
-  const key = process.env.RESEND_API_KEY, from = process.env.MAIL_FROM;
-  if (!key || !from || !process.env.UNSUB_SECRET) return false;
+  if (!mailReady() || !process.env.UNSUB_SECRET) return false;
   const unsub = unsubUrl(id);
-  const { subject, html, text } = welcomeEmail({ name: record.name, lang: record.lang, unsubscribeUrl: unsub, site: SITE });
-  const payload = {
-    from, to: [record.email], subject, html, text,
+  const { subject, html, text } = welcomeEmail({ lang: record.lang, unsubscribeUrl: unsub, site: SITE });
+  return sendMail({
+    to: record.email, subject, html, text, tag: 'interest_welcome', idempotencyKey: `welcome-${id}`,
     headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
-    tags: [{ name: 'type', value: 'interest_welcome' }],
-  };
-  if (process.env.REPLY_TO) payload.reply_to = process.env.REPLY_TO;
-  const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `welcome-${id}` },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(10000),
   });
-  if (!r.ok) console.error('interest: email rejected', r.status, (await r.text().catch(() => '')).slice(0, 300));
-  return r.ok;
 }
 
 export default async function handler(req, res) {

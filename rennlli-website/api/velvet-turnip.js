@@ -1,0 +1,159 @@
+// /api/velvet-turnip: data behind the private admin page /velvet-turnip (the odd name keeps it out of sight).
+// Signed in with TURNIP_USER + TURNIP_PASS (Vercel environment variables). Without them it stays shut.
+//   POST ?a=login            { u, p } -> session cookie (12 hours, HttpOnly, only sent to this endpoint)
+//   POST ?a=logout
+//   GET  ?a=data             every interest signup and every published card, with counts
+//   GET  ?a=photo&id=<card>  a card's profile photo (also hidden ones)
+//   POST ?a=send-welcome     the welcome email to signups who never got it (10 per call; the page repeats)
+//   POST ?a=send-activation  the "card activated" email to cards with an email that never got it (10 per call)
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { list } from '@vercel/blob';
+import { readRecord, writeRecord, unsubUrl, SITE } from './_shared.js';
+import { readJSON, readBin, saveCard, getCard } from './_store.js';
+import { welcomeEmail, activationEmail, sendMail, mailReady } from './_email.js';
+
+const COOKIE = 'vt';
+const TTL = 12 * 3600;
+const ALLOWED = /(^|\.)rennlli\.com$|\.vercel\.app$|^localhost(:\d+)?$|^127\.0\.0\.1(:\d+)?$/;
+const sha = (s) => createHash('sha256').update(s).digest();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function creds() {
+  const u = process.env.TURNIP_USER, p = process.env.TURNIP_PASS;
+  return u && p && p.length >= 12 ? { u, p } : null;
+}
+// the signing key changes with the password, so changing the password signs everybody out
+const key = (c) => sha(`${c.u}\n${c.p}\n${process.env.LINK_SECRET || ''}`);
+const sign = (c, exp) => createHmac('sha256', key(c)).update(`vt.${exp}`).digest('hex');
+const same = (a, b) => timingSafeEqual(sha(String(a)), sha(String(b)));
+
+function session(req, c) {
+  const m = String(req.headers.cookie || '').match(/(?:^|;\s*)vt=(\d+)\.([a-f0-9]{64})/);
+  if (!m || +m[1] < Date.now() / 1000) return false;
+  return same(m[2], sign(c, m[1]));
+}
+function setCookie(res, value, maxAge) {
+  res.setHeader('Set-Cookie', `${COOKIE}=${value}; Path=/api/velvet-turnip; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`);
+}
+function body(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  try { return JSON.parse(req.body || '{}'); } catch { return {}; }
+}
+
+// failed sign-ins per address, per warm instance: slows guessing down
+const fails = new Map();
+
+async function paths(prefix) {
+  const out = []; let cursor;
+  do { const r = await list({ prefix, cursor, limit: 1000 }); out.push(...r.blobs.map((b) => b.pathname)); cursor = r.hasMore ? r.cursor : undefined; } while (cursor);
+  return out;
+}
+async function pool(items, n, fn) {
+  const out = new Array(items.length); let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k]); } }));
+  return out;
+}
+const idOf = (p) => p.split('/').pop().replace(/\.json$/, '');
+
+async function interestAll() {
+  const ids = (await paths('interest/')).map(idOf).filter((id) => /^[a-f0-9]{32}$/.test(id));
+  const recs = await pool(ids, 16, async (id) => { const r = await readRecord(id); return r && { id, ...r }; });
+  return recs.filter(Boolean);
+}
+
+async function data() {
+  const [interest, cardPaths, exPaths, walletPaths] = await Promise.all([
+    interestAll(), paths('cards/'), paths('exchanges/'), paths('wallet/reg/'),
+  ]);
+  const count = (arr, at) => arr.reduce((m, p) => { const k = p.split('/')[at]; m[k] = (m[k] || 0) + 1; return m; }, {});
+  const ex = count(exPaths, 1), wallet = count(walletPaths, 2);
+  const cards = (await pool(cardPaths.map(idOf), 16, (id) => readJSON(`cards/${id}.json`))).filter(Boolean).map((c) => ({
+    id: c.id, number: 'RN-' + c.id.slice(0, 4).toUpperCase(), slug: c.slug, url: `${SITE}/${c.slug}`,
+    name: c.name, name2: c.name2, title: c.title, company: c.company, lang: c.lang, color: c.color || '',
+    contacts: c.contacts || {}, hasPhoto: !!c.hasPhoto, showPhoto: c.showPhoto !== false,
+    createdAt: c.createdAt, updatedAt: c.updatedAt, version: c.version || 1,
+    activationEmailedAt: c.activationEmailedAt || null, exchanges: ex[c.id] || 0, walletDevices: wallet[c.id] || 0,
+  }));
+  return { interest, cards, mail: { ready: mailReady(), unsub: !!process.env.UNSUB_SECRET } };
+}
+
+const BATCH = 10;
+async function sendWelcomes() {
+  if (!mailReady() || !process.env.UNSUB_SECRET) return { error: 'mail' };
+  const todo = (await interestAll()).filter((r) => r.status !== 'unsubscribed' && !r.emailedAt)
+    .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  let sent = 0, failed = 0;
+  for (const r of todo.slice(0, BATCH)) {
+    const { id, ...rec } = r;
+    const unsub = unsubUrl(id);
+    const { subject, html, text } = welcomeEmail({ lang: rec.lang, unsubscribeUrl: unsub, site: SITE });
+    let ok = false;
+    try {
+      ok = await sendMail({ to: rec.email, subject, html, text, tag: 'interest_welcome', idempotencyKey: `welcome-${id}`,
+        headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } });
+    } catch (e) { console.error('turnip: welcome failed', e && e.message); }
+    if (ok) { rec.emailedAt = new Date().toISOString(); await writeRecord(id, rec); sent++; } else failed++;
+    await sleep(550); // Resend allows about 2 emails a second
+  }
+  return { sent, failed, left: Math.max(0, todo.length - sent - failed) };
+}
+async function sendActivations() {
+  if (!mailReady()) return { error: 'mail' };
+  const ids = (await paths('cards/')).map(idOf);
+  const cards = (await pool(ids, 16, (id) => getCard(id))).filter((c) => c && !c.activationEmailedAt && c.contacts && c.contacts.email && c.contacts.email.value);
+  let sent = 0, failed = 0;
+  for (const c of cards.slice(0, BATCH)) {
+    const { subject, html, text } = activationEmail({ lang: c.lang, cardUrl: `${SITE}/${c.slug}` });
+    let ok = false;
+    try { ok = await sendMail({ to: c.contacts.email.value, subject, html, text, tag: 'card_activated', idempotencyKey: `activated-${c.id}` }); }
+    catch (e) { console.error('turnip: activation failed', e && e.message); }
+    if (ok) { c.activationEmailedAt = new Date().toISOString(); await saveCard(c); sent++; } else failed++;
+    await sleep(550);
+  }
+  return { sent, failed, left: Math.max(0, cards.length - sent - failed) };
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  const a = String((req.query && req.query.a) || '');
+  const c = creds();
+  if (!c) return res.status(503).json({ ok: false, error: 'setup' });
+  if (req.method === 'POST') {
+    const o = req.headers.origin;
+    if (o) { try { if (!ALLOWED.test(new URL(o).host)) return res.status(403).json({ ok: false }); } catch { return res.status(403).json({ ok: false }); } }
+  }
+
+  if (a === 'login' && req.method === 'POST') {
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'local';
+    const f = fails.get(ip) || { n: 0, t: 0 };
+    if (f.n >= 5 && Date.now() - f.t < 15 * 60 * 1000) return res.status(429).json({ ok: false, error: 'wait' });
+    const b = body(req);
+    const ok = same(b.u || '', c.u) & same(b.p || '', c.p); // both compared, always
+    if (!ok) {
+      fails.set(ip, { n: f.n + 1, t: Date.now() }); if (fails.size > 5000) fails.clear();
+      await sleep(700);
+      return res.status(401).json({ ok: false, error: 'creds' });
+    }
+    fails.delete(ip);
+    const exp = Math.floor(Date.now() / 1000) + TTL;
+    setCookie(res, `${exp}.${sign(c, exp)}`, TTL);
+    return res.status(200).json({ ok: true });
+  }
+  if (a === 'logout' && req.method === 'POST') { setCookie(res, '', 0); return res.status(200).json({ ok: true }); }
+
+  if (!session(req, c)) return res.status(401).json({ ok: false, error: 'auth' });
+
+  if (a === 'data' && req.method === 'GET') return res.status(200).json({ ok: true, ...(await data()) });
+  if (a === 'photo' && req.method === 'GET') {
+    const id = String(req.query.id || '');
+    const buf = /^[a-f0-9]{32}$/.test(id) ? await readBin(`photos/${id}/profile.jpg`) : null;
+    if (!buf) return res.status(404).end();
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    return res.status(200).send(buf);
+  }
+  if (a === 'send-welcome' && req.method === 'POST') { const r = await sendWelcomes(); return res.status(r.error ? 503 : 200).json({ ok: !r.error, ...r }); }
+  if (a === 'send-activation' && req.method === 'POST') { const r = await sendActivations(); return res.status(r.error ? 503 : 200).json({ ok: !r.error, ...r }); }
+  return res.status(404).json({ ok: false });
+}

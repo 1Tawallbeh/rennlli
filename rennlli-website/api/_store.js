@@ -51,15 +51,27 @@ export const getCard = (id) => (/^[a-f0-9]{32}$/.test(id) ? readJSON(`cards/${id
 export const saveCard = (c) => writeJSON(`cards/${c.id}.json`, c);
 
 export const RESERVED = new Set(['api', 'assets', 'wallet', 'en', 'ar', 'edit', 'admin', 'login', 'signup', 'publish', 'sheet', 'index',
-  'about', 'help', 'support', 'privacy', 'terms', 'rennlli', 'www', 'mail', 'app', 'card', 'cards', 'pass', 'passes', 'v1', 'try', 'classic', 'start', 'interest']);
+  'about', 'help', 'support', 'privacy', 'terms', 'rennlli', 'www', 'mail', 'app', 'card', 'cards', 'pass', 'passes', 'v1', 'try', 'classic', 'start', 'interest', 'velvet-turnip']);
 export function cleanSlug(s) {
   return String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
 }
 export function validSlug(s) { return /^[a-z0-9][a-z0-9-]{1,29}$/.test(s) && !RESERVED.has(s); }
+// slug -> id remembered by a warm function instance, so a repeat visit reads one blob instead of two in a row.
+// Always checked against the card itself: a renamed or deleted card falls through to a fresh slug read.
+const slugIds = new Map();
+export function slugIdHint(slug) { return slugIds.get(slug) || null; }
 export async function cardBySlug(slug) {
   if (!validSlug(slug)) return null;
+  const hint = slugIds.get(slug);
+  if (hint) {
+    const c = await getCard(hint);
+    if (c && c.slug === slug) return c;
+    slugIds.delete(slug);
+  }
   const s = await readJSON(`slugs/${slug}.json`);
-  return s ? getCard(s.id) : null;
+  const c = s ? await getCard(s.id) : null;
+  if (c && c.slug === slug) { if (slugIds.size > 2000) slugIds.clear(); slugIds.set(slug, c.id); }
+  return c;
 }
 // claim a slug for a card; false if another card has it
 export async function claimSlug(slug, id) {

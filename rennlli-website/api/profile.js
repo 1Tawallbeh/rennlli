@@ -1,6 +1,6 @@
 // Public Rennlli profile: rennlli.com/<slug> (page), /<slug>.vcf (contact), /api/profile?slug=&format=photo.
 // This is what the QR on the card and the Wallet pass opens. Only fields the owner marked public appear here.
-import { cardBySlug, publicView, readBin, SITE } from './_store.js';
+import { cardBySlug, slugIdHint, publicView, readBin, SITE } from './_store.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ve = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
@@ -54,8 +54,10 @@ function page(p, slug) {
 <meta property="og:title" content="${esc(p.name)} · Rennlli"><meta property="og:url" content="${p.url}">
 ${photo ? `<meta property="og:image" content="${photo}">` : `<meta property="og:image" content="${SITE}/assets/og.png">`}
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/fonts/baloo-bhaijaan-2.woff2" as="font" type="font/woff2" crossorigin>
+${photo ? `<link rel="preload" href="${photo}" as="image" fetchpriority="high">` : ''}
 <style>
+@font-face{font-family:'Baloo Bhaijaan 2';src:url(/assets/fonts/baloo-bhaijaan-2.woff2) format('woff2');font-weight:400 800;font-style:normal;font-display:swap}
 :root{--page:#141112;--page-2:#1C1819;--line:#2C2527;--fg:#F7F2EB;--fg-2:#CFC6BC;--mute:#8D8079;--ink:#2F2629;--paper:#F7F2EB;--card:#E4D3C1;--sand:#CAB39E;--spark:#EE7828;--font:'Baloo Bhaijaan 2','Segoe UI',Tahoma,sans-serif}
 *{box-sizing:border-box}html{color-scheme:dark}[hidden]{display:none!important}
 body{margin:0;background:var(--page);color:var(--fg);font-family:var(--font);line-height:1.6;min-height:100vh;display:grid;justify-items:center;padding:max(24px,env(safe-area-inset-top)) 16px 36px}
@@ -191,7 +193,9 @@ export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(405).end();
   const slug = String((req.query && req.query.slug) || '').toLowerCase();
   const format = String((req.query && req.query.format) || 'html');
-  const card = await cardBySlug(slug);
+  // the photo request: when this instance already knows the card id, read the card and the photo at the same time
+  const hint = format === 'photo' ? slugIdHint(slug) : null;
+  const [card, early] = await Promise.all([cardBySlug(slug), hint ? readBin(`photos/${hint}/profile.jpg`) : null]);
   if (!card) {
     res.setHeader('Cache-Control', 'no-store');
     if (format === 'html') { res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.status(404).send(notFound()); }
@@ -203,9 +207,12 @@ export default async function handler(req, res) {
 
   if (format === 'photo') {
     if (!p.photo) return res.status(404).end();
-    const buf = await readBin(`photos/${card.id}/profile.jpg`);
+    const buf = (hint === card.id && early) || (await readBin(`photos/${card.id}/profile.jpg`));
     if (!buf) return res.status(404).end();
     res.setHeader('Content-Type', 'image/jpeg');
+    // the page links the photo with ?v=<updatedAt>, so a matching URL never changes: the visitor's browser may keep it
+    // (private: never stored at the edge, so hiding or deleting the photo still applies at once for everyone else)
+    if (String(req.query.v || '') === String(p.updatedAt || '')) res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
     return res.status(200).send(buf);
   }
   if (format === 'vcf') {

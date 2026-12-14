@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>·</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family: 'Baloo Bhaijaan 2'; src: url('/assets/fonts/baloo-bhaijaan-2.woff2') format('woff2'); font-weight: 400 800; font-display: swap; }
+  :root { --ink:#2F2629; --paper:#F7F2EB; --sand:#E4D3C1; --card:#CAB39E; --umber:#5E4E43; --mute:#8F7661; --spark:#EE7828; --line:#E9DED2; --good:#2E7D4F; --bad:#B3402F; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 500 14px/1.5 'Baloo Bhaijaan 2', Tahoma, Arial, sans-serif; }
+  button, input, select { font: inherit; }
+  .ltr { direction: ltr; unicode-bidi: isolate; }
+  [hidden] { display: none !important; }
+
+  /* sign in */
+  #login { min-height: 100vh; display: grid; place-items: center; background: var(--ink); padding: 16px; }
+  #login form { background: var(--paper); border-radius: 18px; padding: 30px 26px; width: 100%; max-width: 340px; display: grid; gap: 12px; }
+  #login img { width: 44px; margin: 0 auto 4px; }
+  #login input { border: 1px solid var(--card); border-radius: 10px; padding: 10px 12px; background: #fff; direction: ltr; }
+  .btn { border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 700; cursor: pointer; background: var(--ink); color: var(--paper); }
+  .btn.s { background: var(--sand); color: var(--ink); }
+  .btn.o { background: var(--spark); color: #fff; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .err { color: var(--bad); font-size: 13px; min-height: 20px; text-align: center; }
+
+  /* page */
+  header { position: sticky; top: 0; z-index: 5; background: var(--ink); color: var(--paper); padding: 10px 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  header img { width: 28px; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; }
+  header .when { color: var(--card); font-size: 12px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .tile { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .tile .k { color: var(--mute); font-size: 13px; }
+  .tile .v { font-size: 30px; font-weight: 800; line-height: 1.2; }
+  .tile .d { color: var(--umber); font-size: 12px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+  .panel h2 { font-size: 15px; margin: 0 0 10px; }
+  .panel h2 small { color: var(--mute); font-weight: 500; }
+
+  /* daily bars */
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 140px; border-bottom: 1px solid var(--line); direction: ltr; position: relative; }
+  .bars .c { flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: default; }
+  .bars .c i { display: block; width: 100%; border-radius: 4px 4px 0 0; min-height: 0; }
+  .bars .c:hover i { filter: brightness(.85); }
+  .axis { display: flex; justify-content: space-between; color: var(--mute); font-size: 11px; direction: ltr; padding-top: 4px; }
+  .tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--paper); font-size: 12px; padding: 5px 9px; border-radius: 8px; z-index: 20; white-space: nowrap; }
+
+  /* breakdown rows */
+  .rows { display: grid; gap: 7px; }
+  .row { display: grid; grid-template-columns: 120px 1fr 64px; gap: 10px; align-items: center; font-size: 13px; }
+  .row .bar { height: 10px; background: var(--paper); border-radius: 5px; overflow: hidden; }
+  .row .bar i { display: block; height: 100%; background: var(--umber); border-radius: 5px; }
+  .row .n { color: var(--umber); text-align: left; direction: ltr; }
+  .sub { color: var(--mute); font-size: 12px; margin: 12px 0 6px; font-weight: 700; }
+
+  /* email */
+  .mail { display: grid; gap: 10px; }
+  .mail .line { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .pill { display: inline-block; border-radius: 20px; padding: 0 10px; font-size: 12px; font-weight: 700; line-height: 22px; }
+  .pill.on { background: #DCEFE3; color: var(--good); }
+  .pill.off { background: #F6E0DB; color: var(--bad); }
+  .pill.n { background: var(--paper); color: var(--umber); }
+
+  /* tables */
+  .tabs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+  .tabs input { flex: 1; min-width: 200px; border: 1px solid var(--card); border-radius: 10px; padding: 8px 12px; }
+  .tw { overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th { position: sticky; top: 0; background: var(--sand); text-align: right; font-weight: 700; padding: 8px 10px; white-space: nowrap; cursor: pointer; user-select: none; }
+  td { padding: 7px 10px; border-top: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+  tr:hover td { background: #FBF8F4; }
+  td a { color: var(--ink); }
+  td .ph { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--sand); display: block; }
+  td .muted { color: var(--mute); }
+  .count { color: var(--mute); font-size: 12px; }
+  @media (max-width: 600px) { main { padding: 12px; } .grid2 { grid-template-columns: 1fr; } .row { grid-template-columns: 90px 1fr 54px; } }
+</style>
+</head>
+<body>
+
+<section id="login" hidden>
+  <form id="lf" autocomplete="on">
+    <img src="/assets/favicon.svg" alt="">
+    <input id="lu" name="username" autocomplete="username" placeholder="user" required>
+    <input id="lp" name="password" type="password" autocomplete="current-password" placeholder="password" required>
+    <button class="btn" type="submit">دخول</button>
+    <div class="err" id="le"></div>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <img src="/assets/favicon.svg" alt="">
+    <h1>لوحة رنلّي</h1>
+    <span class="when" id="when"></span>
+    <button class="btn s" id="refresh" type="button">تحديث</button>
+    <button class="btn s" id="out" type="button">خروج</button>
+  </header>
+  <main>
+    <div class="tiles" id="tiles"></div>
+
+    <div class="grid2">
+      <div class="panel"><h2>تسجيل الاهتمام يومياً <small>آخر 30 يوم</small></h2><div class="bars" id="b1"></div><div class="axis" id="a1"></div></div>
+      <div class="panel"><h2>البطاقات المفعّلة يومياً <small>آخر 30 يوم</small></h2><div class="bars" id="b2"></div><div class="axis" id="a2"></div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel"><h2>المهتمين</h2><div id="br1"></div></div>
+      <div class="panel"><h2>البطاقات</h2><div id="br2"></div></div>
+      <div class="panel">
+        <h2>الإيميلات التلقائية</h2>
+        <div class="mail">
+          <div class="line">الإرسال: <span id="mstat"></span></div>
+          <div class="line">إيميل الترحيب: <span class="pill n" id="mw"></span>
+            <button class="btn o" id="sw" type="button">ابعت للي ما وصلهم</button></div>
+          <div class="line">إيميل تفعيل البطاقة: <span class="pill n" id="ma"></span>
+            <button class="btn o" id="sa" type="button">ابعت للي ما وصلهم</button></div>
+          <div class="count" id="mmsg" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="tabs" role="tablist">
+        <button class="btn s" role="tab" data-t="i" aria-selected="true" type="button">المهتمين <span id="ni"></span></button>
+        <button class="btn s" role="tab" data-t="c" aria-selected="false" type="button">البطاقات والروابط <span id="nc"></span></button>
+        <input id="q" type="search" placeholder="ابحث بالاسم، الإيميل، الرابط، الشركة…">
+        <button class="btn s" id="csv" type="button">تنزيل CSV</button>
+      </div>
+      <div class="count" id="shown"></div>
+      <div class="tw"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+    </div>
+  </main>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function () {
+  var API = '/api/velvet-turnip';
+  var $ = function (id) { return document.getElementById(id); };
+  var D = null, tab = 'i', sortKey = null, sortDir = -1;
+
+  function call(a, method, body) {
+    return fetch(API + '?a=' + a, { method: method || 'GET', credentials: 'same-origin', cache: 'no-store',
+      headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._s = r.status; return j; }); });
+  }
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    if (attrs) for (var k in attrs) { if (k === 'text') e.textContent = attrs[k]; else if (k === 'cls') e.className = attrs[k]; else e.setAttribute(k, attrs[k]); }
+    (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  var fmtN = function (n) { return Number(n || 0).toLocaleString('en'); };
+  function fmtD(s) { if (!s) return ''; var d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('en-GB', { timeZone: 'Asia/Amman', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  function dayKey(s) { var d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-CA', { timeZone: 'Asia/Amman' }); }
+  var ago = function (s, days) { return s && (Date.now() - new Date(s).getTime()) < days * 864e5; };
+
+  // ---------- sign in ----------
+  function showLogin(msg) { $('app').hidden = true; $('login').hidden = false; $('le').textContent = msg || ''; $('lu').focus(); }
+  $('lf').addEventListener('submit', function (e) {
+    e.preventDefault(); $('le').textContent = '';
+    call('login', 'POST', { u: $('lu').value.trim(), p: $('lp').value }).then(function (j) {
+      if (j.ok) { $('lp').value = ''; load(); }
+      else $('le').textContent = j.error === 'wait' ? 'محاولات كثيرة. استنى ربع ساعة.' : j.error === 'setup' ? 'بيانات الدخول مش مضبوطة على السيرفر.' : 'اسم المستخدم أو كلمة السر غلط.';
+    });
+  });
+  $('out').addEventListener('click', function () { call('logout', 'POST', {}).then(function () { D = null; showLogin(); }); });
+  $('refresh').addEventListener('click', load);
+
+  function load() {
+    $('when').textContent = 'بحمّل…';
+    return call('data').then(function (j) {
+      if (j._s === 401) return showLogin();
+      if (j._s === 503) return showLogin('بيانات الدخول مش مضبوطة على السيرفر.');
+      if (!j.ok) { $('when').textContent = 'صار خطأ بالتحميل'; return; }
+      D = j; prep(); $('login').hidden = true; $('app').hidden = false; render();
+      $('when').textContent = 'آخر تحديث ' + new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Amman', hour: '2-digit', minute: '2-digit' });
+    }).catch(function () { $('when').textContent = 'ما في اتصال'; });
+  }
+
+  function prep() {
+    var byEmail = {};
+    D.interest.forEach(function (r) { byEmail[r.email] = r; });
+    D.cards.forEach(function (c) {
+      c.email = (c.contacts.email && c.contacts.email.value) || '';
+      c.phone = (c.contacts.phone && c.contacts.phone.value) || '';
+      c.website = (c.contacts.website && c.contacts.website.value) || '';
+      c.linkedin = (c.contacts.linkedin && c.contacts.linkedin.value) || '';
+      c.fromInterest = !!(c.email && byEmail[c.email]);
+      if (c.fromInterest) byEmail[c.email]._card = c;
+    });
+    D.interest.forEach(function (r) { r.hasCard = !!r._card; r.cardSlug = r._card ? r._card.slug : ''; });
+  }
+
+  // ---------- numbers ----------
+  function tile(k, v, d) { return el('div', { cls: 'tile' }, [el('div', { cls: 'k', text: k }), el('div', { cls: 'v', text: fmtN(v) }), d ? el('div', { cls: 'd', text: d }) : null]); }
+  function render() {
+    var I = D.interest, C = D.cards;
+    var subs = I.filter(function (r) { return r.status !== 'unsubscribed'; });
+    var t = $('tiles'); t.textContent = '';
+    [
+      tile('سجّلوا اهتمام', I.length, fmtN(I.filter(function (r) { return ago(r.createdAt, 1); }).length) + ' آخر 24 ساعة'),
+      tile('اهتمام آخر 7 أيام', I.filter(function (r) { return ago(r.createdAt, 7); }).length),
+      tile('وصلهم إيميل الترحيب', I.filter(function (r) { return r.emailedAt; }).length, 'من ' + fmtN(subs.length) + ' مشترك'),
+      tile('ألغوا الاشتراك', I.length - subs.length),
+      tile('بطاقات مفعّلة', C.length, fmtN(C.filter(function (c) { return ago(c.createdAt, 1); }).length) + ' آخر 24 ساعة'),
+      tile('بطاقات آخر 7 أيام', C.filter(function (c) { return ago(c.createdAt, 7); }).length),
+      tile('مهتمين عملوا بطاقة', I.filter(function (r) { return r.hasCard; }).length, I.length ? Math.round(100 * I.filter(function (r) { return r.hasCard; }).length / I.length) + '% من المهتمين' : ''),
+      tile('مبادلات معلومات', C.reduce(function (s, c) { return s + c.exchanges; }, 0), 'ناس بعتوا معلوماتهم لصاحب بطاقة'),
+      tile('أجهزة Apple Wallet', C.reduce(function (s, c) { return s + c.walletDevices; }, 0)),
+    ].forEach(function (x) { t.appendChild(x); });
+
+    daily($('b1'), $('a1'), I, 'تسجيل', '#5E4E43');
+    daily($('b2'), $('a2'), C, 'بطاقة', '#EE7828');
+
+    var b1 = $('br1'); b1.textContent = '';
+    b1.appendChild(rows('اللغة', count(I, 'lang', { ar: 'عربي', en: 'English' })));
+    b1.appendChild(rows('نوع البطاقة اللي بدهم إياها', count(I, 'card', { digital: 'رقمية', classic: 'كلاسيك', both: 'الثنتين' })));
+    b1.appendChild(rows('جرّبوا النسخة التجريبية', countList(I, 'tried', { digital: 'الرقمية', classic: 'الكلاسيك' }, 'ما جرّبوا')));
+    b1.appendChild(rows('المصدر', count(I, 'source', {})));
+    var b2 = $('br2'); b2.textContent = '';
+    b2.appendChild(rows('اللغة', count(C, 'lang', { ar: 'عربي', en: 'English' })));
+    b2.appendChild(rows('اللون', count(C, 'color', { '': 'الافتراضي', sand: 'رملي', ink: 'غامق' })));
+    b2.appendChild(rows('فيها', [
+      ['صورة', C.filter(function (c) { return c.hasPhoto; }).length], ['إيميل', C.filter(function (c) { return c.email; }).length],
+      ['رقم هاتف', C.filter(function (c) { return c.phone; }).length], ['لينكدإن', C.filter(function (c) { return c.linkedin; }).length],
+      ['موقع', C.filter(function (c) { return c.website; }).length]], C.length));
+
+    var ms = $('mstat'); ms.textContent = '';
+    ms.appendChild(el('span', { cls: 'pill ' + (D.mail.ready && D.mail.unsub ? 'on' : 'off'), text: D.mail.ready && D.mail.unsub ? 'شغّال' : 'مش مفعّل (ناقص مفاتيح Resend)' }));
+    var pw = subs.filter(function (r) { return !r.emailedAt; }).length;
+    var pa = C.filter(function (c) { return c.email && !c.activationEmailedAt; }).length;
+    $('mw').textContent = fmtN(pw) + ' ما وصلهم'; $('ma').textContent = fmtN(pa) + ' ما وصلهم';
+    $('sw').disabled = !pw || !D.mail.ready || !D.mail.unsub; $('sa').disabled = !pa || !D.mail.ready;
+
+    $('ni').textContent = '(' + fmtN(I.length) + ')'; $('nc').textContent = '(' + fmtN(C.length) + ')';
+    table();
+  }
+  function count(list, key, names) {
+    var m = {}; list.forEach(function (r) { var k = r[key] == null ? '' : r[key]; m[k] = (m[k] || 0) + 1; });
+    return Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }).map(function (k) { return [k in names ? names[k] : (k || '—'), m[k]]; });
+  }
+  function countList(list, key, names, none) {
+    var m = {}, z = 0; list.forEach(function (r) { var a = r[key] || []; if (!a.length) z++; a.forEach(function (k) { m[k] = (m[k] || 0) + 1; }); });
+    var out = Object.keys(m).map(function (k) { return [names[k] || k, m[k]]; }); out.push([none, z]); return out;
+  }
+  function rows(title, items, total) {
+    total = total || items.reduce(function (s, x) { return s + x[1]; }, 0) || 1;
+    var max = Math.max.apply(null, items.map(function (x) { return x[1]; }).concat([1]));
+    return el('div', null, [el('div', { cls: 'sub', text: title }), el('div', { cls: 'rows' }, items.map(function (x) {
+      return el('div', { cls: 'row' }, [el('span', { text: x[0] }), el('div', { cls: 'bar' }, [el('i', { style: 'width:' + (100 * x[1] / max) + '%' })]),
+        el('span', { cls: 'n', text: fmtN(x[1]) + ' · ' + Math.round(100 * x[1] / total) + '%' })]);
+    }))]);
+  }
+  function daily(box, axis, list, word, color) {
+    var days = [], m = {}, tip = $('tip');
+    list.forEach(function (r) { var k = dayKey(r.createdAt); m[k] = (m[k] || 0) + 1; });
+    for (var i = 29; i >= 0; i--) days.push(dayKey(new Date(Date.now() - i * 864e5)));
+    var max = Math.max.apply(null, days.map(function (d) { return m[d] || 0; }).concat([1]));
+    box.textContent = '';
+    days.forEach(function (d) {
+      var n = m[d] || 0, c = el('div', { cls: 'c' }, [el('i', { style: 'height:' + (n ? Math.max(3, 100 * n / max) : 0) + '%;background:' + color })]);
+      c.addEventListener('mousemove', function (e) { tip.hidden = false; tip.textContent = d + ' · ' + n + ' ' + word; tip.style.left = (e.clientX + 12) + 'px'; tip.style.top = (e.clientY - 34) + 'px'; });
+      c.addEventListener('mouseleave', function () { tip.hidden = true; });
+      box.appendChild(c);
+    });
+    axis.textContent = ''; axis.appendChild(el('span', { text: days[0].slice(5) })); axis.appendChild(el('span', { text: 'max ' + max })); axis.appendChild(el('span', { text: 'اليوم' }));
+  }
+
+  // ---------- tables ----------
+  var link = function (href, text) { return el('a', { href: href, target: '_blank', rel: 'noopener noreferrer', cls: 'ltr', text: text }); };
+  var yes = function (v, t) { return el('span', { cls: v ? '' : 'muted', text: v ? (t || '✓') : '—' }); };
+  var COLS = {
+    i: [
+      ['الاسم', 'name'], ['الإيميل', 'email', function (r) { return link('mailto:' + r.email, r.email); }],
+      ['اللغة', 'lang'], ['بدّه', 'card', function (r) { return ({ digital: 'رقمية', classic: 'كلاسيك', both: 'الثنتين' })[r.card] || r.card; }],
+      ['جرّب', 'tried', function (r) { return (r.tried || []).join(' + ') || '—'; }], ['المصدر', 'source'],
+      ['سجّل', 'createdAt', function (r) { return el('span', { cls: 'ltr', text: fmtD(r.createdAt) }); }],
+      ['الحالة', 'status', function (r) { return r.status === 'unsubscribed' ? el('span', { cls: 'pill off', text: 'ألغى' }) : el('span', { cls: 'pill on', text: 'مشترك' }); }],
+      ['إيميل الترحيب', 'emailedAt', function (r) { return yes(r.emailedAt, fmtD(r.emailedAt)); }],
+      ['عمل بطاقة', 'cardSlug', function (r) { return r.cardSlug ? link('/' + r.cardSlug, '/' + r.cardSlug) : yes(false); }],
+    ],
+    c: [
+      ['', 'hasPhoto', function (c) { return c.hasPhoto ? el('img', { cls: 'ph', src: API + '?a=photo&id=' + c.id, alt: '', loading: 'lazy' }) : el('span', { cls: 'ph' }); }],
+      ['الاسم', 'name', function (c) { return el('span', null, [el('b', { text: c.name }), c.name2 ? el('div', { cls: 'muted', text: c.name2 }) : null]); }],
+      ['الرابط', 'slug', function (c) { return link(c.url, 'rennlli.com/' + c.slug); }],
+      ['الوظيفة', 'title'], ['الشركة', 'company'],
+      ['الهاتف', 'phone', function (c) { return c.phone ? link('tel:' + c.phone.replace(/[^\d+]/g, ''), c.phone) : yes(false); }],
+      ['الإيميل', 'email', function (c) { return c.email ? link('mailto:' + c.email, c.email) : yes(false); }],
+      ['لينكدإن', 'linkedin', function (c) { return c.linkedin ? link(/^https?:/.test(c.linkedin) ? c.linkedin : 'https://www.linkedin.com/' + c.linkedin.replace(/^(www\.)?linkedin\.com\//, ''), 'LinkedIn') : yes(false); }],
+      ['الموقع', 'website', function (c) { return c.website ? link(/^https?:/.test(c.website) ? c.website : 'https://' + c.website, c.website) : yes(false); }],
+      ['اللغة', 'lang'], ['الرقم', 'number'],
+      ['تفعّلت', 'createdAt', function (c) { return el('span', { cls: 'ltr', text: fmtD(c.createdAt) }); }],
+      ['آخر تعديل', 'updatedAt', function (c) { return el('span', { cls: 'ltr', text: fmtD(c.updatedAt) }); }],
+      ['تعديلات', 'version', function (c) { return String(c.version - 1); }],
+      ['مبادلات', 'exchanges'], ['Wallet', 'walletDevices'],
+      ['إيميل التفعيل', 'activationEmailedAt', function (c) { return yes(c.activationEmailedAt, fmtD(c.activationEmailedAt)); }],
+      ['من المهتمين', 'fromInterest', function (c) { return yes(c.fromInterest); }],
+    ],
+  };
+  function rowsFor() {
+    var list = (tab === 'i' ? D.interest : D.cards).slice(), q = $('q').value.trim().toLowerCase();
+    if (q) list = list.filter(function (r) {
+      return [r.name, r.name2, r.email, r.slug, r.company, r.title, r.phone, r.source, r.cardSlug].some(function (v) { return v && String(v).toLowerCase().indexOf(q) >= 0; });
+    });
+    var k = sortKey || 'createdAt';
+    list.sort(function (a, b) { var x = a[k], y = b[k]; x = x == null ? '' : x; y = y == null ? '' : y; return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
+    return list;
+  }
+  function table() {
+    var cols = COLS[tab], list = rowsFor(), th = el('tr');
+    cols.forEach(function (c) {
+      var h = el('th', { text: c[0] + (sortKey === c[1] ? (sortDir > 0 ? ' ▲' : ' ▼') : '') });
+      h.addEventListener('click', function () { if (sortKey === c[1]) sortDir = -sortDir; else { sortKey = c[1]; sortDir = -1; } table(); });
+      th.appendChild(h);
+    });
+    var tb = document.createDocumentFragment();
+    list.forEach(function (r) { tb.appendChild(el('tr', null, cols.map(function (c) { var v = c[2] ? c[2](r) : (r[c[1]] == null ? '' : String(r[c[1]])); return el('td', null, [v]); }))); });
+    var t = $('tbl'); t.tHead.textContent = ''; t.tHead.appendChild(th); t.tBodies[0].textContent = ''; t.tBodies[0].appendChild(tb);
+    $('shown').textContent = 'معروض ' + fmtN(list.length);
+  }
+  document.querySelectorAll('[role=tab]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      tab = b.dataset.t; sortKey = null; sortDir = -1;
+      document.querySelectorAll('[role=tab]').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); });
+      table();
+    });
+  });
+  $('q').addEventListener('input', function () { if (D) table(); });
+
+  // ---------- CSV ----------
+  $('csv').addEventListener('click', function () {
+    var I = tab === 'i', list = rowsFor();
+    var head = I ? ['name', 'email', 'lang', 'card', 'tried', 'source', 'createdAt', 'status', 'emailedAt', 'cardLink']
+                 : ['number', 'name', 'name2', 'link', 'title', 'company', 'phone', 'email', 'linkedin', 'website', 'lang', 'color', 'photo', 'createdAt', 'updatedAt', 'edits', 'exchanges', 'walletDevices', 'activationEmailedAt', 'fromInterest'];
+    var cell = function (v) { v = v == null ? '' : String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = list.map(function (r) {
+      return (I ? [r.name, r.email, r.lang, r.card, (r.tried || []).join('+'), r.source, r.createdAt, r.status, r.emailedAt, r.cardSlug ? 'https://rennlli.com/' + r.cardSlug : '']
+                : [r.number, r.name, r.name2, r.url, r.title, r.company, r.phone, r.email, r.linkedin, r.website, r.lang, r.color, r.hasPhoto ? 'yes' : '', r.createdAt, r.updatedAt, r.version - 1, r.exchanges, r.walletDevices, r.activationEmailedAt, r.fromInterest ? 'yes' : '']).map(cell).join(',');
+    });
+    var blob = new Blob(['﻿' + [head.join(',')].concat(lines).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = el('a', { href: URL.createObjectURL(blob), download: 'rennlli-' + (I ? 'interest' : 'cards') + '-' + dayKey(new Date()) + '.csv' });
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  // ---------- send to people who never got the email ----------
+  function sendAll(action, btn, label) {
+    var n = action === 'send-welcome' ? $('mw').textContent : $('ma').textContent;
+    if (!confirm('رح نبعت ' + label + ' لـ ' + n.replace(' ما وصلهم', '') + ' شخص. أكمل؟')) return;
+    btn.disabled = true; var total = 0, bad = 0;
+    (function step() {
+      $('mmsg').textContent = 'ببعت… ' + total + ' وصلوا';
+      call(action, 'POST', {}).then(function (j) {
+        if (!j.ok) { $('mmsg').textContent = 'وقف الإرسال: ' + (j.error === 'mail' ? 'مفاتيح Resend مش مضبوطة' : 'خطأ'); return load(); }
+        total += j.sent; bad += j.failed;
+        if (j.left > 0 && j.sent > 0) return step();
+        $('mmsg').textContent = 'خلص: ' + total + ' وصلوا' + (bad ? '، ' + bad + ' ما زبطوا (شوف Resend ← Logs)' : '');
+        load();
+      }).catch(function () { $('mmsg').textContent = 'انقطع الاتصال، جرّب كمان مرة.'; load(); });
+    })();
+  }
+  $('sw').addEventListener('click', function () { sendAll('send-welcome', $('sw'), 'إيميل الترحيب'); });
+  $('sa').addEventListener('click', function () { sendAll('send-activation', $('sa'), 'إيميل تفعيل البطاقة'); });
+
+  load();
+})();
+</script>
+</body>
+</html>

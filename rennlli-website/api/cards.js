@@ -15,6 +15,7 @@ import {
 } from './_store.js';
 import { isConfigured, passJson } from './_pass.js';
 import { pushPassUpdate, forgetSerial } from './_wallet-sync.js';
+import { activationEmail, sendMail, mailReady } from './_email.js';
 
 const ALLOWED = /(^|\.)rennlli\.com$|\.vercel\.app$|^localhost(:\d+)?$|^127\.0\.0\.1(:\d+)?$/;
 const ERR = { name: 400, phone: 400, email: 400, website: 400, linkedin: 400, slug: 409, photo: 400, contact: 400 };
@@ -35,8 +36,8 @@ function exchangeVcf(x) {
 
 // tell the owner by email when Resend is set up and the card has an email (public or not)
 async function mailOwner(card, x, id) {
-  const key = process.env.RESEND_API_KEY, from = process.env.MAIL_FROM, to = card.contacts && card.contacts.email && card.contacts.email.value;
-  if (!key || !from || !to) return false;
+  const to = card.contacts && card.contacts.email && card.contacts.email.value;
+  if (!mailReady() || !to) return false;
   const role = [x.title, x.company].filter(Boolean).join(' · ');
   const rows = [['الهاتف · Phone', x.phone], ['الإيميل · Email', x.email], ['الوظيفة · Role', role], ['ملاحظة · Note', x.note]].filter((r) => r[1]);
   const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;background:#F7F2EB;color:#2F2629;padding:24px;border-radius:12px;max-width:520px">
@@ -45,20 +46,27 @@ async function mailOwner(card, x, id) {
 <table style="border-collapse:collapse;width:100%">${rows.map(([l, v]) => `<tr><td style="padding:6px 0;color:#735E4E;font-size:13px">${l}</td><td dir="ltr" style="padding:6px 0;text-align:right;font-weight:600">${esc(v)}</td></tr>`).join('')}</table>
 <p style="margin:16px 0 0;font-size:13px;color:#735E4E">جهة الاتصال مرفقة، افتحها عشان تحفظها · The contact is attached; open it to save.</p></div>`;
   const text = [`${x.name} shared their details with you on Rennlli`, ...rows.map(([l, v]) => `${l}: ${v}`)].join('\n');
-  const payload = {
-    from, to: [to], subject: `${x.name} بادلك معلوماته · shared their details with you`, html, text,
-    attachments: [{ filename: 'contact.vcf', content: Buffer.from(exchangeVcf(x)).toString('base64') }],
-    tags: [{ name: 'type', value: 'card_exchange' }],
-  };
-  if (x.email) payload.reply_to = x.email;
   try {
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `exchange-${id}` },
-      body: JSON.stringify(payload), signal: AbortSignal.timeout(10000),
+    return await sendMail({
+      to, subject: `${x.name} بادلك معلوماته · shared their details with you`, html, text, tag: 'card_exchange', idempotencyKey: `exchange-${id}`,
+      attachments: [{ filename: 'contact.vcf', content: Buffer.from(exchangeVcf(x)).toString('base64') }], replyTo: x.email || undefined,
     });
-    if (!r.ok) console.error('exchange: email rejected', r.status);
-    return r.ok;
   } catch (e) { console.error('exchange: email failed', e && e.message); return false; }
+}
+
+// "thanks for activating your card": once per card, as soon as it is published with an email (or the email is added later)
+async function mailActivated(card) {
+  const to = card.contacts && card.contacts.email && card.contacts.email.value;
+  if (card.activationEmailedAt || !to || !mailReady()) return false;
+  const { subject, html, text } = activationEmail({ lang: card.lang, cardUrl: `${SITE}/${card.slug}` });
+  let ok = false;
+  try { ok = await sendMail({ to, subject, html, text, tag: 'card_activated', idempotencyKey: `activated-${card.id}` }); }
+  catch (e) { console.error('cards: activation email failed', e && e.message); }
+  if (ok) {
+    card.activationEmailedAt = new Date().toISOString();
+    try { await saveCard(card); } catch (e) { console.error('cards: could not mark activation email', e && e.message); }
+  }
+  return ok;
 }
 
 function body(req) {
@@ -124,6 +132,7 @@ export default async function handler(req, res) {
     const perr = await savePhoto(card, b.photo || undefined);
     if (perr) { await releaseSlug(card.slug, id); return res.status(400).json({ ok: false, error: perr }); }
     await saveCard(card);
+    await mailActivated(card);
     return res.status(201).json({ ok: true, card: ownerView(card), ownerKey: owner.key, editUrl: `${SITE}/#edit=${owner.key}` });
   }
 
@@ -163,6 +172,7 @@ export default async function handler(req, res) {
     await saveCard(card);
     let pushed = 0;
     try { pushed = await pushPassUpdate(card.id); } catch (e) { console.error('cards: wallet push failed', e && e.message); }
+    await mailActivated(card);
     return res.status(200).json({ ok: true, card: ownerView(card), walletDevicesNotified: pushed });
   }
 
