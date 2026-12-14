@@ -139,10 +139,10 @@ function pictureLetter({ mode, lang, subject, bodies, link, unsubscribeUrl }) {
 ${blocks.join(`
 <div style="height:36px;line-height:36px;font-size:1px;">&nbsp;</div>
 `)}
-${unsubscribeUrl ? `<p style="margin:18px 0 0;font-family:${FONT};font-size:11px;line-height:16px;"><a href="${esc(unsubscribeUrl)}" style="color:${C.muted};text-decoration:underline;">إلغاء الاشتراك · Unsubscribe</a></p>` : ''}
+${unsubscribeUrl ? `<p style="margin:18px 0 0;font-family:${FONT};font-size:11px;line-height:16px;"><a href="${esc(unsubscribeUrl)}" style="color:${C.muted};text-decoration:underline;">إلغاء الاشتراك</a></p>` : ''}
 </td></tr></table>
 </body></html>`;
-  const text = order.map((l) => String(bodies[l] || '').replace('{link}', link)).join('\n\n———\n\n') + (unsubscribeUrl ? `\n\nإلغاء الاشتراك · Unsubscribe: ${unsubscribeUrl}` : '');
+  const text = order.map((l) => String(bodies[l] || '').replace('{link}', link)).join('\n\n———\n\n') + (unsubscribeUrl ? `\n\nإلغاء الاشتراك: ${unsubscribeUrl}` : '');
   return { subject, html, text };
 }
 
@@ -153,13 +153,13 @@ function plainLetter({ lang, subject, bodies, link, unsubscribeUrl }) {
   const linkify = (s) => esc(s).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:#1a5fb4;">${u}</a>`).replace(/\n/g, '<br>');
   const part = (l) => `<div dir="${l === 'en' ? 'ltr' : 'rtl'}" style="text-align:${l === 'en' ? 'left' : 'right'};">${
     String(bodies[l]).replace(/\{link\}/g, link).split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px;">${linkify(p)}</p>`).join('')}</div>`;
-  const unsub = unsubscribeUrl ? `<p style="margin:22px 0 0;font-size:12px;color:#888;" dir="rtl">ما بدك إيميلات منّا؟ <a href="${esc(unsubscribeUrl)}" style="color:#888;">إلغاء الاشتراك</a> · <a href="${esc(unsubscribeUrl)}" style="color:#888;">Unsubscribe</a></p>` : '';
+  const unsub = unsubscribeUrl ? `<p style="margin:22px 0 0;font-size:12px;color:#888;" dir="rtl">ما بدك إيميلات منّا؟ <a href="${esc(unsubscribeUrl)}" style="color:#888;">إلغاء الاشتراك</a></p>` : '';
   const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.7;color:#222;">
 ${order.map(part).join('<p style="margin:8px 0 22px;color:#bbb;text-align:center;">———</p>')}
 ${unsub}
 </body></html>`;
-  const text = order.map((l) => String(bodies[l]).replace(/\{link\}/g, link)).join('\n\n———\n\n') + (unsubscribeUrl ? `\n\nإلغاء الاشتراك · Unsubscribe: ${unsubscribeUrl}` : '');
+  const text = order.map((l) => String(bodies[l]).replace(/\{link\}/g, link)).join('\n\n———\n\n') + (unsubscribeUrl ? `\n\nإلغاء الاشتراك: ${unsubscribeUrl}` : '');
   return { subject, html, text };
 }
 
@@ -168,7 +168,7 @@ function letter({ mode, lang, subject, bodies, link, img, unsubscribeUrl }) {
   const order = [lang, lang === 'en' ? 'ar' : 'en'].filter((l) => bodies[l]);
   const parts = order.map((l, i) => section(mode, l, bodies[l], link, i === 0 ? img : null));
   const dir = lang === 'en' ? 'ltr' : 'rtl';
-  const unsub = unsubscribeUrl ? `<div style="padding-top:12px;font-size:11px;line-height:18px;"><a href="${esc(unsubscribeUrl)}" style="color:#A8998C;text-decoration:underline;">إلغاء الاشتراك · Unsubscribe</a></div>` : '';
+  const unsub = unsubscribeUrl ? `<div style="padding-top:12px;font-size:11px;line-height:18px;"><a href="${esc(unsubscribeUrl)}" style="color:#A8998C;text-decoration:underline;">إلغاء الاشتراك</a></div>` : '';
   const lg = lang === 'en' ? ['en', 112, 122] : ['ar', 92, 136];
   const html = `<!doctype html>
 <html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(subject)}</title>
@@ -189,7 +189,7 @@ ${unsub}
 </td></tr>
 </table></td></tr></table>
 </body></html>`;
-  const text = parts.map((p) => p.text).join('\n\n———\n\n') + (unsubscribeUrl ? `\n\nإلغاء الاشتراك · Unsubscribe: ${unsubscribeUrl}` : '');
+  const text = parts.map((p) => p.text).join('\n\n———\n\n') + (unsubscribeUrl ? `\n\nإلغاء الاشتراك: ${unsubscribeUrl}` : '');
   return { subject, html, text };
 }
 
@@ -210,6 +210,8 @@ export function composeEmail(c, { name, lang, unsubscribeUrl, link, site = 'http
     bodies[x] = fillB(own || t.body[x]);
     if (plain && bodies[x] && !bodies[x].includes('{link}') && t.after && x === 'ar') bodies[x] += '\n\n' + t.after;
   }
+  // every email goes in Arabic only (English only when an email has no Arabic text at all)
+  if (bodies.ar) delete bodies.en;
   const href = String(link || c.link || '').trim() || abs(site, t.link);
   if (plain) return { lang: l, ...plainLetter({ lang: l, subject, bodies, link: href, unsubscribeUrl }) };
   return { lang: l, ...letter({ mode, lang: l, subject, bodies, link: href, img: c.image && c.image.url ? c.image : null, unsubscribeUrl }) };

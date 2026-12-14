@@ -192,7 +192,7 @@
             <label style="text-align:left">Email text in English<textarea id="tEn" maxlength="5000" rows="12"></textarea></label>
           </div>
         </div>
-        <div class="hint">الإيميل بيوصل بالعربي والإنجليزي مع بعض، بتصميم رنلّي. العنوان (اللي بيطلع بالإشعار) واسم المرسل دايماً بالعربي، وأول جزء من الإيميل بلغة موبايل الشخص. اكتب <b dir="ltr">{name}</b> وبيصير اسم الشخص، و<b dir="ltr">{link}</b> بيصير زر برتقالي.</div>
+        <div class="hint">كل الإيميلات بتوصل بالعربي بس (النص الإنجليزي بيوصل بس إذا ما كتبت عربي). العنوان (اللي بيطلع بالإشعار) واسم المرسل دايماً بالعربي، وأول جزء من الإيميل بلغة موبايل الشخص. اكتب <b dir="ltr">{name}</b> وبيصير اسم الشخص، و<b dir="ltr">{link}</b> بيصير زر برتقالي.</div>
         <label>الرابط<input type="url" id="lnk" dir="ltr" maxlength="500"></label>
         <div class="img" id="imgRow">
           <label class="btn s" style="display:inline-block;cursor:pointer">ضيف صورة (اختياري)<input type="file" id="imgF" accept="image/png,image/jpeg" hidden></label>
@@ -526,7 +526,7 @@
     // the card email links to each person's own card unless a link is written here
     $('lnk').value = m === 'activated' ? '' : (/^https?:/i.test(d.link) ? d.link : site + d.link);
     $('lnk').placeholder = m === 'activated' ? 'فاضي = رابط بطاقة كل شخص' : '';
-    $('modeHint').textContent = m === 'custom' ? 'إيميل بتصميم رنلّي بالنص اللي بتكتبه.' : (d.arOnly ? 'الإيميل هو الصورة المصمّمة (عربي). ' : 'الإيميل هو الصورة المصمّمة (عربي وإنجليزي). ') + 'من النص بيطلع بس أول سطر (الترحيب) فوق الصورة. إذا ضفت صورة، بيصير إيميل بتصميم رنلّي بنصّك. العنوان واسم المرسل دايماً بالعربي.';
+    $('modeHint').textContent = m === 'custom' ? 'إيميل بتصميم رنلّي بالنص اللي بتكتبه.' : 'الإيميل هو الصورة المصمّمة بالعربي. ' + 'من النص بيطلع بس أول سطر (الترحيب) فوق الصورة. إذا ضفت صورة، بيصير إيميل بتصميم رنلّي بنصّك. العنوان واسم المرسل دايماً بالعربي.';
     preview();
   }
   // the template picker: every picture email, then a new one with your own text
