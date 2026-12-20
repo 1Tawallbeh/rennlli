@@ -53,6 +53,95 @@
   ]
 }
 </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "ar",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "شو يعني بطاقة أعمال رقمية؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "بطاقة الأعمال الرقمية (أو البزنس كارد الديجيتال) هي كرتك الشخصي على جوالك: اسمك ومسماك وطرق التواصل معك ورابط صفحتك. بطاقة رنلّي بتنحفظ بمحفظة جوالك، واللي بتقابله بيصوّر رمز QR وبيحفظ رقمك فوراً، بدون ورق ولا طباعة."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "كيف بشارك بطاقتي؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "من المحفظة، أو برمز QR، أو برابط، أو على واتساب. الشخص الثاني ما بيحتاج أي تطبيق: بيصوّر الرمز بكاميرا جواله، بتنفتح صفحتك، وبكبسة بيحفظ رقمك بجهات الاتصال."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "بتشتغل على آيفون وأندرويد؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "آه. على آيفون بتنضاف لـ Apple Wallet، وعلى أندرويد لـ Google Wallet، وصفحتك بتنفتح بأي متصفح."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "لازم أنزّل تطبيق؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "لا. التجربة بتشتغل هلأ من المتصفح، وتطبيق رنلّي قريباً. سجّل اهتمامك وبنبلغك أول ما ينزل."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "شو الفرق بين البطاقة الرقمية والكلاسيكية المطبوعة؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "الرقمية بالطول وبصورتك، بتنحفظ بالمحفظة ومعها رمز QR. الكلاسيكية كرت ورقي بالعرض بوجه وظهر، بتحمّلها ملفات PNG بمقاس 3.5×2 إنش و300 نقطة بالإنش جاهزة للمطبعة، وعلى ظهرها رمز QR بيحفظ رقمك حتى من الورقة. وبتقدر تستخدم الاثنتين بنفس بياناتك."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "بقدر أعدّل بطاقتي بعدين؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "آه، بتقدر تعدّل أي إشي بأي وقت، والبطاقة بالمحفظة بتتحدّث لحالها. يعني لما يتغيّر رقمك أو شغلك ما بتحتاج تطبع كروت من جديد."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "البطاقة بالعربي ولا بالإنجليزي؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "الاثنين. بتكتب اسمك ومسماك وروابطك بالعربي والإنجليزي، وصفحتك بتبيّن باللغتين."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "فيه بطاقات للشركات والفرق؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "آه. رنلّي للشركات بيعطي كل الموظفين بطاقات موحّدة، بتنعمل وبتنسحب من لوحة وحدة."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "قديش بكلّف؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "التجربة على الموقع مجانية. رنلّي لسا ما نزل، ولما ينزل التطبيق بنبعت التفاصيل لكل اللي سجّلوا اهتمامهم."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "معلوماتي بأمان؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "التجربة بتشتغل على جهازك، وما بنحفظ بطاقتك إلا إذا نشرتها، ولا إيميلك إلا إذا سجّلت اهتمامك. ولما تنشر بطاقتك، بس المعلومات اللي بتختارها بتظهر للناس."
+      }
+    }
+  ]
+}
+</script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/icon.png">
 <link rel="preload" href="/assets/fonts/baloo-bhaijaan-2.woff2" as="font" type="font/woff2" crossorigin>
@@ -316,6 +405,16 @@ a{color:inherit}
 .how div{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:6px;align-content:start}
 .how b{font-family:var(--font-brand);font-size:18px;font-weight:600}
 .how p{color:var(--fg-2);font-size:14.5px}
+.faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+.faq details{border-top:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-block:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:18px;line-height:1;color:var(--mute);flex:none}
+.faq details[open] summary::after{content:"−"}
+.faq summary:hover h3{color:var(--white)}
+.faq h3{font-size:17px;font-weight:600}
+.faq p{color:var(--fg-2);font-size:14.5px;padding-bottom:18px;max-width:60ch}
+@media (max-width:860px){.faq{grid-template-columns:1fr}}
 @media (max-width:760px){.how{grid-template-columns:1fr}}
 
 /* closing */
@@ -888,6 +987,53 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
       <a class="feat" href="#start"><div class="th"><span class="mini-bc"></span><span class="mini-bc"></span></div><b>تبادل بالاتجاهين</b><p>اللي بيفتح بطاقتك بيقدر يبعتلك بطاقته بنفس اللحظة.</p></a>
       <a class="feat" href="#start"><div class="th"><div class="team"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><b>للفرق والشركات</b><p>بطاقات موحّدة لكل الموظفين، بتنعمل وبتنسحب من لوحة وحدة.</p></a>
       <a class="feat" href="#start"><div class="th"><div class="scan"><i></i></div></div><b>امسح البطاقات الورقية</b><p>صوّر أي بطاقة مطبوعة وبتتحوّل لجهة اتصال. قريباً.</p></a>
+    </div>
+  </section>
+
+  <!-- faq: keep the FAQPage JSON-LD in <head> word for word with these questions and answers -->
+  <section class="sec gut" id="faq" style="padding-top:24px">
+    <div class="sec-h"><h2>أسئلة شائعة</h2></div>
+    <div class="faq">
+      <details>
+        <summary><h3>شو يعني بطاقة أعمال رقمية؟</h3></summary>
+        <p>بطاقة الأعمال الرقمية (أو البزنس كارد الديجيتال) هي كرتك الشخصي على جوالك: اسمك ومسماك وطرق التواصل معك ورابط صفحتك. بطاقة رنلّي بتنحفظ بمحفظة جوالك، واللي بتقابله بيصوّر رمز QR وبيحفظ رقمك فوراً، بدون ورق ولا طباعة.</p>
+      </details>
+      <details>
+        <summary><h3>كيف بشارك بطاقتي؟</h3></summary>
+        <p>من المحفظة، أو برمز QR، أو برابط، أو على واتساب. الشخص الثاني ما بيحتاج أي تطبيق: بيصوّر الرمز بكاميرا جواله، بتنفتح صفحتك، وبكبسة بيحفظ رقمك بجهات الاتصال.</p>
+      </details>
+      <details>
+        <summary><h3>بتشتغل على آيفون وأندرويد؟</h3></summary>
+        <p>آه. على آيفون بتنضاف لـ Apple Wallet، وعلى أندرويد لـ Google Wallet، وصفحتك بتنفتح بأي متصفح.</p>
+      </details>
+      <details>
+        <summary><h3>لازم أنزّل تطبيق؟</h3></summary>
+        <p>لا. التجربة بتشتغل هلأ من المتصفح، وتطبيق رنلّي قريباً. سجّل اهتمامك وبنبلغك أول ما ينزل.</p>
+      </details>
+      <details>
+        <summary><h3>شو الفرق بين البطاقة الرقمية والكلاسيكية المطبوعة؟</h3></summary>
+        <p>الرقمية بالطول وبصورتك، بتنحفظ بالمحفظة ومعها رمز QR. الكلاسيكية كرت ورقي بالعرض بوجه وظهر، بتحمّلها ملفات PNG بمقاس 3.5×2 إنش و300 نقطة بالإنش جاهزة للمطبعة، وعلى ظهرها رمز QR بيحفظ رقمك حتى من الورقة. وبتقدر تستخدم الاثنتين بنفس بياناتك.</p>
+      </details>
+      <details>
+        <summary><h3>بقدر أعدّل بطاقتي بعدين؟</h3></summary>
+        <p>آه، بتقدر تعدّل أي إشي بأي وقت، والبطاقة بالمحفظة بتتحدّث لحالها. يعني لما يتغيّر رقمك أو شغلك ما بتحتاج تطبع كروت من جديد.</p>
+      </details>
+      <details>
+        <summary><h3>البطاقة بالعربي ولا بالإنجليزي؟</h3></summary>
+        <p>الاثنين. بتكتب اسمك ومسماك وروابطك بالعربي والإنجليزي، وصفحتك بتبيّن باللغتين.</p>
+      </details>
+      <details>
+        <summary><h3>فيه بطاقات للشركات والفرق؟</h3></summary>
+        <p>آه. رنلّي للشركات بيعطي كل الموظفين بطاقات موحّدة، بتنعمل وبتنسحب من لوحة وحدة.</p>
+      </details>
+      <details>
+        <summary><h3>قديش بكلّف؟</h3></summary>
+        <p>التجربة على الموقع مجانية. رنلّي لسا ما نزل، ولما ينزل التطبيق بنبعت التفاصيل لكل اللي سجّلوا اهتمامهم.</p>
+      </details>
+      <details>
+        <summary><h3>معلوماتي بأمان؟</h3></summary>
+        <p>التجربة بتشتغل على جهازك، وما بنحفظ بطاقتك إلا إذا نشرتها، ولا إيميلك إلا إذا سجّلت اهتمامك. ولما تنشر بطاقتك، بس المعلومات اللي بتختارها بتظهر للناس.</p>
+      </details>
     </div>
   </section>
 
