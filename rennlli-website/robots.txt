@@ -1,0 +1,9 @@
+# rennlli.com
+# Everyone, search engines and AI assistants included, may read the public site.
+# Personal card pages carry their own noindex, so they stay crawlable for that tag to be seen.
+User-agent: *
+Disallow: /api/
+Disallow: /wallet/
+Disallow: /velvet-turnip
+
+Sitemap: https://rennlli.com/sitemap.xml

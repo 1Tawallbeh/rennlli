@@ -243,7 +243,6 @@ window.RN_EN = {
   "أندرويد": "Android",
   "أي متصفح": "Any browser",
   "لغتين": "Two languages",
-  "© 2026 رنلّي": "© 2026 Rennlli",
   "التطبيق قريباً. التجربة بتشتغل على جهازك، وما بنحفظ بطاقتك إلا إذا نشرتها، ولا إيميلك إلا إذا سجّلت اهتمامك.": "The app is coming soon. The demo runs on your device; we only keep your card if you publish it, and your email only if you register interest.",
 
   "القائمة الرئيسية": "Main menu",
