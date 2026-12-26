@@ -735,7 +735,7 @@
   function addToWallet(btn){
     if(!PUB){
       showTry('digital',true); go(3);
-      toast(T('انشر بطاقتك أول، وبعدها بتضيفها للمحفظة.','Publish your card first, then add it to Wallet.')); return;
+      toast(WALLET_READY?T('انشر بطاقتك أول، وبعدها بتضيفها للمحفظة.','Publish your card first, then add it to Wallet.'):T('إضافة البطاقة لـ Apple Wallet قريباً.','Adding your card to Apple Wallet is coming soon.')); return;
     }
     if(btn) btn.disabled=true;
     api('POST','pass-link').then(function(j){
@@ -823,8 +823,8 @@
     }
     all('*',page).forEach(function(el){ ATTR.forEach(function(a){ var v=el.getAttribute(a); if(v&&AR.test(v)) attrs.push({el:el,a:a,ar:v}); }); });
   })();
-  var META={title:[document.title,'Rennlli · Your business card, in your wallet'],
-            desc:[(document.querySelector('meta[name=description]')||{}).content,'1,000 business cards? One is all you need. Your digital business card is always ready. Create it, add it to Apple Wallet or Google Wallet, and share it with anyone in a tap.']};
+  var META={title:[document.title,'Rennlli · Digital business card in Arabic and English'],
+            desc:[(document.querySelector('meta[name=description]')||{}).content,'1,000 business cards? One is all you need. Your digital business card is always ready. Create it and share it with anyone in a tap or with a QR code. Apple Wallet and Google Wallet are coming soon.']};
   function setLang(l,first){
     lang=l; var en=l==='en', html=document.documentElement, page=$('page');
     html.lang=l; html.dir=en?'ltr':'rtl'; page.lang=l; page.dir=en?'ltr':'rtl';
