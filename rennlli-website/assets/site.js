@@ -132,7 +132,7 @@
     });
     all('.cf').forEach(function(el){ el.setAttribute('dir',dir); });
     var th=$('phTh'); if(th){ th.style.backgroundImage=D.photo?'url("'+D.photo+'")':''; th.style.backgroundSize='cover'; th.style.backgroundPosition='center'; th.classList.toggle('has-img',!!D.photo); }
-    queueQR();
+    queueQR(); saveDraft();
   }
 
   // inputs: both demos share one set of details, like one Rennlli profile
@@ -152,7 +152,7 @@
     }); });
   }
   pick('data-color','color',function(){ render(); showPSide('front'); });
-  pick('data-back','back',function(){ $('cBack').className='face cb'+(D.back?' '+D.back:'')+(D.qr?' withqr':''); showSide('back'); });
+  pick('data-back','back',function(){ $('cBack').className='face cb'+(D.back?' '+D.back:'')+(D.qr?' withqr':''); showSide('back'); saveDraft(); });
 
   // photo: decoded and resized in the browser (nothing is uploaded), so any image the browser can open works
   var MAXPX=900;
@@ -293,7 +293,7 @@
   all('[data-side]').forEach(function(b){ b.addEventListener('click',function(){ showSide(b.dataset.side); }); });
   $('cQr').addEventListener('click',function(){
     D.qr=!D.qr; this.setAttribute('aria-checked',D.qr?'true':'false');
-    $('cBack').classList.toggle('withqr',D.qr); showSide('back');
+    $('cBack').classList.toggle('withqr',D.qr); showSide('back'); saveDraft();
   });
   $('cForm').addEventListener('submit',function(e){ e.preventDefault(); });
   $('cForm').addEventListener('input',function(){ tried.classic=true; });
@@ -498,7 +498,7 @@
     linkedin:['رابط لينكدإن لازم يكون مثل in/your-name.','The LinkedIn link should look like in/your-name.'],slug:['هالرابط مأخوذ. جرّب غيره.','That link is taken. Try another.'],
     photo:['ما زبط رفع الصورة. جرّب صورة ثانية.','The photo didn’t upload. Try another one.'],owner:['انتهت صلاحية رابط التعديل.','This edit link is no longer valid.'],
     'email-required':['ضيف إيميلك بخطوة معلومات التواصل، لازم نأكّده قبل النشر.','Add your email in the contact step; we confirm it before publishing.'],
-    'email-taken':['هالإيميل عليه بطاقة ثانية. إذا هي إلك، افتح صفحتها واكبس «عدّل بطاقتك».','This email already has a card. If it’s yours, open its page and tap “Edit your card”.'],
+    'email-taken':['هالإيميل عليه بطاقة ثانية. إذا هي إلك، ضيف ‎#edit‎ على آخر رابطها واكبس «عدّل بطاقتك».','This email already has a card. If it’s yours, add #edit to the end of its link and tap “Edit your card”.'],
     otp:['الرمز غلط. تأكد منه وجرّب كمان مرة.','That code is wrong. Check it and try again.'],
     'otp-expired':['الرمز انتهى. اكبس «ابعت الرمز مرة ثانية».','That code has expired. Tap “Send the code again”.'],
     'otp-tries':['جرّبت كثير. اطلب رمز جديد.','Too many tries. Ask for a new code.'],
@@ -541,14 +541,66 @@
   function markDirty(){ var d=!!PUB && snapshot()!==synced; $('ownDirty').hidden=!d; $('updBtn').disabled=!d; }
   document.addEventListener('input',function(e){ if(PUB && e.target.closest('#dForm,#cForm')) markDirty(); });
 
+  // put the current details back into the form fields
+  function syncForm(){
+    all('[data-k]').forEach(function(i){ var k=i.dataset.k; if(k in D && typeof D[k]==='string') i.value=D[k]; });
+    all('[data-vis]').forEach(function(x){ x.checked=VIS[x.dataset.vis]!==false; });
+    all('[data-color]').forEach(function(x){ x.setAttribute('aria-pressed',x.getAttribute('data-color')===D.color?'true':'false'); });
+  }
+
+  // ---- unpublished draft: kept for this browser tab only, so a refresh doesn't wipe what was typed ----
+  var DRAFT='rn-draft', DRAFT_KEYS=['name','name2','title','company','phone','email','website','linkedin','address','color','back','qr','photo'], draftOn=false, draftT;
+  function writeDraft(){
+    clearTimeout(draftT); if(!draftOn) return;
+    try{
+      if(PUB||OWN_KEY){ sessionStorage.removeItem(DRAFT); return; }
+      var d={vis:VIS,slug:$('p-slug').value}; DRAFT_KEYS.forEach(function(k){ d[k]=D[k]; });
+      try{ sessionStorage.setItem(DRAFT,JSON.stringify(d)); }
+      catch(e){ d.photo=null; sessionStorage.setItem(DRAFT,JSON.stringify(d)); } // no room for the photo: keep the text
+    }catch(e){}
+  }
+  function saveDraft(){ clearTimeout(draftT); draftT=setTimeout(writeDraft,250); }
+  window.addEventListener('pagehide',writeDraft);
+  function restoreDraft(){
+    var d=null; try{ d=JSON.parse(sessionStorage.getItem(DRAFT)||'null'); }catch(e){}
+    if(d && !stored('rn-owner') && !/^#edit/.test(location.hash)){
+      DRAFT_KEYS.forEach(function(k){ if(k in d) D[k]=d[k]; });
+      Object.keys(VIS).forEach(function(k){ if(d.vis && k in d.vis) VIS[k]=d.vis[k]; });
+      $('p-slug').value=d.slug||''; syncForm();
+      $('phDel').hidden=$('phEdit').hidden=!D.photo;
+      all('[data-back]').forEach(function(x){ x.setAttribute('aria-pressed',x.getAttribute('data-back')===D.back?'true':'false'); });
+      $('cQr').setAttribute('aria-checked',D.qr?'true':'false');
+      $('cBack').className='face cb'+(D.back?' '+D.back:'')+(D.qr?' withqr':'');
+    }
+    draftOn=true;
+  }
+
+  // ---- team link from /companies: ?team=<company>&web=<site>&c=<colour> starts the card with the company's details ----
+  function applyTeam(){
+    var p; try{ p=new URLSearchParams(location.search); }catch(e){ return; }
+    var co=tr(p.get('team')).slice(0,24); if(!co) return;
+    var own=!!stored('rn-owner')||/^#edit/.test(location.hash);
+    if(!own){ // someone with a published card keeps it as it is
+      D.company=co; D.website=tr(p.get('web')).slice(0,60);
+      var c=p.get('c'); D.color=(c==='sand'||c==='ink')?c:'';
+      // the sample person goes away, so nobody publishes it by mistake
+      ['name','name2','title'].forEach(function(k){ if(tr(D[k])===DEF[k][0]||tr(D[k])===DEF[k][1]) D[k]=''; });
+      [['phone','+962 79 000 0000'],['email','fulan@example.com'],['linkedin','in/fulan']].forEach(function(x){ if(tr(D[x[0]])===x[1]) D[x[0]]=''; });
+      syncForm();
+    }
+    all('[data-team]').forEach(function(e){ e.textContent=co; });
+    document.querySelector('[data-team-new]').hidden=own; document.querySelector('[data-team-own]').hidden=!own;
+    $('teamNote').hidden=false;
+    ['team','web','c'].forEach(function(k){ p.delete(k); }); // a refresh keeps what they typed (the draft)
+    var qs=p.toString(); try{ history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash); }catch(e){}
+  }
+
   // load what the owner published into the editor
   function loadCard(card){
     D.name=card.name||''; D.name2=card.name2||''; D.title=card.title||''; D.company=card.company||''; D.color=card.color||'';
     var c=card.contacts||{}; ['phone','email','website','linkedin'].forEach(function(k){ D[k]=(c[k]&&c[k].value)||''; VIS[k]=!!(c[k]&&c[k].public); });
     VIS.photo=card.showPhoto!==false;
-    all('[data-k]').forEach(function(i){ var k=i.dataset.k; if(k in D && typeof D[k]==='string') i.value=D[k]; });
-    all('[data-vis]').forEach(function(x){ x.checked=VIS[x.dataset.vis]!==false; });
-    all('[data-color]').forEach(function(x){ x.setAttribute('aria-pressed',x.getAttribute('data-color')===D.color?'true':'false'); });
+    syncForm();
     photoDirty=false;
     if(card.hasPhoto){
       return fetch('/api/cards?action=photo',{cache:'no-store',headers:{Authorization:'Bearer '+OWN_KEY}}).then(function(r){ return r.ok?r.blob():null; })
@@ -700,7 +752,7 @@
   all('[data-addwallet]').forEach(function(b){ b.addEventListener('click',function(){ addToWallet(b); }); });
 
   // start: wallet status, an edit link in the address, or a card this device already owns
-  fetch('/api/cards?action=status').then(function(r){ return r.json(); }).then(function(j){ WALLET_READY=!!(j&&j.wallet); }).catch(function(){});
+  fetch('/api/cards?action=status').then(function(r){ return r.json(); }).then(function(j){ WALLET_READY=!!(j&&j.wallet); all('[data-wallet]').forEach(function(el){ el.hidden=(el.dataset.wallet==='on')!==WALLET_READY; }); }).catch(function(){});
   (function start(m){
     // an edit link from the card's email (#edit-token=…): swap it for this phone's own edit key, then go on as #edit=
     var t=!m&&location.hash.match(/^#edit-token=([a-f0-9]{32}\.\d+\.[a-f0-9]{40})$/);
@@ -708,7 +760,7 @@
       try{ history.replaceState(null,'',location.pathname+location.search+'#try'); }catch(e){}
       fetch('/api/cards?action=claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t[1]})})
         .then(function(r){ return r.json(); })
-        .then(function(j){ if(j.ok&&j.ownerKey){ store('rn-owner',j.ownerKey); start([null,j.ownerKey]); } else toast(T('رابط التعديل انتهى. اطلب واحد جديد من صفحة بطاقتك.','This edit link has expired. Ask for a new one from your card page.')); })
+        .then(function(j){ if(j.ok&&j.ownerKey){ store('rn-owner',j.ownerKey); start([null,j.ownerKey]); } else toast(T('رابط التعديل انتهى. ضيف ‎#edit‎ على آخر رابط بطاقتك واطلب واحد جديد.','This edit link has expired. Add #edit to the end of your card link to ask for a new one.')); })
         .catch(function(){ toast(T('في مشكلة بالاتصال. جرّب مرة ثانية.','Connection problem. Please try again.')); });
       return;
     }
@@ -800,5 +852,5 @@
   }
   all('#langSw [data-lang]').forEach(function(b){ b.addEventListener('click',function(){ if(b.dataset.lang!==lang) setLang(b.dataset.lang); }); });
 
-  setLang(lang,true); drawQRs();
+  restoreDraft(); applyTeam(); setLang(lang,true); drawQRs();
 })();

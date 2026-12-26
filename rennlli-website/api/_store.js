@@ -51,7 +51,7 @@ export const getCard = (id) => (/^[a-f0-9]{32}$/.test(id) ? readJSON(`cards/${id
 export const saveCard = (c) => writeJSON(`cards/${c.id}.json`, c);
 
 export const RESERVED = new Set(['api', 'assets', 'wallet', 'en', 'ar', 'edit', 'admin', 'login', 'signup', 'publish', 'sheet', 'index',
-  'about', 'help', 'support', 'privacy', 'terms', 'rennlli', 'www', 'mail', 'app', 'card', 'cards', 'pass', 'passes', 'v1', 'try', 'classic', 'start', 'interest', 'velvet-turnip']);
+  'about', 'help', 'support', 'privacy', 'terms', 'rennlli', 'www', 'mail', 'app', 'card', 'cards', 'pass', 'passes', 'v1', 'try', 'classic', 'start', 'interest', 'companies', 'velvet-turnip']);
 export function cleanSlug(s) {
   return String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
 }

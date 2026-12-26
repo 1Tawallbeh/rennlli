@@ -72,7 +72,7 @@
       "name": "كيف بشارك بطاقتي؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "من المحفظة، أو برمز QR، أو برابط، أو على واتساب. الشخص الثاني ما بيحتاج أي تطبيق: بيصوّر الرمز بكاميرا جواله، بتنفتح صفحتك، وبكبسة بيحفظ رقمك بجهات الاتصال."
+        "text": "من المحفظة، أو برمز QR، أو برابط، أو على واتساب. الشخص الثاني ما بيحتاج أي تطبيق: بيصوّر الرمز بكاميرا جواله وبيحفظ رقمك مباشرة، أو بيفتح رابطك وبيحفظه بكبسة من صفحتك."
       }
     },
     {
@@ -80,7 +80,7 @@
       "name": "بتشتغل على آيفون وأندرويد؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "آه. على آيفون بتنضاف لـ Apple Wallet، وعلى أندرويد لـ Google Wallet، وصفحتك بتنفتح بأي متصفح."
+        "text": "آه. صفحتك ورمز QR بيشتغلوا هلأ على أي جوال ومن أي متصفح. وإضافة البطاقة لـ Apple Wallet على آيفون وGoogle Wallet على أندرويد قريباً."
       }
     },
     {
@@ -120,7 +120,7 @@
       "name": "فيه بطاقات للشركات والفرق؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "آه. رنلّي للشركات بيعطي كل الموظفين بطاقات موحّدة، بتنعمل وبتنسحب من لوحة وحدة."
+        "text": "آه. من صفحة رنلّي للشركات بتجهّز رابط واحد باسم شركتك ولونها، وكل موظف بيفتحه وبيعمل بطاقته بنفس الشكل. واللوحة اللي بتدير كل البطاقات من مكان واحد قريباً."
       }
     },
     {
@@ -344,7 +344,7 @@ a{color:inherit}
 .pass.google .gh{display:flex;gap:10px;align-items:center;font-size:14px}
 .pass.google .gh i{width:30px;height:30px;border-radius:50%;background:var(--card);display:grid;place-items:center}
 .pass.google .gh i svg{width:24px;color:var(--ink)}
-.pass.google .hero{height:70px;background:linear-gradient(135deg,var(--card),var(--sand))}
+.pass.google .gband{height:70px;background:linear-gradient(135deg,var(--card),var(--sand))}
 .wcap{display:grid;gap:10px;justify-items:center;text-align:center;color:var(--ink)}
 .wbtn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:10px;background:#000;color:#fff;font-weight:600;font-size:14px;font-family:var(--font-read)}
 .wbtn.g{border-radius:22px;background:#1F1F1F}
@@ -383,7 +383,7 @@ a{color:inherit}
 /* ---------- features ("more work") ---------- */
 .sec{max-width:1280px;margin-inline:auto;padding-block:72px 24px}
 .sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:22px;flex-wrap:wrap}
-.sec-h h2{font-size:15px;font-weight:600;color:var(--mute)}
+.sec-h h2{font-size:clamp(24px,3vw,32px);font-weight:700;color:var(--fg)}
 .feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .feat{display:grid;gap:12px;text-decoration:none}
 .feat .th{aspect-ratio:4/3;border-radius:4px;background:var(--page-2);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;position:relative}
@@ -497,7 +497,7 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
   .feat .th *{transition:none!important;transform:none!important;animation:none!important}
 }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=202612150100">
+<link rel="stylesheet" href="assets/site.css?v=202612251500">
 </head>
 <body>
 
@@ -556,7 +556,7 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
       <a href="#how">كيف بتشتغل <span class="plus">+</span></a>
       <a href="#features">المزايا <span class="plus">+</span></a>
       <a href="#try">جرّب البطاقة</a>
-      <a href="#teams">للشركات</a>
+      <a href="/companies">للشركات</a>
     </nav>
     <div class="nav-end">
       <div class="lang-sw" id="langSw" role="group" aria-label="اللغة" data-noi18n><button type="button" data-lang="ar" lang="ar" aria-pressed="true">AR</button><button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button></div>
@@ -601,8 +601,269 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
     </div>
   </div>
 
-  <!-- 1. dashboard -->
-  <div class="panels gut" id="how">
+  <!-- how it works -->
+  <section class="sec gut" id="how">
+    <div class="sec-h"><h2>كيف بتشتغل</h2></div>
+    <div class="how">
+      <div><b>اعمل بطاقتك بدقيقة</b><p>اسمك ومسماك وروابطك بالعربي والإنجليزي، واختار لون من ألوان رنلّي.</p></div>
+      <div><b>ضيفها لمحفظتك بضغطة</b><p>Apple Wallet على آيفون، وGoogle Wallet على أندرويد. بتطلع معك من شاشة القفل.</p></div>
+      <div><b>شارك بصورة وحدة، وتابع</b><p>الشخص بيصوّر الرمز وبيحفظ رقمك، وإنت بتعرف مين حفظك وبتتابع معه.</p></div>
+    </div>
+  </section>
+
+  <!-- 1. try a card: pick digital or classic -->
+  <section class="pick gut" id="try">
+    <span class="soon-pill"><i></i>نسخة تجريبية</span>
+    <h2>جرّب تعمل بطاقتك</h2>
+    <p>اختار البطاقة اللي بدك تجربها. بتقدر تبدّل بينهم بأي وقت، وبياناتك بتضل نفسها.</p>
+    <div class="pick-opts" role="tablist" aria-label="نوع البطاقة">
+      <button type="button" role="tab" id="tab-digital" aria-controls="start" aria-selected="true" data-try="digital"><span class="pk pk-d" aria-hidden="true"><i></i></span><span class="pk-t"><b>البطاقة الرقمية</b><small>بالطول وبصورتك، بالمحفظة ومع رمز QR.</small></span></button>
+      <button type="button" role="tab" id="tab-classic" aria-controls="classic" aria-selected="false" data-try="classic"><span class="pk pk-c" aria-hidden="true"><i></i></span><span class="pk-t"><b>البطاقة الكلاسيكية</b><small>بالعرض، مطبوعة بوجه وظهر وجاهزة للمطبعة.</small></span></button>
+    </div>
+  </section>
+
+  <div data-trypanel="digital" role="tabpanel" aria-labelledby="tab-digital">
+  <!-- 1a. digital card: working demo -->
+  <div class="panels gut" id="start">
+    <div class="panel">
+      <div class="create" id="demo">
+        <span class="mk"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg></span>
+        <p class="team-note" id="teamNote" hidden><b data-team></b> <span data-team-new>جهّزت لك البطاقة. ضيف اسمك ومسماك وصورتك، وانشرها.</span><span data-team-own hidden>بعتتلك رابط الفريق، وعندك بطاقة منشورة. غيّر الشركة واللون من هون، وانشر التعديلات.</span></p>
+        <nav class="steps" aria-label="خطوات إنشاء البطاقة">
+          <button type="button" data-go="1" aria-current="step"><i>1</i>البيانات</button>
+          <button type="button" data-go="2"><i>2</i>التواصل</button>
+          <button type="button" data-go="3"><i>3</i>جاهزة</button>
+        </nav>
+        <div class="cgrid">
+          <form class="form" id="dForm" novalidate autocomplete="off">
+            <fieldset data-step="1">
+              <h3>أنشئ بطاقتك</h3>
+              <div class="drop" id="phDrop">
+                <i id="phTh"><svg aria-hidden="true"><use href="#portrait"/></svg></i>
+                <span class="drop-t"><b>صورتك على البطاقة</b><small>اسحب صورتك لهون أو اضغط "ارفع صورة". صورة بالطول، وبتضل على جهازك لحد ما تنشر بطاقتك.</small></span>
+                <span class="drop-a"><label class="b p s" for="phIn">ارفع صورة</label><button type="button" class="b s" id="phEdit" hidden>عدّل الصورة</button><button type="button" class="b s" id="phDel" hidden>شيلها</button></span>
+                <input type="file" id="phIn" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/*" hidden>
+              </div>
+              <div class="fld"><label for="d-name">الاسم كما سيظهر</label><input class="inp" id="d-name" data-k="name" value="فلان الفلاني" maxlength="30" placeholder="اسمك"></div>
+              <div class="two">
+                <div class="fld"><label for="d-title">المسمى الوظيفي</label><input class="inp" id="d-title" data-k="title" value="مستشار تسويق" maxlength="32"></div>
+                <div class="fld"><label for="d-co">الشركة</label><input class="inp" id="d-co" data-k="company" value="رنلّي" maxlength="24"></div>
+              </div>
+              <div class="fld"><label for="d-en">الاسم بالإنجليزي</label><input class="inp" id="d-en" data-k="name2" value="Fulan Al-Fulani" maxlength="30" dir="auto"></div>
+              <div class="fld"><label id="swl">لون البطاقة</label><div class="sw" role="group" aria-labelledby="swl"><button type="button" data-color="" aria-label="ورق" aria-pressed="true" style="background:#F7F2EB"></button><button type="button" data-color="sand" aria-label="رمل" aria-pressed="false" style="background:#E4D3C1"></button><button type="button" data-color="ink" aria-label="حبر" aria-pressed="false" style="background:#2F2629"></button></div></div>
+              <span class="hint">ⓘ بتقدر تعدّل أي إشي بعدين، وبتتحدّث البطاقة بالمحفظة لحالها.</span>
+            </fieldset>
+            <fieldset data-step="2" hidden>
+              <h3>كيف يوصلولك</h3>
+              <div class="fld"><label for="d-phone">الهاتف</label><input class="inp ltr" id="d-phone" data-k="phone" type="tel" value="+962 79 000 0000" dir="ltr" inputmode="tel" maxlength="24"></div>
+              <div class="fld"><label for="d-email">الإيميل</label><input class="inp ltr" id="d-email" data-k="email" type="email" value="fulan@example.com" dir="ltr" inputmode="email" maxlength="60"></div>
+              <div class="two">
+                <div class="fld"><label for="d-li">لينكدإن</label><input class="inp ltr" id="d-li" data-k="linkedin" value="in/fulan" dir="ltr" maxlength="60" placeholder="in/your-name"></div>
+                <div class="fld"><label for="d-web">الموقع</label><input class="inp ltr" id="d-web" data-k="website" value="rennlli.com" dir="ltr" maxlength="60" placeholder="example.com"></div>
+              </div>
+              <span class="hint">ⓘ هدول بيطلعوا بصفحتك، وبينحفظوا بجوال أي حد بيصوّر رمزك.</span>
+            </fieldset>
+            <fieldset data-step="3" hidden>
+              <div class="ready">
+                <h3>بطاقتك جاهزة</h3>
+                <div class="qrbig"><canvas data-qr width="29" height="29" role="img" aria-label="رمز QR لحفظ جهة الاتصال"></canvas></div>
+                <p>جرّبها هلأ: صوّر الرمز بكاميرا جوالك، وبيعرض عليك تحفظ جهة الاتصال فعلاً.</p>
+                <span class="slug">رابطك رح يكون: <b data-b="link">rennlli.com/fulan</b></span>
+                <div class="acts2">
+                  <button type="button" class="b p" data-pcpng>حمّل البطاقة مع صورتك</button>
+                  <button type="button" class="b" data-vcf>حمّل جهة الاتصال (vCard)</button>
+                  <a class="b" href="#classic" data-try-link="classic" style="justify-content:center">جرّب كمان البطاقة الكلاسيكية</a>
+                </div>
+                <div class="pubbox" id="pubBox">
+                  <div class="pub-h"><b>خلّي بطاقتك حقيقية</b><span class="beta">تجريبي</span></div>
+                  <p class="pub-p"><span data-wallet="off">بننشرها على رابطك الخاص، وإضافتها لـ Apple Wallet قريباً.</span><span data-wallet="on" hidden>بننشرها على رابطك الخاص، وبتقدر تضيفها لـ Apple Wallet.</span> النشر بيحفظ بطاقتك على سيرفر رنلّي، وبس اللي بتختاره تحت بيظهر للناس.</p>
+                  <div class="fld"><label for="p-slug">رابطك</label><div class="slugrow" dir="ltr"><span>rennlli.com/</span><input class="inp" id="p-slug" dir="ltr" maxlength="30" autocomplete="off" spellcheck="false"></div><span class="slugmsg" id="slugMsg" aria-live="polite"></span></div>
+                  <fieldset class="vis"><legend>شو يظهر للناس على صفحتك وبالمحفظة؟</legend>
+                    <label><input type="checkbox" data-vis="photo" checked> صورتك</label>
+                    <label><input type="checkbox" data-vis="phone" checked> الهاتف</label>
+                    <label><input type="checkbox" data-vis="email" checked> الإيميل</label>
+                    <label><input type="checkbox" data-vis="linkedin" checked> لينكدإن</label>
+                    <label><input type="checkbox" data-vis="website" checked> الموقع</label>
+                  </fieldset>
+                  <div class="hp" aria-hidden="true"><label for="p-site">اترك هذا الحقل فاضي</label><input id="p-site" tabindex="-1" autocomplete="off"></div>
+                  <p class="pub-p">ⓘ بنأكّد إيميلك برمز بنبعته عليه، وكل إيميل إله بطاقة وحدة بس.</p>
+                  <div class="fld" id="otpRow" hidden><label for="p-otp">اكتب رمز التأكيد اللي وصلك</label>
+                    <div class="otprow"><input class="inp" id="p-otp" dir="ltr" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000"><button type="button" class="b s" id="otpAgain">ابعت الرمز مرة ثانية</button></div>
+                    <span class="slugmsg" id="otpTo"></span></div>
+                  <span class="err" id="pubErr" role="alert" hidden></span>
+                  <button type="button" class="b p" id="pubBtn">انشر بطاقتي</button>
+                </div>
+                <div class="pubbox owned" id="ownBox" hidden>
+                  <div class="pub-h"><b>بطاقتك منشورة</b><span class="beta ok">مباشر</span></div>
+                  <a class="ownurl" id="ownUrl" href="#" target="_blank" rel="noopener" dir="ltr">rennlli.com/</a>
+                  <span class="dirty" id="ownDirty" hidden>عندك تعديلات ما نشرتها بعد.</span>
+                  <button type="button" class="wbtn" data-addwallet>Add to Apple Wallet</button>
+                  <div class="own-acts"><button type="button" class="b p" id="updBtn">انشر التعديلات</button><button type="button" class="b" id="copyEdit">انسخ رابط التعديل</button><button type="button" class="b" id="homeLink">ضيفها على شاشة موبايلك</button><button type="button" class="b del" id="delBtn">احذف بطاقتي</button></div>
+                  <span class="hint">ⓘ رابط التعديل سرّي، احفظه بمكان آمن. ومن جهاز ثاني، ضيف ‎#edit‎ على آخر رابط بطاقتك واكبس «عدّل بطاقتك»، وبيوصلك رابط التعديل على إيميل البطاقة.</span>
+                  <div class="xlist" id="xList" hidden><b>اللي بادلوك معلوماتهم</b><div class="xitems" id="xItems"></div></div>
+                </div>
+              </div>
+            </fieldset>
+            <div class="navrow"><button type="button" class="b" id="dBack" hidden>رجوع</button><button type="submit" class="b p" id="dNext">تابع</button></div>
+          </form>
+          <div class="prev stage">
+            <span class="live"><i></i>معاينة حيّة</span>
+            <div class="prev-tools"><div class="seg" role="group" aria-label="وجه البطاقة"><button type="button" aria-pressed="true" data-pside="front">الوجه</button><button type="button" aria-pressed="false" data-pside="back">الظهر</button></div><button type="button" class="b s cam" data-pcpng><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>حمّل</button><label class="b s cam" for="phIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>صورتك</label></div>
+            <div class="pflip" id="pflip" role="button" tabindex="0" aria-label="اقلب البطاقة"><div class="in2">
+              <div class="face pc" data-pc id="dCard"></div>
+              <div class="face pcb"><svg class="big" viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg><div class="qr"><canvas data-qr width="29" height="29" role="img" aria-label="رمز QR لحفظ جهة الاتصال"></canvas></div><small>صوّر لحفظ جهة الاتصال</small><div class="url" data-b="link">rennlli.com/fulan</div><div class="lock"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg><span class="ltr">Rennlli</span></div></div>
+            </div></div>
+            <span class="tap">اضغط على البطاقة عشان تقلبها</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="cap gut"><b>جرّب: أنشئ بطاقتك الرقمية</b><span>هاي نسخة تجريبية شغّالة. اكتب بياناتك وشوف البطاقة بتتغيّر قدامك، وكل الصفحة تحت بتصير باسمك: المحفظة، الصفحة العامة، وشاشة الحفظ. ما في حساب، وما بيطلع إشي من جهازك إلا إذا اخترت تنشر بطاقتك.</span></div>
+
+  </div>
+
+  <div data-trypanel="classic" role="tabpanel" aria-labelledby="tab-classic" hidden>
+  <!-- 1b. classic card: working demo -->
+  <div class="panels gut" id="classic">
+    <div class="panel">
+      <div class="create">
+        <div class="cgrid cl">
+          <form class="form" id="cForm" novalidate autocomplete="off">
+            <h3>بطاقتك المطبوعة</h3>
+            <div class="fld"><label for="c-name">الاسم</label><input class="inp" id="c-name" data-k="name" value="فلان الفلاني" maxlength="30" placeholder="اسمك"></div>
+            <div class="two">
+              <div class="fld"><label for="c-title">المسمى الوظيفي</label><input class="inp" id="c-title" data-k="title" value="مستشار تسويق" maxlength="32"></div>
+              <div class="fld"><label for="c-co">الشركة</label><input class="inp" id="c-co" data-k="company" value="رنلّي" maxlength="24"></div>
+            </div>
+            <div class="two">
+              <div class="fld"><label for="c-phone">الهاتف</label><input class="inp ltr" id="c-phone" data-k="phone" type="tel" value="+962 79 000 0000" dir="ltr" inputmode="tel" maxlength="24"></div>
+              <div class="fld"><label for="c-email">الإيميل</label><input class="inp ltr" id="c-email" data-k="email" type="email" value="fulan@example.com" dir="ltr" inputmode="email" maxlength="60"></div>
+            </div>
+            <div class="two">
+              <div class="fld"><label for="c-addr">العنوان</label><input class="inp" id="c-addr" data-k="address" value="شارع مكة، عمّان، الأردن" maxlength="40"></div>
+              <div class="fld"><label for="c-web">الموقع</label><input class="inp ltr" id="c-web" data-k="website" value="rennlli.com" dir="ltr" maxlength="60"></div>
+            </div>
+            <div class="fld"><label id="cbl">لون الظهر</label><div class="sw" role="group" aria-labelledby="cbl"><button type="button" data-back="" aria-label="حبر" aria-pressed="true" style="background:#2F2629"></button><button type="button" data-back="clay" aria-label="طين" aria-pressed="false" style="background:#7A5F4C"></button><button type="button" data-back="sand" aria-label="رمل" aria-pressed="false" style="background:#E4D3C1"></button></div></div>
+            <div class="tgl"><div><b>رمز QR على الظهر</b><small>اللي بيصوّره بيحفظ رقمك، حتى من الورقة.</small></div><button type="button" class="switch" role="switch" aria-checked="true" id="cQr" aria-label="رمز QR على الظهر"></button></div>
+            <div class="dl"><button type="button" class="b p" data-png="front">حمّل الوجه</button><button type="button" class="b" data-png="back">حمّل الظهر</button></div>
+            <span class="hint">ⓘ ملفات PNG بمقاس 3.5×2 إنش و300 نقطة بالإنش، جاهزة للمطبعة.</span>
+            <span class="next"><a href="#start" data-try-link="digital">جرّب كمان البطاقة الرقمية</a> · <a href="#interest">سجّل اهتمامك بالتطبيق</a></span>
+          </form>
+          <div class="prev stage">
+            <div class="seg" role="group" aria-label="وجه البطاقة"><button type="button" aria-pressed="true" data-side="front">الوجه</button><button type="button" aria-pressed="false" data-side="back">الظهر</button></div>
+            <button type="button" class="flipper" id="flip" aria-label="اقلب البطاقة"><span class="in2">
+              <span class="face cf"><svg class="mk" viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg><span class="who"><span class="nm" data-b="name" style="display:block">فلان الفلاني</span><span class="rl" data-b="title" style="display:block">مستشار تسويق</span></span><span class="rule"></span><span class="ct"><span data-b="phone">+962 79 000 0000</span><span data-b="email">fulan@example.com</span></span><span class="ad"><b data-b="company">رنلّي</b><span data-b="address">شارع مكة، عمّان، الأردن</span><span class="w" data-b="website">rennlli.com</span></span></span>
+              <span class="face cb withqr" id="cBack"><svg class="loop" viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg><span class="lk"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg><b>Rennlli</b><small>BUSINESS CARDS. CONNECT PEOPLE.</small></span><span class="bqr"><canvas data-qr width="29" height="29" role="img" aria-label="رمز QR لحفظ جهة الاتصال"></canvas>صوّر لحفظ رقمي</span></span>
+            </span></button>
+            <span class="tap">اضغط على البطاقة عشان تقلبها</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="cap gut"><b>جرّب: البطاقة الكلاسيكية</b><span>للي لسا بحب الورق: نفس بياناتك على بطاقة مطبوعة، وجه فاتح وظهر بلون من ألوان رنلّي. الرمز على الظهر بيوصل الورقة بالرقمي، وبتنزّل الوجهين جاهزين للمطبعة.</span></div>
+
+  </div>
+
+  <!-- 2. register interest -->
+  <div class="panels gut" id="interest">
+    <div class="panel">
+      <div class="create join">
+        <span class="mk"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg></span>
+        <div class="join-in">
+          <span class="soon-pill"><i></i>التطبيق قريباً</span>
+          <h3>خلّينا نبلغك أول ما ينزل تطبيق رنلّي</h3>
+          <p>بطاقتك بتقدر تعملها وتنشرها من الموقع هلأ. سجّل إيميلك، وأول ما ينزل التطبيق بنبعتلك رسالة.</p>
+          <form id="jForm" novalidate>
+            <div class="two">
+              <div class="fld"><label for="j-name">اسمك</label><input class="inp" id="j-name" name="name" maxlength="60" autocomplete="name" required></div>
+              <div class="fld"><label for="j-email">إيميلك</label><input class="inp ltr" id="j-email" name="email" type="email" dir="ltr" inputmode="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required></div>
+            </div>
+            <div class="fld"><label id="jcl">شو حابب تستخدم؟</label><div class="seg" role="group" aria-labelledby="jcl"><button type="button" data-jcard="digital" aria-pressed="false">الرقمية</button><button type="button" data-jcard="classic" aria-pressed="false">الكلاسيكية</button><button type="button" data-jcard="both" aria-pressed="true">الاثنتين</button></div></div>
+            <div class="hp" aria-hidden="true"><label for="j-site">اترك هذا الحقل فاضي</label><input id="j-site" name="company_site" tabindex="-1" autocomplete="off"></div>
+            <span class="err" id="jErr" role="alert" hidden></span>
+            <button type="submit" class="b p full" id="jBtn">سجّلني</button>
+            <span class="hint">ⓘ بنستخدم إيميلك بس عشان نبلغك لما ينزل التطبيق.</span>
+          </form>
+          <div class="joined" id="jDone" hidden>
+            <span class="ok" aria-hidden="true">✓</span>
+            <h3>تمام، سجّلناك</h3>
+            <p>أول ما ينزل التطبيق رح نبعتلك على <b id="jEmail"></b></p>
+            <button type="button" class="b" id="jAgain">سجّل إيميل ثاني</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="cap gut"><b>سجّل اهتمامك</b><span>تطبيق رنلّي لسا ما نزل. التسجيل هون بيحجزلك مكان بأول ناس بتوصلهم الدعوة.</span></div>
+
+  <!-- 3. wallet -->
+  <div class="panels gut" id="features">
+    <div class="panel">
+      <div class="wallet">
+        <div class="wcap">
+          <span class="pv-tag" data-wallet="off">معاينة · الإضافة لـ Apple Wallet قريباً</span><span class="pv-tag" data-wallet="on" hidden>معاينة · انشر بطاقتك وبتنضاف لمحفظتك</span>
+          <div class="pass apple gen" id="applePass" style="width:100%;max-width:360px;text-align:start">
+            <div class="top"><span class="brand"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg>Rennlli</span><div class="hdr"><div class="l">ID</div><div class="v ltr" data-b="number">RN-0428</div></div></div>
+            <div class="prim"><div class="pn"><div class="l" data-b="name2">Fulan Al-Fulani</div><div class="big" data-b="name">فلان الفلاني</div></div><span class="thumb" data-thumb data-show="photo"><svg aria-hidden="true"><use href="#portrait"/></svg></span></div>
+            <div class="g2"><div data-show="title"><div class="l">المسمى</div><div class="v" data-b="title">مستشار تسويق</div></div><div data-show="company"><div class="l">الشركة</div><div class="v" data-b="company">رنلّي</div></div></div>
+            <div class="g2"><div data-show="phone"><div class="l">الهاتف</div><div class="v ltr" data-b="phone">+962 79 000 0000</div></div><div data-show="email"><div class="l">الإيميل</div><div class="v ltr" data-b="email">fulan@example.com</div></div></div>
+            <div class="qr"><canvas class="qrc" data-qr-pass width="29" height="29" role="img" aria-label="رمز QR لحفظ جهة الاتصال"></canvas><span class="alt" data-b="link">rennlli.com/fulan</span></div>
+          </div>
+          <button type="button" class="wbtn" data-addwallet>Add to Apple Wallet</button>
+          <small>على آيفون: بتطلع من شاشة القفل بضغطتين على الزر الجانبي.</small>
+        </div>
+        <div class="wcap">
+          <div class="pass google" style="width:100%;max-width:360px;text-align:start">
+            <div class="in">
+              <div class="gh"><i><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg></i>Rennlli</div>
+              <div><div class="l">بطاقة أعمال</div><div class="big" data-b="name">فلان الفلاني</div></div>
+              <div class="g2"><div><div class="l">المسمى</div><div class="v" data-b="title">مستشار تسويق</div></div><div><div class="l">الشركة</div><div class="v" data-b="company">رنلّي</div></div></div>
+              <div class="qr"><canvas class="qrc" data-qr width="29" height="29" role="img" aria-label="رمز QR لحفظ جهة الاتصال"></canvas></div>
+            </div>
+            <div class="gband"></div>
+          </div>
+          <button type="button" class="wbtn g" data-toast="إضافة البطاقة لـ Google Wallet قريباً.">Add to Google Wallet</button>
+          <small>على أندرويد: الإضافة لـ Google Wallet قريباً.</small>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="cap gut"><b>بالمحفظة</b><span>بطاقتك بتطلع من شاشة القفل بدون ما تفتح أي تطبيق. الرمز اللي عليها بيحفظ رقمك مباشرة، ولما تعدّل رقمك أو مسماك بتتحدّث البطاقة بالمحفظة لحالها.</span></div>
+
+  <!-- 4. public page + save contact -->
+  <div class="panels gut">
+    <div class="panel">
+      <div class="pubwrap">
+        <div class="browser">
+          <div class="bar"><i></i><i></i><i></i><span data-b="link">rennlli.com/fulan</span></div>
+          <div class="pub">
+            <div class="l"><div class="pc" data-pc style="--w:200px;justify-self:center"></div></div>
+            <div class="r">
+              <h3 data-b="name">فلان الفلاني</h3>
+              <p>بساعد الشركات الصغيرة تحكي قصتها. خليني بجهات اتصالك.</p>
+              <button type="button" class="b p full" data-vcf>احفظ جهة الاتصال</button>
+              <div class="line"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span>اتصال</span><em data-b="phone">+962 79 000 0000</em></div>
+              <div class="line"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>إيميل</span><em data-b="email">fulan@example.com</em></div>
+              <div class="line"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg><span>لينكدإن</span><em data-b="linkedinShow">/in/fulan</em></div>
+              <button type="button" class="b full" data-toast="هاي معاينة. تبادل البطاقات قريباً.">ابعتله بطاقتك</button>
+            </div>
+          </div>
+        </div>
+        <div class="sheet" aria-label="شكل حفظ جهة الاتصال على آيفون">
+          <div class="top"><span>إلغاء</span><b>جهة اتصال</b><span></span></div>
+          <div class="who"><i data-b="initial">ف</i><b data-b="name">فلان الفلاني</b><span data-b="sheetSub">مستشار تسويق · رنلّي</span></div>
+          <div class="g"><div><small>هاتف</small><span class="bl" data-b="phone">+962 79 000 0000</span></div><div><small>عمل</small><span class="bl" data-b="email">fulan@example.com</span></div></div>
+          <div class="g"><div><button type="button" class="go" data-vcf>إنشاء جهة اتصال جديدة</button></div><div><span class="go">إضافة إلى جهة اتصال موجودة</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="cap gut"><b>الصفحة العامة</b><span>هاي اللي بتنفتح عند الشخص الثاني لما تبعتله رابطك، بدون ما ينزّل أي تطبيق. زر «احفظ جهة الاتصال» بيفتح شاشة الحفظ تبعت آيفون أو أندرويد، وزر «ابعتله بطاقتك» (قريباً) بيخلّي التعارف بالاتجاهين.</span></div>
+
+  <!-- 5. dashboard (the app, coming) -->
+  <div class="panels gut">
     <div class="panel">
       <div class="win">
         <aside class="side">
@@ -663,259 +924,9 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
       </div>
     </div>
   </div>
-  <div class="cap gut"><b>لوحة بطاقتك</b><span>كل إشي بمكان واحد: البطاقة نفسها، زر مشاركة واحد، وأرقام قليلة بتقلك إذا التعارف ماشي. على الموبايل بتصير نفس الشاشة بعمود واحد وشريط تنقّل تحت.</span></div>
+  <div class="cap gut"><b>لوحة بطاقتك</b><span>هيك رح تكون لوحتك بتطبيق رنلّي. كل إشي بمكان واحد: البطاقة نفسها، زر مشاركة واحد، وأرقام قليلة بتقلك إذا التعارف ماشي. على الموبايل بتصير نفس الشاشة بعمود واحد وشريط تنقّل تحت.</span></div>
 
-  <!-- 2. try a card: pick digital or classic -->
-  <section class="pick gut" id="try">
-    <span class="soon-pill"><i></i>نسخة تجريبية</span>
-    <h2>جرّب تعمل بطاقتك</h2>
-    <p>اختار البطاقة اللي بدك تجربها. بتقدر تبدّل بينهم بأي وقت، وبياناتك بتضل نفسها.</p>
-    <div class="pick-opts" role="tablist" aria-label="نوع البطاقة">
-      <button type="button" role="tab" id="tab-digital" aria-controls="start" aria-selected="true" data-try="digital"><span class="pk pk-d" aria-hidden="true"><i></i></span><span class="pk-t"><b>البطاقة الرقمية</b><small>بالطول وبصورتك، بالمحفظة ومع رمز QR.</small></span></button>
-      <button type="button" role="tab" id="tab-classic" aria-controls="classic" aria-selected="false" data-try="classic"><span class="pk pk-c" aria-hidden="true"><i></i></span><span class="pk-t"><b>البطاقة الكلاسيكية</b><small>بالعرض، مطبوعة بوجه وظهر وجاهزة للمطبعة.</small></span></button>
-    </div>
-  </section>
-
-  <div data-trypanel="digital" role="tabpanel" aria-labelledby="tab-digital">
-  <!-- 2a. digital card: working demo -->
-  <div class="panels gut" id="start">
-    <div class="panel">
-      <div class="create" id="demo">
-        <span class="mk"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg></span>
-        <nav class="steps" aria-label="خطوات إنشاء البطاقة">
-          <button type="button" data-go="1" aria-current="step"><i>1</i>البيانات</button>
-          <button type="button" data-go="2"><i>2</i>التواصل</button>
-          <button type="button" data-go="3"><i>3</i>جاهزة</button>
-        </nav>
-        <div class="cgrid">
-          <form class="form" id="dForm" novalidate autocomplete="off">
-            <fieldset data-step="1">
-              <h3>أنشئ بطاقتك</h3>
-              <div class="drop" id="phDrop">
-                <i id="phTh"><svg aria-hidden="true"><use href="#portrait"/></svg></i>
-                <span class="drop-t"><b>صورتك على البطاقة</b><small>اسحب صورتك لهون أو اضغط "ارفع صورة". صورة بالطول، وبتضل على جهازك لحد ما تنشر بطاقتك.</small></span>
-                <span class="drop-a"><label class="b p s" for="phIn">ارفع صورة</label><button type="button" class="b s" id="phEdit" hidden>عدّل الصورة</button><button type="button" class="b s" id="phDel" hidden>شيلها</button></span>
-                <input type="file" id="phIn" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/*" hidden>
-              </div>
-              <div class="fld"><label for="d-name">الاسم كما سيظهر</label><input class="inp" id="d-name" data-k="name" value="فلان الفلاني" maxlength="30" placeholder="اسمك"></div>
-              <div class="two">
-                <div class="fld"><label for="d-title">المسمى الوظيفي</label><input class="inp" id="d-title" data-k="title" value="مستشار تسويق" maxlength="32"></div>
-                <div class="fld"><label for="d-co">الشركة</label><input class="inp" id="d-co" data-k="company" value="رنلّي" maxlength="24"></div>
-              </div>
-              <div class="fld"><label for="d-en">الاسم بالإنجليزي</label><input class="inp" id="d-en" data-k="name2" value="Fulan Al-Fulani" maxlength="30" dir="auto"></div>
-              <div class="fld"><label id="swl">لون البطاقة</label><div class="sw" role="group" aria-labelledby="swl"><button type="button" data-color="" aria-label="ورق" aria-pressed="true" style="background:#F7F2EB"></button><button type="button" data-color="sand" aria-label="رمل" aria-pressed="false" style="background:#E4D3C1"></button><button type="button" data-color="ink" aria-label="حبر" aria-pressed="false" style="background:#2F2629"></button></div></div>
-              <span class="hint">ⓘ بتقدر تعدّل أي إشي بعدين، وبتتحدّث البطاقة بالمحفظة لحالها.</span>
-            </fieldset>
-            <fieldset data-step="2" hidden>
-              <h3>كيف يوصلولك</h3>
-              <div class="fld"><label for="d-phone">الهاتف</label><input class="inp ltr" id="d-phone" data-k="phone" type="tel" value="+962 79 000 0000" dir="ltr" inputmode="tel" maxlength="24"></div>
-              <div class="fld"><label for="d-email">الإيميل</label><input class="inp ltr" id="d-email" data-k="email" type="email" value="fulan@example.com" dir="ltr" inputmode="email" maxlength="60"></div>
-              <div class="two">
-                <div class="fld"><label for="d-li">لينكدإن</label><input class="inp ltr" id="d-li" data-k="linkedin" value="in/fulan" dir="ltr" maxlength="60" placeholder="in/your-name"></div>
-                <div class="fld"><label for="d-web">الموقع</label><input class="inp ltr" id="d-web" data-k="website" value="rennlli.com" dir="ltr" maxlength="60" placeholder="example.com"></div>
-              </div>
-              <span class="hint">ⓘ هدول بيطلعوا بصفحتك، وبينحفظوا بجوال أي حد بيصوّر رمزك.</span>
-            </fieldset>
-            <fieldset data-step="3" hidden>
-              <div class="ready">
-                <h3>بطاقتك جاهزة</h3>
-                <div class="qrbig"><canvas data-qr width="29" height="29" role="img" aria-label="رمز QR لحفظ جهة الاتصال"></canvas></div>
-                <p>جرّبها هلأ: صوّر الرمز بكاميرا جوالك، وبيعرض عليك تحفظ جهة الاتصال فعلاً.</p>
-                <span class="slug">رابطك رح يكون: <b data-b="link">rennlli.com/fulan</b></span>
-                <div class="acts2">
-                  <button type="button" class="b p" data-pcpng>حمّل البطاقة مع صورتك</button>
-                  <button type="button" class="b" data-vcf>حمّل جهة الاتصال (vCard)</button>
-                  <a class="b" href="#classic" data-try-link="classic" style="justify-content:center">جرّب كمان البطاقة الكلاسيكية</a>
-                </div>
-                <div class="pubbox" id="pubBox">
-                  <div class="pub-h"><b>خلّي بطاقتك حقيقية</b><span class="beta">تجريبي</span></div>
-                  <p class="pub-p">بننشرها على رابطك الخاص، وبتقدر تضيفها لـ Apple Wallet. النشر بيحفظ بطاقتك على سيرفر رنلّي، وبس اللي بتختاره تحت بيظهر للناس.</p>
-                  <div class="fld"><label for="p-slug">رابطك</label><div class="slugrow" dir="ltr"><span>rennlli.com/</span><input class="inp" id="p-slug" dir="ltr" maxlength="30" autocomplete="off" spellcheck="false"></div><span class="slugmsg" id="slugMsg" aria-live="polite"></span></div>
-                  <fieldset class="vis"><legend>شو يظهر للناس على صفحتك وبالمحفظة؟</legend>
-                    <label><input type="checkbox" data-vis="photo" checked> صورتك</label>
-                    <label><input type="checkbox" data-vis="phone" checked> الهاتف</label>
-                    <label><input type="checkbox" data-vis="email" checked> الإيميل</label>
-                    <label><input type="checkbox" data-vis="linkedin" checked> لينكدإن</label>
-                    <label><input type="checkbox" data-vis="website" checked> الموقع</label>
-                  </fieldset>
-                  <div class="hp" aria-hidden="true"><label for="p-site">اترك هذا الحقل فاضي</label><input id="p-site" tabindex="-1" autocomplete="off"></div>
-                  <p class="pub-p">ⓘ بنأكّد إيميلك برمز بنبعته عليه، وكل إيميل إله بطاقة وحدة بس.</p>
-                  <div class="fld" id="otpRow" hidden><label for="p-otp">اكتب رمز التأكيد اللي وصلك</label>
-                    <div class="otprow"><input class="inp" id="p-otp" dir="ltr" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000"><button type="button" class="b s" id="otpAgain">ابعت الرمز مرة ثانية</button></div>
-                    <span class="slugmsg" id="otpTo"></span></div>
-                  <span class="err" id="pubErr" role="alert" hidden></span>
-                  <button type="button" class="b p" id="pubBtn">انشر بطاقتي</button>
-                </div>
-                <div class="pubbox owned" id="ownBox" hidden>
-                  <div class="pub-h"><b>بطاقتك منشورة</b><span class="beta ok">مباشر</span></div>
-                  <a class="ownurl" id="ownUrl" href="#" target="_blank" rel="noopener" dir="ltr">rennlli.com/</a>
-                  <span class="dirty" id="ownDirty" hidden>عندك تعديلات ما نشرتها بعد.</span>
-                  <button type="button" class="wbtn" data-addwallet>Add to Apple Wallet</button>
-                  <div class="own-acts"><button type="button" class="b p" id="updBtn">انشر التعديلات</button><button type="button" class="b" id="copyEdit">انسخ رابط التعديل</button><button type="button" class="b" id="homeLink">ضيفها على شاشة موبايلك</button><button type="button" class="b del" id="delBtn">احذف بطاقتي</button></div>
-                  <span class="hint">ⓘ رابط التعديل سرّي، احفظه بمكان آمن. ومن صفحة بطاقتك فيك تكبس «عدّل بطاقتك» وبيوصلك رابط التعديل على إيميل البطاقة.</span>
-                  <div class="xlist" id="xList" hidden><b>اللي بادلوك معلوماتهم</b><div class="xitems" id="xItems"></div></div>
-                </div>
-              </div>
-            </fieldset>
-            <div class="navrow"><button type="button" class="b" id="dBack" hidden>رجوع</button><button type="submit" class="b p" id="dNext">تابع</button></div>
-          </form>
-          <div class="prev stage">
-            <span class="live"><i></i>معاينة حيّة</span>
-            <div class="prev-tools"><div class="seg" role="group" aria-label="وجه البطاقة"><button type="button" aria-pressed="true" data-pside="front">الوجه</button><button type="button" aria-pressed="false" data-pside="back">الظهر</button></div><button type="button" class="b s cam" data-pcpng><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>حمّل</button><label class="b s cam" for="phIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>صورتك</label></div>
-            <div class="pflip" id="pflip" role="button" tabindex="0" aria-label="اقلب البطاقة"><div class="in2">
-              <div class="face pc" data-pc id="dCard"></div>
-              <div class="face pcb"><svg class="big" viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg><div class="qr"><canvas data-qr width="29" height="29" role="img" aria-label="رمز QR لحفظ جهة الاتصال"></canvas></div><small>صوّر لحفظ جهة الاتصال</small><div class="url" data-b="link">rennlli.com/fulan</div><div class="lock"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg><span class="ltr">Rennlli</span></div></div>
-            </div></div>
-            <span class="tap">اضغط على البطاقة عشان تقلبها</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="cap gut"><b>جرّب: أنشئ بطاقتك الرقمية</b><span>هاي نسخة تجريبية شغّالة. اكتب بياناتك وشوف البطاقة بتتغيّر قدامك، وكل الصفحة تحت بتصير باسمك: المحفظة، الصفحة العامة، وشاشة الحفظ. ما في حساب، وما بيطلع إشي من جهازك إلا إذا اخترت تنشر بطاقتك.</span></div>
-
-  </div>
-
-  <div data-trypanel="classic" role="tabpanel" aria-labelledby="tab-classic" hidden>
-  <!-- 2b. classic card: working demo -->
-  <div class="panels gut" id="classic">
-    <div class="panel">
-      <div class="create">
-        <div class="cgrid cl">
-          <form class="form" id="cForm" novalidate autocomplete="off">
-            <h3>بطاقتك المطبوعة</h3>
-            <div class="fld"><label for="c-name">الاسم</label><input class="inp" id="c-name" data-k="name" value="فلان الفلاني" maxlength="30" placeholder="اسمك"></div>
-            <div class="two">
-              <div class="fld"><label for="c-title">المسمى الوظيفي</label><input class="inp" id="c-title" data-k="title" value="مستشار تسويق" maxlength="32"></div>
-              <div class="fld"><label for="c-co">الشركة</label><input class="inp" id="c-co" data-k="company" value="رنلّي" maxlength="24"></div>
-            </div>
-            <div class="two">
-              <div class="fld"><label for="c-phone">الهاتف</label><input class="inp ltr" id="c-phone" data-k="phone" type="tel" value="+962 79 000 0000" dir="ltr" inputmode="tel" maxlength="24"></div>
-              <div class="fld"><label for="c-email">الإيميل</label><input class="inp ltr" id="c-email" data-k="email" type="email" value="fulan@example.com" dir="ltr" inputmode="email" maxlength="60"></div>
-            </div>
-            <div class="two">
-              <div class="fld"><label for="c-addr">العنوان</label><input class="inp" id="c-addr" data-k="address" value="شارع مكة، عمّان، الأردن" maxlength="40"></div>
-              <div class="fld"><label for="c-web">الموقع</label><input class="inp ltr" id="c-web" data-k="website" value="rennlli.com" dir="ltr" maxlength="60"></div>
-            </div>
-            <div class="fld"><label id="cbl">لون الظهر</label><div class="sw" role="group" aria-labelledby="cbl"><button type="button" data-back="" aria-label="حبر" aria-pressed="true" style="background:#2F2629"></button><button type="button" data-back="clay" aria-label="طين" aria-pressed="false" style="background:#7A5F4C"></button><button type="button" data-back="sand" aria-label="رمل" aria-pressed="false" style="background:#E4D3C1"></button></div></div>
-            <div class="tgl"><div><b>رمز QR على الظهر</b><small>اللي بيصوّره بيحفظ رقمك، حتى من الورقة.</small></div><button type="button" class="switch" role="switch" aria-checked="true" id="cQr" aria-label="رمز QR على الظهر"></button></div>
-            <div class="dl"><button type="button" class="b p" data-png="front">حمّل الوجه</button><button type="button" class="b" data-png="back">حمّل الظهر</button></div>
-            <span class="hint">ⓘ ملفات PNG بمقاس 3.5×2 إنش و300 نقطة بالإنش، جاهزة للمطبعة.</span>
-            <span class="next"><a href="#start" data-try-link="digital">جرّب كمان البطاقة الرقمية</a> · <a href="#interest">سجّل اهتمامك بالتطبيق</a></span>
-          </form>
-          <div class="prev stage">
-            <div class="seg" role="group" aria-label="وجه البطاقة"><button type="button" aria-pressed="true" data-side="front">الوجه</button><button type="button" aria-pressed="false" data-side="back">الظهر</button></div>
-            <button type="button" class="flipper" id="flip" aria-label="اقلب البطاقة"><span class="in2">
-              <span class="face cf"><svg class="mk" viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg><span class="who"><span class="nm" data-b="name" style="display:block">فلان الفلاني</span><span class="rl" data-b="title" style="display:block">مستشار تسويق</span></span><span class="rule"></span><span class="ct"><span data-b="phone">+962 79 000 0000</span><span data-b="email">fulan@example.com</span></span><span class="ad"><b data-b="company">رنلّي</b><span data-b="address">شارع مكة، عمّان، الأردن</span><span class="w" data-b="website">rennlli.com</span></span></span>
-              <span class="face cb withqr" id="cBack"><svg class="loop" viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg><span class="lk"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg><b>Rennlli</b><small>BUSINESS CARDS. CONNECT PEOPLE.</small></span><span class="bqr"><canvas data-qr width="29" height="29" role="img" aria-label="رمز QR لحفظ جهة الاتصال"></canvas>صوّر لحفظ رقمي</span></span>
-            </span></button>
-            <span class="tap">اضغط على البطاقة عشان تقلبها</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="cap gut"><b>جرّب: البطاقة الكلاسيكية</b><span>للي لسا بحب الورق: نفس بياناتك على بطاقة مطبوعة، وجه فاتح وظهر بلون من ألوان رنلّي. الرمز على الظهر بيوصل الورقة بالرقمي، وبتنزّل الوجهين جاهزين للمطبعة.</span></div>
-
-  </div>
-
-  <!-- 2c. register interest -->
-  <div class="panels gut" id="interest">
-    <div class="panel">
-      <div class="create join">
-        <span class="mk"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg></span>
-        <div class="join-in">
-          <span class="soon-pill"><i></i>التطبيق قريباً</span>
-          <h3>جرّبت البطاقتين؟ خلّينا نبلغك أول ما ينزل رنلّي</h3>
-          <p>اللي فوق نسخة تجريبية بتشتغل على جهازك بس. سجّل إيميلك، وأول ما يفتح التطبيق بنبعتلك رسالة عشان تعمل بطاقتك الحقيقية وتضيفها لمحفظتك.</p>
-          <form id="jForm" novalidate>
-            <div class="two">
-              <div class="fld"><label for="j-name">اسمك</label><input class="inp" id="j-name" name="name" maxlength="60" autocomplete="name" required></div>
-              <div class="fld"><label for="j-email">إيميلك</label><input class="inp ltr" id="j-email" name="email" type="email" dir="ltr" inputmode="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required></div>
-            </div>
-            <div class="fld"><label id="jcl">شو حابب تستخدم؟</label><div class="seg" role="group" aria-labelledby="jcl"><button type="button" data-jcard="digital" aria-pressed="false">الرقمية</button><button type="button" data-jcard="classic" aria-pressed="false">الكلاسيكية</button><button type="button" data-jcard="both" aria-pressed="true">الاثنتين</button></div></div>
-            <div class="hp" aria-hidden="true"><label for="j-site">اترك هذا الحقل فاضي</label><input id="j-site" name="company_site" tabindex="-1" autocomplete="off"></div>
-            <span class="err" id="jErr" role="alert" hidden></span>
-            <button type="submit" class="b p full" id="jBtn">سجّلني</button>
-            <span class="hint">ⓘ بنستخدم إيميلك بس عشان نبلغك لما ينزل التطبيق.</span>
-          </form>
-          <div class="joined" id="jDone" hidden>
-            <span class="ok" aria-hidden="true">✓</span>
-            <h3>تمام، سجّلناك</h3>
-            <p>أول ما ينزل التطبيق رح نبعتلك على <b id="jEmail"></b></p>
-            <button type="button" class="b" id="jAgain">سجّل إيميل ثاني</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="cap gut"><b>سجّل اهتمامك</b><span>رنلّي لسا ما نزل. التجربة فوق بتوريك كيف رح يشتغل، والتسجيل هون بيحجزلك مكان بأول ناس بتوصلهم الدعوة.</span></div>
-
-  <!-- 3. wallet -->
-  <div class="panels gut" id="features">
-    <div class="panel">
-      <div class="wallet">
-        <div class="wcap">
-          <span class="pv-tag">معاينة الباس · ما بينضاف للمحفظة من هون</span>
-          <div class="pass apple gen" id="applePass" style="width:100%;max-width:360px;text-align:start">
-            <div class="top"><span class="brand"><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg>Rennlli</span><div class="hdr"><div class="l">ID</div><div class="v ltr" data-b="number">RN-0428</div></div></div>
-            <div class="prim"><div class="pn"><div class="l" data-b="name2">Fulan Al-Fulani</div><div class="big" data-b="name">فلان الفلاني</div></div><span class="thumb" data-thumb data-show="photo"><svg aria-hidden="true"><use href="#portrait"/></svg></span></div>
-            <div class="g2"><div data-show="title"><div class="l">المسمى</div><div class="v" data-b="title">مستشار تسويق</div></div><div data-show="company"><div class="l">الشركة</div><div class="v" data-b="company">رنلّي</div></div></div>
-            <div class="g2"><div data-show="phone"><div class="l">الهاتف</div><div class="v ltr" data-b="phone">+962 79 000 0000</div></div><div data-show="email"><div class="l">الإيميل</div><div class="v ltr" data-b="email">fulan@example.com</div></div></div>
-            <div class="qr"><canvas class="qrc" data-qr-pass width="29" height="29" role="img" aria-label="رمز QR لصفحتك على رنلّي"></canvas><span class="alt" data-b="link">rennlli.com/fulan</span></div>
-          </div>
-          <button type="button" class="wbtn" data-addwallet>Add to Apple Wallet</button>
-          <small>على آيفون: بتطلع من شاشة القفل بضغطتين على الزر الجانبي.</small>
-        </div>
-        <div class="wcap">
-          <div class="pass google" style="width:100%;max-width:360px;text-align:start">
-            <div class="in">
-              <div class="gh"><i><svg viewBox="0 0 773.5 613.5" aria-hidden="true"><use href="#mark"/></svg></i>Rennlli</div>
-              <div><div class="l">بطاقة أعمال</div><div class="big" data-b="name">فلان الفلاني</div></div>
-              <div class="g2"><div><div class="l">المسمى</div><div class="v" data-b="title">مستشار تسويق</div></div><div><div class="l">الشركة</div><div class="v" data-b="company">رنلّي</div></div></div>
-              <div class="qr"><canvas class="qrc" data-qr width="29" height="29" role="img" aria-label="رمز QR لحفظ جهة الاتصال"></canvas></div>
-            </div>
-            <div class="hero"></div>
-          </div>
-          <button type="button" class="wbtn g" data-toast="بالنسخة الكاملة، هاد الزر بيضيف بطاقتك لـ Google Wallet فعلاً.">Add to Google Wallet</button>
-          <small>على أندرويد: بتنحفظ بمحفظة Google وبتشتغل بدون إنترنت.</small>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="cap gut"><b>بالمحفظة</b><span>بطاقتك بتطلع من شاشة القفل بدون ما تفتح أي تطبيق. الرمز اللي عليها بيفتح صفحتك، ولما تعدّل رقمك أو مسماك بتتحدّث البطاقة بالمحفظة لحالها.</span></div>
-
-  <!-- 4. public page + save contact -->
-  <div class="panels gut">
-    <div class="panel">
-      <div class="pubwrap">
-        <div class="browser">
-          <div class="bar"><i></i><i></i><i></i><span data-b="link">rennlli.com/fulan</span></div>
-          <div class="pub">
-            <div class="l"><div class="pc" data-pc style="--w:200px;justify-self:center"></div></div>
-            <div class="r">
-              <h3 data-b="name">فلان الفلاني</h3>
-              <p>بساعد الشركات الصغيرة تحكي قصتها. خليني بجهات اتصالك.</p>
-              <button type="button" class="b p full" data-vcf>احفظ جهة الاتصال</button>
-              <div class="line"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span>اتصال</span><em data-b="phone">+962 79 000 0000</em></div>
-              <div class="line"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>إيميل</span><em data-b="email">fulan@example.com</em></div>
-              <div class="line"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg><span>لينكدإن</span><em data-b="linkedinShow">/in/fulan</em></div>
-              <button type="button" class="b full" data-toast="بالنسخة الكاملة، الشخص الثاني بيبعتلك بطاقته من هون، وبتوصلك على «بانتظارك».">ابعتله بطاقتك</button>
-            </div>
-          </div>
-        </div>
-        <div class="sheet" aria-label="شكل حفظ جهة الاتصال على آيفون">
-          <div class="top"><span>إلغاء</span><b>جهة اتصال</b><span></span></div>
-          <div class="who"><i data-b="initial">ف</i><b data-b="name">فلان الفلاني</b><span data-b="sheetSub">مستشار تسويق · رنلّي</span></div>
-          <div class="g"><div><small>هاتف</small><span class="bl" data-b="phone">+962 79 000 0000</span></div><div><small>عمل</small><span class="bl" data-b="email">fulan@example.com</span></div></div>
-          <div class="g"><div><button type="button" class="go" data-vcf>إنشاء جهة اتصال جديدة</button></div><div><span class="go">إضافة إلى جهة اتصال موجودة</span></div></div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="cap gut"><b>الصفحة العامة</b><span>هاي اللي بتنفتح عند الشخص الثاني لما يصوّر الرمز، بدون ما ينزّل أي تطبيق. زر «احفظ جهة الاتصال» بيفتح شاشة الحفظ تبعت آيفون أو أندرويد، وزر «ابعتله بطاقتك» بيخلّي التعارف بالاتجاهين.</span></div>
-
-  <!-- 5. waiting for you -->
+  <!-- 6. waiting for you -->
   <div class="panels gut">
     <div class="panel">
       <div class="win">
@@ -968,24 +979,14 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
       </div>
     </div>
   </div>
-  <div class="cap gut"><b>بانتظارك</b><span>بعد كل تعارف، رنلّي بيرتّبلك مين حفظ بطاقتك ومين بعتلك بطاقته، ومع كل واحد خطوة جاهزة. ضغطة وحدة وبتكون تابعت.</span></div>
-
-  <!-- how it works -->
-  <section class="sec gut">
-    <div class="sec-h"><h2>كيف بتشتغل</h2></div>
-    <div class="how">
-      <div><b>اعمل بطاقتك بدقيقة</b><p>اسمك ومسماك وروابطك بالعربي والإنجليزي، واختار لون من ألوان رنلّي.</p></div>
-      <div><b>ضيفها لمحفظتك بضغطة</b><p>Apple Wallet على آيفون، وGoogle Wallet على أندرويد. بتطلع معك من شاشة القفل.</p></div>
-      <div><b>شارك بصورة وحدة، وتابع</b><p>الشخص بيصوّر الرمز وبيحفظ رقمك، وإنت بتعرف مين حفظك وبتتابع معه.</p></div>
-    </div>
-  </section>
+  <div class="cap gut"><b>بانتظارك</b><span>وبالتطبيق كمان: بعد كل تعارف، رنلّي بيرتّبلك مين حفظ بطاقتك ومين بعتلك بطاقته، ومع كل واحد خطوة جاهزة. ضغطة وحدة وبتكون تابعت.</span></div>
 
   <!-- more -->
   <section class="sec gut" id="teams" style="padding-top:24px">
     <div class="sec-h"><h2>كمان برنلّي</h2></div>
     <div class="feats">
-      <a class="feat" href="#start"><div class="th"><span class="mini-bc"></span><span class="mini-bc"></span></div><b>تبادل بالاتجاهين</b><p>اللي بيفتح بطاقتك بيقدر يبعتلك بطاقته بنفس اللحظة.</p></a>
-      <a class="feat" href="#start"><div class="th"><div class="team"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><b>للفرق والشركات</b><p>بطاقات موحّدة لكل الموظفين، بتنعمل وبتنسحب من لوحة وحدة.</p></a>
+      <a class="feat" href="#start"><div class="th"><span class="mini-bc"></span><span class="mini-bc"></span></div><b>تبادل بالاتجاهين</b><p>اللي بيفتح بطاقتك بيقدر يبعتلك بطاقته بنفس اللحظة. قريباً.</p></a>
+      <a class="feat" href="/companies"><div class="th"><div class="team"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><b>للفرق والشركات</b><p>رابط واحد بيجهّز بطاقة كل موظف باسم شركتك ولونها.</p></a>
       <a class="feat" href="#start"><div class="th"><div class="scan"><i></i></div></div><b>امسح البطاقات الورقية</b><p>صوّر أي بطاقة مطبوعة وبتتحوّل لجهة اتصال. قريباً.</p></a>
     </div>
   </section>
@@ -1000,11 +1001,11 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
       </details>
       <details>
         <summary><h3>كيف بشارك بطاقتي؟</h3></summary>
-        <p>من المحفظة، أو برمز QR، أو برابط، أو على واتساب. الشخص الثاني ما بيحتاج أي تطبيق: بيصوّر الرمز بكاميرا جواله، بتنفتح صفحتك، وبكبسة بيحفظ رقمك بجهات الاتصال.</p>
+        <p>من المحفظة، أو برمز QR، أو برابط، أو على واتساب. الشخص الثاني ما بيحتاج أي تطبيق: بيصوّر الرمز بكاميرا جواله وبيحفظ رقمك مباشرة، أو بيفتح رابطك وبيحفظه بكبسة من صفحتك.</p>
       </details>
       <details>
         <summary><h3>بتشتغل على آيفون وأندرويد؟</h3></summary>
-        <p>آه. على آيفون بتنضاف لـ Apple Wallet، وعلى أندرويد لـ Google Wallet، وصفحتك بتنفتح بأي متصفح.</p>
+        <p>آه. صفحتك ورمز QR بيشتغلوا هلأ على أي جوال ومن أي متصفح. وإضافة البطاقة لـ Apple Wallet على آيفون وGoogle Wallet على أندرويد قريباً.</p>
       </details>
       <details>
         <summary><h3>لازم أنزّل تطبيق؟</h3></summary>
@@ -1024,7 +1025,7 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
       </details>
       <details>
         <summary><h3>فيه بطاقات للشركات والفرق؟</h3></summary>
-        <p>آه. رنلّي للشركات بيعطي كل الموظفين بطاقات موحّدة، بتنعمل وبتنسحب من لوحة وحدة.</p>
+        <p>آه. من صفحة رنلّي للشركات بتجهّز رابط واحد باسم شركتك ولونها، وكل موظف بيفتحه وبيعمل بطاقته بنفس الشكل. واللوحة اللي بتدير كل البطاقات من مكان واحد قريباً.</p>
       </details>
       <details>
         <summary><h3>قديش بكلّف؟</h3></summary>
@@ -1039,7 +1040,7 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
 
   <section class="close gut">
     <p>رنلّي بيبني أسهل طريقة يتعرّف فيها شخصين على بعض. <span>بدون ورق، بدون تطبيق، وبدون ما يضيع رقم بجيبة. بطاقتك الجاية جاهزة بدقيقة.</span></p>
-    <div class="row2"><a class="cta" href="#interest">سجّل اهتمامك <span class="arr">↖</span></a><a class="ghost" href="#teams">رنلّي للشركات</a></div>
+    <div class="row2"><a class="cta" href="#interest">سجّل اهتمامك <span class="arr">↖</span></a><a class="ghost" href="/companies">رنلّي للشركات</a></div>
     <div class="plats"><span><b>آيفون</b> Apple Wallet</span><span><b>أندرويد</b> Google Wallet</span><span><b>أي متصفح</b> بدون تطبيق</span><span><b>لغتين</b> عربي وإنجليزي</span></div>
   </section>
 </main>
@@ -1071,8 +1072,8 @@ html{scrollbar-color:#3A3033 var(--page);scrollbar-width:thin}
 })();
 </script>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/qrcode.js?v=202612052300"></script>
-<script src="assets/i18n.js?v=202612150100"></script>
-<script src="assets/site.js?v=202612150100"></script>
+<script src="assets/qrcode.js?v=202612251500"></script>
+<script src="assets/i18n.js?v=202612261200"></script>
+<script src="assets/site.js?v=202612261200"></script>
 </body>
 </html>

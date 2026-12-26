@@ -79,17 +79,17 @@ main{width:100%;max-width:400px;display:grid;gap:14px}
 .pc .lip{position:absolute;right:0;bottom:0;width:66%;height:44%;background:var(--pnl);border-top-left-radius:22px;z-index:3}
 .pc .lip::before{content:"";position:absolute;left:-22px;bottom:77.27%;width:22px;height:22px;background:radial-gradient(circle at 0 0,transparent 21.5px,var(--pnl) 22px)}
 .pc .pnl{position:absolute;inset:auto 0 0 0;height:34%;background:var(--pnl);z-index:3}
-.pc .body{position:absolute;inset:auto 0 0 0;height:44%;z-index:5;padding:7% 7% 6%;display:flex;flex-direction:column;gap:1.5%}
-.pc .nm{font-weight:800;font-size:clamp(15px,9.2cqi,30px);line-height:1.02;width:62%;min-height:2.04em;overflow-wrap:anywhere;margin:0}
-.pc .rl{font-size:clamp(9px,4.4cqi,14px);color:var(--sub);font-weight:500;margin-top:3%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .body{position:absolute;inset:auto 0 0 0;height:44%;z-index:5;padding:6% 7% 5%;display:flex;flex-direction:column;gap:1.5%}
+.pc .nm{font-weight:800;font-size:clamp(15px,9.2cqi,30px);line-height:1.02;width:62%;flex:none;overflow-wrap:anywhere;margin:0}
+.pc .rl{font-size:clamp(9px,4.4cqi,14px);color:var(--sub);font-weight:500;margin-top:2%;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc .rl b{color:var(--txt);font-weight:700}
-.pc .ct{margin-top:auto;display:grid;gap:3px;font-size:clamp(8px,3.9cqi,12.5px)}
+.pc .ct{margin-top:auto;display:grid;gap:3px;line-height:1.3;flex:none;font-size:clamp(8px,3.9cqi,12.5px)}
 .pc .ct div{display:flex;align-items:center;gap:6px;min-width:0}
 .pc .ct svg{width:1.15em;height:1.15em;fill:none;stroke:var(--sub);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .pc .ct span{direction:ltr;unicode-bidi:isolate;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pc .ft{display:grid;grid-template-columns:1fr auto 1fr;gap:4%;align-items:center;border-top:1px solid color-mix(in srgb,var(--sub) 35%,transparent);padding-top:3.5%;margin-top:3.5%;font-size:clamp(7px,3.4cqi,11px);color:var(--sub)}
+.pc .ft{display:grid;grid-template-columns:1fr auto 1fr;gap:4%;align-items:center;border-top:1px solid color-mix(in srgb,var(--sub) 35%,transparent);padding-top:2.5%;margin-top:2.5%;flex:none;font-size:clamp(7px,3.4cqi,11px);color:var(--sub)}
 .pc .ft b{color:var(--txt);font-weight:700;font-size:1.12em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;text-align:start}
-.pc .ft .lg{height:3em;width:auto;display:block}
+.pc .ft .lg{height:2.5em;width:auto;display:block}
 .pc .ft .no{direction:ltr;unicode-bidi:isolate;justify-self:end}
 /* each piece of text keeps its own direction (an English title on an Arabic card, and the reverse) */
 .pc .nm,.pc .rl bdi{unicode-bidi:isolate}
@@ -128,6 +128,7 @@ html[dir=rtl] .f input[type=tel],html[dir=rtl] .f input[type=email]{text-align:r
 .qbox.big svg{width:min(76vmin,520px);height:auto}
 .qr p{margin:0;color:var(--fg-2);font-size:14px}
 .qr .two{width:100%}
+.qr .two:has(#homeB[hidden]){grid-template-columns:1fr}
 .qr .btn{font-size:15px;padding:12px 8px;white-space:nowrap}
 .qr .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .help{width:100%;text-align:start;background:var(--page);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--fg-2)}
@@ -157,7 +158,7 @@ footer a{color:var(--card)}
     <p>${T('صوّر الكود وبيحفظ رقمي، حتى بدون إنترنت', 'Scan the code to save my number, even offline')}</p>
     <div class="two">
       <button class="btn ghost" id="shareB" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>${T('شارك البطاقة', 'Share card')}</span></button>
-      <button class="btn ghost" id="homeB" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 8v6M9 11h6"/></svg><span>${T('ضيفها على الشاشة', 'Add to home screen')}</span></button>
+      <button class="btn ghost" id="homeB" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 8v6M9 11h6"/></svg><span>${T('ضيفها على الشاشة', 'Add to home screen')}</span></button>
     </div>
     <div class="help" id="homeHelp" hidden role="status"></div>
   </section>
@@ -186,7 +187,7 @@ footer a{color:var(--card)}
     <div class="done" id="xDone" hidden role="status"><i></i><b>${T(`وصلت معلوماتك لـ ${first}`, `${first} has your details`)}</b><p>${T('لا تنسى تحفظ جهة اتصاله فوق.', 'Don’t forget to save their contact above.')}</p></div>
   </section>` : ''}
 
-  <section class="own" aria-label="${T('لصاحب البطاقة', 'For the card owner')}">
+  <section class="own" id="own" hidden aria-label="${T('لصاحب البطاقة', 'For the card owner')}">
     <button class="btn ghost" id="editB" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg><span>${T('عدّل بطاقتك', 'Edit your card')}</span></button>
     <div class="help" id="editMsg" hidden role="status"></div>
   </section>
@@ -214,18 +215,18 @@ footer a{color:var(--card)}
     (navigator.clipboard?navigator.clipboard.writeText(URL0):Promise.reject()).then(function(){ sb.querySelector('span').textContent=M.copied; }).catch(function(){ prompt('',URL0); });
   });
   var hb=document.getElementById('homeB'), help=document.getElementById('homeHelp'), ask=null;
-  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone) hb.hidden=true;
   addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); ask=e; });
-  if(location.hash==='#home') setTimeout(function(){ hb.scrollIntoView({block:'center'}); hb.click(); },300);
+  if(location.hash==='#home') setTimeout(function(){ hb.hidden=false; hb.scrollIntoView({block:'center'}); hb.click(); },300);
   hb.addEventListener('click',function(){
     if(ask){ ask.prompt(); ask=null; return; }
     var ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
     help.innerHTML=ios?M.ios:/Android/.test(ua)?M.android:M.desktop; help.hidden=!help.hidden;
   });
 })();
-// edit: on the phone that made the card it opens straight away; elsewhere the edit link goes to the card's email
+// edit and add to home screen: visitors never see them. They show on a phone that owns this card, where edit opens straight away;
+// on another phone the owner adds #edit to the card link, and the edit link goes to the card's email
 (function(){
-  var SLUG=${JSON.stringify(slug)}, b=document.getElementById('editB'), msg=document.getElementById('editMsg');
+  var SLUG=${JSON.stringify(slug)}, own=document.getElementById('own'), b=document.getElementById('editB'), msg=document.getElementById('editMsg');
   var E=${JSON.stringify({
     busy: T('لحظة…', 'One moment…'),
     sent: T('بعتنا رابط التعديل على إيميل البطاقة: ', 'We sent the edit link to the card’s email: '),
@@ -241,13 +242,26 @@ footer a{color:var(--card)}
       .then(function(j){ if(j.ok) say((j.again?E.again:E.sent)+j.masked+'.'+E.after); else say(j.error==='noemail'?E.noemail:E.fail); })
       .catch(function(){ say(E.fail); }).then(function(){ b.disabled=false; });
   }
+  function ownerKey(){ // this phone's edit key, only when it is for this card
+    var key=null; try{ key=localStorage.getItem('rn-owner'); }catch(e){}
+    if(!key) return Promise.resolve(null);
+    return fetch('/api/cards',{headers:{Authorization:'Bearer '+key}}).then(function(r){ return r.json(); })
+      .then(function(j){ return j.ok&&j.card&&j.card.slug===SLUG?key:null; }).catch(function(){ return null; });
+  }
+  function showOwner(){
+    own.hidden=false;
+    if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone) document.getElementById('homeB').hidden=false;
+  }
+  function fromHash(){
+    if(location.hash!=='#edit') return;
+    try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} // so it is not shared with the link
+    showOwner(); b.scrollIntoView({block:'center'});
+  }
+  fromHash(); addEventListener('hashchange',fromHash);
+  ownerKey().then(function(key){ if(key) showOwner(); });
   b.addEventListener('click',function(){
     b.disabled=true; say(E.busy);
-    var key=null; try{ key=localStorage.getItem('rn-owner'); }catch(e){}
-    if(!key) return ask();
-    fetch('/api/cards',{headers:{Authorization:'Bearer '+key}}).then(function(r){ return r.json(); })
-      .then(function(j){ if(j.ok&&j.card&&j.card.slug===SLUG){ location.href='/#edit='+key; } else ask(); })
-      .catch(ask);
+    ownerKey().then(function(key){ if(key) location.href='/#edit='+key; else ask(); });
   });
 })();
 (function(){

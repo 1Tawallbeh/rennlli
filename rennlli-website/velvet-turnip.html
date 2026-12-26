@@ -218,6 +218,7 @@
       <div class="tabs" role="tablist">
         <button class="btn s" role="tab" data-t="i" aria-selected="true" type="button">المهتمين <span id="ni"></span></button>
         <button class="btn s" role="tab" data-t="c" aria-selected="false" type="button">البطاقات والروابط <span id="nc"></span></button>
+        <button class="btn s" role="tab" data-t="o" aria-selected="false" type="button">الشركات <span id="no"></span></button>
         <input id="q" type="search" placeholder="ابحث بالاسم، الإيميل، الرابط، الشركة…">
         <button class="btn s" id="csv" type="button">تنزيل CSV</button>
       </div>
@@ -301,6 +302,7 @@
       tile('اهتمام آخر 7 أيام', I.filter(function (r) { return ago(r.createdAt, 7); }).length),
       tile('وصلهم إيميل الترحيب', I.filter(function (r) { return r.emailedAt; }).length, 'من ' + fmtN(subs.length) + ' مشترك'),
       tile('ألغوا الاشتراك', I.length - subs.length),
+      tile('طلبات شركات', D.companies.length, fmtN(D.companies.filter(function (o) { return ago(o.createdAt, 7); }).length) + ' آخر 7 أيام'),
       tile('بطاقات مفعّلة', C.length, fmtN(C.filter(function (c) { return ago(c.createdAt, 1); }).length) + ' آخر 24 ساعة'),
       tile('بطاقات آخر 7 أيام', C.filter(function (c) { return ago(c.createdAt, 7); }).length),
       tile('مهتمين عملوا بطاقة', I.filter(function (r) { return r.hasCard; }).length, I.length ? Math.round(100 * I.filter(function (r) { return r.hasCard; }).length / I.length) + '% من المهتمين' : ''),
@@ -331,7 +333,7 @@
     $('mw').textContent = fmtN(pw) + ' ما وصلهم'; $('ma').textContent = fmtN(pa) + ' ما وصلهم';
     $('sw').disabled = !pw || !D.mail.ready || !D.mail.unsub; $('sa').disabled = !pa || !D.mail.ready;
 
-    $('ni').textContent = '(' + fmtN(I.length) + ')'; $('nc').textContent = '(' + fmtN(C.length) + ')';
+    $('ni').textContent = '(' + fmtN(I.length) + ')'; $('nc').textContent = '(' + fmtN(C.length) + ')'; $('no').textContent = '(' + fmtN(D.companies.length) + ')';
     table();
   }
   function count(list, key, names) {
@@ -424,17 +426,29 @@
       ['من المهتمين', 'fromInterest', function (c) { return yes(c.fromInterest); }],
       ['', '', function (c) { return delBtn(c, c._interest); }],
     ],
+    o: [
+      ['الشركة', 'company', function (o) { return el('b', { text: o.company }); }], ['الاسم', 'name'],
+      ['الإيميل', 'email', function (o) { return link('mailto:' + o.email, o.email); }],
+      ['الهاتف', 'phone', function (o) { return o.phone ? link('tel:' + o.phone.replace(/[^\d+]/g, ''), o.phone) : yes(false); }],
+      ['الموظفين', 'size', function (o) { return el('span', { cls: 'ltr', text: o.size || '—' }); }],
+      ['شو بيحتاجوا', 'note', function (o) { return el('div', { style: 'white-space:normal;min-width:220px;max-width:420px', dir: 'auto', text: o.note || '—' }); }],
+      ['اللغة', 'lang'],
+      ['طلبوا', 'createdAt', function (o) { return el('span', { cls: 'ltr', text: fmtD(o.createdAt) }); }],
+      ['آخر تعديل', 'updatedAt', function (o) { return el('span', { cls: 'ltr', text: fmtD(o.updatedAt) }); }],
+      ['', '', function (o) { return delBtn(null, null, o); }],
+    ],
   };
   // delete for good: the subscriber (signup + email + sheet row) and their card, whichever exist
-  function delBtn(card, rec) {
+  function delBtn(card, rec, org) {
     var b = el('button', { cls: 'del', type: 'button', text: 'حذف' });
     b.addEventListener('click', function () {
       var what = [];
       if (rec) what.push('• المشترك: ' + rec.name + ' (' + rec.email + ')');
+      if (org) what.push('• طلب شركة: ' + org.company + ' (' + org.email + ')');
       if (card) what.push('• البطاقة: rennlli.com/' + card.slug + (card.name ? ' (' + card.name + ')' : '') + ' مع صفحتها وصورتها والمعلومات اللي انبعتتله');
       if (!confirm('رح ينحذف نهائياً:\n' + what.join('\n') + '\n\nما بنقدر نرجّعه. أكمل؟')) return;
       b.disabled = true; b.textContent = '…';
-      call('delete', 'POST', { interest: rec ? rec.id : null, card: card ? card.id : null }).then(function (j) {
+      call('delete', 'POST', { interest: rec ? rec.id : null, card: card ? card.id : null, company: org ? org.id : null }).then(function (j) {
         if (!j.ok) { alert('ما زبط الحذف. جرّب كمان مرة.'); b.disabled = false; b.textContent = 'حذف'; return; }
         load();
       }).catch(function () { alert('انقطع الاتصال.'); b.disabled = false; b.textContent = 'حذف'; });
@@ -442,9 +456,9 @@
     return b;
   }
   function rowsFor() {
-    var list = (tab === 'i' ? D.interest : D.cards).slice(), q = $('q').value.trim().toLowerCase();
+    var list = ({ i: D.interest, c: D.cards, o: D.companies })[tab].slice(), q = $('q').value.trim().toLowerCase();
     if (q) list = list.filter(function (r) {
-      return [r.name, r.name2, r.email, r.slug, r.company, r.title, r.phone, r.source, r.cardSlug].some(function (v) { return v && String(v).toLowerCase().indexOf(q) >= 0; });
+      return [r.name, r.name2, r.email, r.slug, r.company, r.title, r.phone, r.source, r.cardSlug, r.note].some(function (v) { return v && String(v).toLowerCase().indexOf(q) >= 0; });
     });
     var k = sortKey || 'createdAt';
     list.sort(function (a, b) { var x = a[k], y = b[k]; x = x == null ? '' : x; y = y == null ? '' : y; return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
@@ -605,16 +619,16 @@
 
   // ---------- CSV ----------
   $('csv').addEventListener('click', function () {
-    var I = tab === 'i', list = rowsFor();
-    var head = I ? ['name', 'email', 'lang', 'card', 'tried', 'source', 'createdAt', 'status', 'emailedAt', 'cardLink']
+    var I = tab === 'i', O = tab === 'o', list = rowsFor();
+    var head = O ? ['company', 'name', 'email', 'phone', 'size', 'note', 'lang', 'createdAt', 'updatedAt'] : I ? ['name', 'email', 'lang', 'card', 'tried', 'source', 'createdAt', 'status', 'emailedAt', 'cardLink']
                  : ['number', 'name', 'name2', 'link', 'title', 'company', 'phone', 'email', 'linkedin', 'website', 'lang', 'color', 'photo', 'createdAt', 'updatedAt', 'edits', 'exchanges', 'walletDevices', 'activationEmailedAt', 'fromInterest'];
     var cell = function (v) { v = v == null ? '' : String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = list.map(function (r) {
-      return (I ? [r.name, r.email, r.lang, r.card, (r.tried || []).join('+'), r.source, r.createdAt, r.status, r.emailedAt, r.cardSlug ? 'https://rennlli.com/' + r.cardSlug : '']
+      return (O ? head.map(function (k) { return r[k]; }) : I ? [r.name, r.email, r.lang, r.card, (r.tried || []).join('+'), r.source, r.createdAt, r.status, r.emailedAt, r.cardSlug ? 'https://rennlli.com/' + r.cardSlug : '']
                 : [r.number, r.name, r.name2, r.url, r.title, r.company, r.phone, r.email, r.linkedin, r.website, r.lang, r.color, r.hasPhoto ? 'yes' : '', r.createdAt, r.updatedAt, r.version - 1, r.exchanges, r.walletDevices, r.activationEmailedAt, r.fromInterest ? 'yes' : '']).map(cell).join(',');
     });
     var blob = new Blob(['﻿' + [head.join(',')].concat(lines).join('\r\n')], { type: 'text/csv;charset=utf-8' });
-    var a = el('a', { href: URL.createObjectURL(blob), download: 'rennlli-' + (I ? 'interest' : 'cards') + '-' + dayKey(new Date()) + '.csv' });
+    var a = el('a', { href: URL.createObjectURL(blob), download: 'rennlli-' + (O ? 'companies' : I ? 'interest' : 'cards') + '-' + dayKey(new Date()) + '.csv' });
     document.body.appendChild(a); a.click(); a.remove();
   });
 

@@ -26,6 +26,7 @@ If a fact here is out of date, check the site and update this section first: llm
 |---|---|---|
 | `rennlli-website/index.html` | Landing page, served at `/`. Arabic, `dir="rtl"`. EN switched in JS | Index |
 | `/en` | Rewrite to the same `/` (vercel.json); English rendered by `assets/i18n.js` | Same HTML as `/`: decide on a real English URL before adding hreflang |
+| `rennlli-website/companies.html` | `/companies`: team link maker + company request form. EN switched in JS (`assets/companies.js`) | Index |
 | `/:slug` (`api/profile.js`) | Users' personal card pages | **Always `noindex`**: personal data. Never put them in a sitemap or llms.txt |
 | `/velvet-turnip` | Admin page | `noindex, nofollow, noarchive` header. Never list it anywhere |
 | `api/*` | Serverless functions | Not pages |

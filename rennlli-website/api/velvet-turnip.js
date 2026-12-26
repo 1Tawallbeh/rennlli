@@ -2,7 +2,7 @@
 // Signed in with TURNIP_USER + TURNIP_PASS (Vercel environment variables). Without them it stays shut.
 //   POST ?a=login            { u, p } -> session cookie (12 hours, HttpOnly, only sent to this endpoint)
 //   POST ?a=logout
-//   GET  ?a=data             every interest signup and every published card, with counts
+//   GET  ?a=data             every interest signup, every published card (with counts) and every company request
 //   GET  ?a=photo&id=<card>  a card's profile photo (also hidden ones)
 //   POST ?a=send-welcome     the welcome email to signups who never got it (10 per call; the page repeats)
 //                            { id } sends it to that one signup now, even if they had it before (a test or a resend)
@@ -11,7 +11,7 @@
 //   POST ?a=preview          { compose, lang } the email as it will look -> { subject, html }
 //   POST ?a=compose-send     { to, compose, lang, batch } the composed email to these people (10 per call; the page repeats).
 //                            to: [{ t: 'i', id, card? }] a subscriber, [{ t: 'c', id }] a card owner, [{ t: 'e', email }] any address
-//   POST ?a=delete           { interest: <id>, card: <id> } deletes a subscriber and/or a card for good (either or both)
+//   POST ?a=delete           { interest: <id>, card: <id>, company: <id> } deletes a subscriber, a card and/or a company request for good
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { list } from '@vercel/blob';
 import { readRecord, writeRecord, unsubUrl, toSheet, SITE, mailLang, idFor } from './_shared.js';
@@ -68,9 +68,15 @@ async function interestAll() {
   return recs.filter(Boolean);
 }
 
+// requests from /companies (api/company.js)
+async function companiesAll() {
+  const ids = (await paths('companies/')).map(idOf).filter((id) => /^[a-f0-9]{32}$/.test(id));
+  return (await pool(ids, 16, async (id) => { const r = await readJSON(`companies/${id}.json`); return r && { id, ...r }; })).filter(Boolean);
+}
+
 async function data() {
-  const [interest, cardPaths, exPaths, walletPaths] = await Promise.all([
-    interestAll(), paths('cards/'), paths('exchanges/'), paths('wallet/reg/'),
+  const [interest, companies, cardPaths, exPaths, walletPaths] = await Promise.all([
+    interestAll(), companiesAll(), paths('cards/'), paths('exchanges/'), paths('wallet/reg/'),
   ]);
   const count = (arr, at) => arr.reduce((m, p) => { const k = p.split('/')[at]; m[k] = (m[k] || 0) + 1; return m; }, {});
   const ex = count(exPaths, 1), wallet = count(walletPaths, 2);
@@ -81,7 +87,7 @@ async function data() {
     createdAt: c.createdAt, updatedAt: c.updatedAt, version: c.version || 1,
     activationEmailedAt: c.activationEmailedAt || null, exchanges: ex[c.id] || 0, walletDevices: wallet[c.id] || 0,
   }));
-  return { interest, cards, mail: { ready: mailReady(), unsub: !!process.env.UNSUB_SECRET, defaults: TEMPLATES, site: SITE } };
+  return { interest, companies, cards, mail: { ready: mailReady(), unsub: !!process.env.UNSUB_SECRET, defaults: TEMPLATES, site: SITE } };
 }
 
 const BATCH = 10;
@@ -207,8 +213,12 @@ async function composeSend(to, compose, fallbackLang, batch) {
 }
 
 // for good: the signup (and its Google Sheet row), and/or the card with its page, photo, shared contacts and Wallet registrations
-async function remove({ interest, card }) {
-  const done = { interest: false, card: false };
+async function remove({ interest, card, company }) {
+  const done = { interest: false, card: false, company: false };
+  if (/^[a-f0-9]{32}$/.test(String(company || '')) && await readJSON(`companies/${company}.json`)) {
+    await removePrefix(`companies/${company}.json`);
+    done.company = true;
+  }
   if (/^[a-f0-9]{32}$/.test(String(interest || ''))) {
     const rec = await readRecord(interest);
     if (rec) {
@@ -289,8 +299,9 @@ export default async function handler(req, res) {
   }
   if (a === 'delete' && req.method === 'POST') {
     const b = body(req);
-    const done = await remove({ interest: b.interest, card: b.card });
-    return res.status(done.interest || done.card ? 200 : 404).json({ ok: done.interest || done.card, ...done });
+    const done = await remove({ interest: b.interest, card: b.card, company: b.company });
+    const any = done.interest || done.card || done.company;
+    return res.status(any ? 200 : 404).json({ ok: any, ...done });
   }
   return res.status(404).json({ ok: false });
 }
